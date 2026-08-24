@@ -12,7 +12,7 @@ const WA_BOT_URL = process.env.URL_WABOT || 'http://localhost:3001/webhook-kirim
 const MASTER_SPREADSHEET_ID = '1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8';
 // Gunakan env var untuk Subdomain Event, fallback ke 'event'
 const EVENT_SUBDOMAIN = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || 'event';
-const BASE_URL = \https://\.sangsakala.id\;
+const BASE_URL = \https://\.sangsakala.com\;
 
 function getCategorySheetId(kategoriString: string): string | null {
   if (!kategoriString) return null;
