@@ -178,7 +178,7 @@ export default function DataEntryPage() {
     <div className="p-4 bg-gray-800 text-white flex justify-between items-center">
      <h1 className="font-bold">Antrean Skor</h1>
      <button
-      onClick={fetchQueue}
+      onClick={() => fetchQueue()}
       className="text-sm bg-gray-700 px-2 py-1 rounded hover:bg-gray-600">
       🔄 Refresh
      </button>
