@@ -1,0 +1,32 @@
+import { NextResponse } from 'next/server';
+
+const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || '';
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const { idPeserta, kategori, tahapan, fileBase64, mimeType, fileName } = body;
+    
+    if (!idPeserta || !fileBase64) {
+      return NextResponse.json({ success: false, message: 'Data tidak lengkap' }, { status: 400 });
+    }
+
+    const response = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'runner-upload',
+        idPeserta, kategori, tahapan, fileBase64, mimeType, fileName
+      })
+    });
+
+    const data = await response.json();
+    if (data.status === 'success') {
+      return NextResponse.json({ success: true, message: data.message });
+    } else {
+      return NextResponse.json({ success: false, message: data.message }, { status: 400 });
+    }
+  } catch (error: any) {
+    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+  }
+}

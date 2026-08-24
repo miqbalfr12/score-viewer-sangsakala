@@ -1,0 +1,251 @@
+"use client";
+
+import React, {useEffect, useState} from "react";
+import Link from "next/link";
+
+export default function CollectiveDashboard({id}: {id: string}) {
+ const [data, setData] = useState<any>(null);
+ const [loading, setLoading] = useState(true);
+ const [uploading, setUploading] = useState(false);
+ const [error, setError] = useState("");
+
+ const fetchDashboard = async () => {
+  try {
+   const res = await fetch("/api/dashboard-data", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({id}),
+   });
+   const result = await res.json();
+   if (result.success) setData(result.data);
+   else setError(result.message);
+  } catch (err: any) {
+   setError(err.message);
+  } finally {
+   setLoading(false);
+  }
+ };
+
+ useEffect(() => {
+  fetchDashboard();
+ }, [id]);
+
+ const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  setUploading(true);
+  setError("");
+
+  const reader = new FileReader();
+  reader.onload = async (event) => {
+   try {
+    const base64 = event.target?.result as string;
+    const res = await fetch("/api/upload-bukti", {
+     method: "POST",
+     headers: {"Content-Type": "application/json"},
+     body: JSON.stringify({
+      orderId: data.orderId,
+      fileBase64: base64,
+      mimeType: file.type,
+      fileName: `Bukti_${data.orderId}_${file.name}`,
+     }),
+    });
+    const result = await res.json();
+    if (result.success) {
+     alert("Bukti berhasil diunggah! Menunggu validasi panitia.");
+     fetchDashboard(); // Refresh data
+    } else {
+     setError(result.message);
+    }
+   } catch (err: any) {
+    setError("Gagal mengunggah bukti: " + err.message);
+   } finally {
+    setUploading(false);
+   }
+  };
+  reader.readAsDataURL(file);
+ };
+
+ if (loading)
+  return <div className="text-center p-8">Memuat data kontingen...</div>;
+ if (error)
+  return <div className="text-center text-red-600 p-8">Error: {error}</div>;
+ if (!data) return null;
+
+ const isLunas = data.statusTagihan?.toLowerCase() === "lunas";
+ const hasBukti = data.buktiUrl && data.buktiUrl.trim() !== "";
+ const currentStatus = data.statusTagihan?.toLowerCase() || "";
+
+ let statusText = "Menunggu Pembayaran";
+ let boxClasses = "bg-yellow-50 border-yellow-200";
+ let titleClasses = "text-yellow-800";
+ let pClasses = "text-yellow-700";
+
+ if (currentStatus === "lunas") {
+  statusText = "Lunas";
+  boxClasses = "bg-green-50 border-green-200";
+  titleClasses = "text-green-800";
+  pClasses = "text-green-700";
+ } else if (currentStatus === "ditolak") {
+  statusText = "Bukti Pembayaran Ditolak";
+  boxClasses = "bg-red-50 border-red-200";
+  titleClasses = "text-red-800";
+  pClasses = "text-red-700";
+ } else if (
+  currentStatus === "menunggu validasi" ||
+  currentStatus === "revisi bukti" ||
+  (hasBukti && currentStatus !== "lunas")
+ ) {
+  statusText = "Menunggu Validasi";
+  boxClasses = "bg-blue-50 border-blue-200";
+  titleClasses = "text-blue-800";
+  pClasses = "text-blue-700";
+ }
+
+ return (
+  <div className="p-6 bg-white rounded-xl shadow-sm border border-gray-100">
+   <div className="mb-6">
+    <h2 className="text-2xl font-bold text-gray-800">Dashboard Kontingen</h2>
+    <p className="text-gray-500">
+     Koordinator: {data.koordinator} | Order ID: {data.orderId}
+    </p>
+
+    <div className="mt-4">
+     {!isLunas ? (
+      <div className={`border p-4 rounded-lg mb-6 ${boxClasses}`}>
+       <h3 className={`text-lg font-bold mb-2 ${titleClasses}`}>
+        Status: {statusText}
+       </h3>
+       <p className={`text-sm mb-2 ${pClasses}`}>
+        Total Tagihan:{" "}
+        <strong>Rp {Number(data.total).toLocaleString("id-ID")}</strong>
+       </p>
+
+       {data.statusTagihan?.toLowerCase() === "ditolak" && (
+        <p className="text-sm text-red-600 mb-4 font-medium">
+         ⚠️ Bukti pembayaran Anda ditolak oleh panitia. Harap unggah ulang bukti
+         yang valid.
+        </p>
+       )}
+
+       {hasBukti && data.statusTagihan?.toLowerCase() !== "ditolak" && (
+        <div className="mt-4 mb-4">
+         <div className="flex items-center space-x-2 text-sm text-green-700 font-medium mb-3">
+          <svg
+           className="w-5 h-5"
+           fill="none"
+           stroke="currentColor"
+           viewBox="0 0 24 24">
+           <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M5 13l4 4L19 7"></path>
+          </svg>
+          <span>
+           Bukti pembayaran telah diterima dan sedang menunggu validasi panitia.
+          </span>
+         </div>
+         <div className="flex items-center gap-3">
+          <a
+           href={data.buktiUrl}
+           target="_blank"
+           rel="noreferrer"
+           className="text-xs px-3 py-1.5 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded font-medium transition-colors">
+           Lihat Bukti Terunggah
+          </a>
+          <label className="text-xs px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded font-medium cursor-pointer transition-colors">
+           Ganti Bukti Transfer
+           <input
+            type="file"
+            accept="image/*"
+            onChange={handleUpload}
+            disabled={uploading}
+            className="hidden"
+           />
+          </label>
+         </div>
+        </div>
+       )}
+
+       {(!hasBukti || data.statusTagihan?.toLowerCase() === "ditolak") && (
+        <div className="mt-4">
+         <p className="text-sm font-medium text-gray-700 mb-2">
+          Silakan unggah bukti transfer Anda di sini:
+         </p>
+         {!uploading && (
+          <input
+           type="file"
+           accept="image/*"
+           onChange={handleUpload}
+           disabled={uploading}
+           className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+          />
+         )}
+        </div>
+       )}
+       {uploading && (
+        <p className="text-xs text-blue-600 mt-2 font-bold animate-pulse">
+         Mengunggah file, mohon tunggu...
+        </p>
+       )}
+      </div>
+     ) : (
+      <span className="inline-block mt-2 px-3 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full">
+       PEMBAYARAN LUNAS
+      </span>
+     )}
+    </div>
+   </div>
+
+   <div className="overflow-x-auto mt-6">
+    <h3 className="font-bold text-gray-800 mb-3">
+     Daftar Atlet ({data.participants.length})
+    </h3>
+    <table className="w-full text-sm text-left text-gray-500">
+     <thead className="text-xs text-gray-700 uppercase bg-gray-50">
+      <tr>
+       <th className="px-4 py-3">Nama Anggota</th>
+       <th className="px-4 py-3">Kategori</th>
+       <th className="px-4 py-3">Status Absen</th>
+       <th className="px-4 py-3">Aksi</th>
+      </tr>
+     </thead>
+     <tbody>
+      {data.participants.map((p: any, i: number) => (
+       <tr
+        key={i}
+        className="bg-white border-b hover:bg-gray-50">
+        <td className="px-4 py-3 font-medium text-gray-900">
+         {p["Nama Atlet"] || p["Name"] || p["Nama Peserta"]}
+        </td>
+        <td className="px-4 py-3">{p["Kategori"]}</td>
+        <td className="px-4 py-3">
+         {p["Kehadiran"] === "Hadir" ? (
+          <span className="px-2 py-1 bg-green-100 text-green-700 rounded-md text-xs font-bold">
+           HADIR
+          </span>
+         ) : (
+          <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-md text-xs font-bold">
+           BELUM HADIR
+          </span>
+         )}
+        </td>
+        <td className="px-4 py-3">
+         {isLunas && (
+          <Link
+           href={`/dashboard?peserta=${p["ID Peserta"]}`}
+           className="text-blue-600 hover:underline">
+           Lihat Dasbor
+          </Link>
+         )}
+        </td>
+       </tr>
+      ))}
+     </tbody>
+    </table>
+   </div>
+  </div>
+ );
+}

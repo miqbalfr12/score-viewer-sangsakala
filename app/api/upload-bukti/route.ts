@@ -1,0 +1,82 @@
+import {NextResponse} from "next/server";
+
+const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || "";
+const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
+
+export async function POST(request: Request) {
+ try {
+  const body = await request.json();
+  const {orderId, fileBase64, mimeType, fileName} = body;
+
+  if (!orderId || !fileBase64) {
+   return NextResponse.json(
+    {success: false, message: "Data tidak lengkap"},
+    {status: 400},
+   );
+  }
+
+  const response = await fetch(GAS_URL, {
+   method: "POST",
+   headers: {"Content-Type": "application/json"},
+   body: JSON.stringify({
+    action: "upload-bukti",
+    spreadsheetId: MASTER_SPREADSHEET_ID,
+    isMaster: true,
+    orderId,
+    fileBase64,
+    mimeType,
+    fileName,
+   }),
+  });
+
+  const data = await response.json();
+  if (data.status === "success") {
+   // Kirim notifikasi WhatsApp ke Admin
+   try {
+    const wabotUrl =
+     process.env.URL_WABOT || "http://localhost:3001/webhook-kirim";
+    const contacts = [
+     //    {name: "Ery", phone: "0821-7381-4916"},
+     //    {name: "Ratih", phone: "0881-0223-99080"},
+     //    {name: "Apih", phone: "082-1159-75090"},
+     {name: "Iqbal", phone: "0895-3961-61325"},
+    ];
+
+    let adminMessage = `💰 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* 💰\n\n`;
+    adminMessage += `Order ID: *${orderId}* baru saja mengunggah (atau mengganti) bukti pembayaran.\n\n`;
+    adminMessage += `Harap segera lakukan validasi melalui dashboard Dapur IT:\n`;
+    adminMessage += `👉 http://localhost:3000/validasi-pembayaran\n\n`;
+    adminMessage += `Link Foto Bukti:\n${data.fileUrl}`;
+
+    for (const contact of contacts) {
+     await fetch(wabotUrl, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+       nomor: contact.phone,
+       pesan: adminMessage,
+      }),
+     });
+    }
+   } catch (waError) {
+    console.error("Gagal mengirim WA notifikasi:", waError);
+   }
+
+   return NextResponse.json({
+    success: true,
+    message: data.message,
+    fileUrl: data.fileUrl,
+   });
+  } else {
+   return NextResponse.json(
+    {success: false, message: data.message},
+    {status: 400},
+   );
+  }
+ } catch (error: any) {
+  return NextResponse.json(
+   {success: false, message: error.message},
+   {status: 500},
+  );
+ }
+}

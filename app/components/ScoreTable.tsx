@@ -1,0 +1,289 @@
+"use client";
+
+import React, {useState, useMemo} from "react";
+
+export type RambahanData = {
+ nomor: number;
+ arrows: (string | number)[];
+ totalRambahan: string | number;
+};
+
+export type PesertaData = {
+ gelombang: string;
+ bantalan: string;
+ nama: string;
+ kontingen: string;
+ totalSkor: string | number;
+ rank: string | number;
+ rambahanData: RambahanData[];
+};
+
+type Props = {
+ data: PesertaData[];
+ title?: string;
+};
+
+// Tipe data untuk menyimpan konfigurasi sorting
+type SortConfig = {
+ key: keyof PesertaData | "originalIndex";
+ direction: "asc" | "desc";
+} | null;
+
+export default function ScoreTable({data, title}: Props) {
+ // Simpan index asli agar row yang di-expand tidak tertukar saat urutan berubah
+ const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
+ const [sortConfig, setSortConfig] = useState<SortConfig>(null);
+
+ const toggleRow = (originalIndex: number) => {
+  const newSet = new Set(expandedRows);
+  if (newSet.has(originalIndex)) {
+   newSet.delete(originalIndex);
+  } else {
+   newSet.add(originalIndex);
+  }
+  setExpandedRows(newSet);
+ };
+
+ // Fungsi untuk mengurutkan data (berjalan otomatis setiap ada perubahan sortConfig atau data)
+ const sortedData = useMemo(() => {
+  // 1. Sisipkan originalIndex agar kolom "No. Urut" tetap sesuai dengan data asli dari Excel
+  let sortableItems = data.map((item, index) => ({
+   ...item,
+   originalIndex: index + 1,
+  }));
+
+  if (sortConfig !== null) {
+   sortableItems.sort((a, b) => {
+    let aValue = a[sortConfig.key];
+    let bValue = b[sortConfig.key];
+
+    // Penanganan khusus untuk angka (Total Skor & Rank)
+    if (sortConfig.key === "totalSkor" || sortConfig.key === "rank") {
+     // Bersihkan string dari huruf untuk mendapatkan angkanya (misal Rank "Kalkulasi" jadi NaN)
+     const numA = parseInt(aValue.toString().replace(/\D/g, ""), 10);
+     const numB = parseInt(bValue.toString().replace(/\D/g, ""), 10);
+
+     // Jika hasilnya bukan angka, anggap nilainya paling rendah (-9999) agar pindah ke bawah
+     const validA = isNaN(numA) ? -9999 : numA;
+     const validB = isNaN(numB) ? -9999 : numB;
+
+     if (validA < validB) return sortConfig.direction === "asc" ? -1 : 1;
+     if (validA > validB) return sortConfig.direction === "asc" ? 1 : -1;
+     return 0;
+    }
+
+    // Komparasi standar untuk teks (String)
+    const strA = aValue.toString().toLowerCase();
+    const strB = bValue.toString().toLowerCase();
+    if (strA < strB) return sortConfig.direction === "asc" ? -1 : 1;
+    if (strA > strB) return sortConfig.direction === "asc" ? 1 : -1;
+    return 0;
+   });
+  }
+  return sortableItems;
+ }, [data, sortConfig]);
+
+ // Fungsi penanda arah sorting saat klik header
+ const requestSort = (key: keyof PesertaData | "originalIndex") => {
+  let direction: "asc" | "desc" = "asc";
+  if (sortConfig && sortConfig.key === key && sortConfig.direction === "asc") {
+   direction = "desc";
+  }
+  setSortConfig({key, direction});
+ };
+
+ // Icon pembantu agar user tahu kolom sedang disortir ke arah mana
+ const getSortIcon = (key: keyof PesertaData | "originalIndex") => {
+  if (!sortConfig || sortConfig.key !== key) return " ↕";
+  return sortConfig.direction === "asc" ? " ↑" : " ↓";
+ };
+
+ if (data.length === 0) {
+  return (
+   <div className="p-8 text-center text-gray-500 font-medium bg-white shadow-lg border border-gray-300">
+    Data tidak ditemukan atau belum tersedia.
+   </div>
+  );
+ }
+
+ // CSS Class yang sama untuk semua header agar mudah diklik
+ const headerClass =
+  "p-3 text-center border border-red-700 font-bold whitespace-nowrap cursor-pointer hover:bg-red-700 transition-colors select-none";
+
+ return (
+  <div className="overflow-x-auto bg-white shadow-lg border border-gray-300 rounded-lg">
+   <table className="min-w-full border-collapse">
+    <thead className="bg-red-600 text-white">
+     <tr>
+      <th
+       className={headerClass}
+       onClick={() => requestSort("originalIndex")}>
+       No. Urut{" "}
+       <span className="text-red-300 text-xs ml-2">
+        {getSortIcon("originalIndex")}
+       </span>
+      </th>
+      <th
+       className={headerClass}
+       onClick={() => requestSort("nama")}>
+       Nama Peserta{" "}
+       <span className="text-red-300 text-xs ml-2">{getSortIcon("nama")}</span>
+      </th>
+      <th
+       className={headerClass}
+       onClick={() => requestSort("kontingen")}>
+       Asal Kontingen{" "}
+       <span className="text-red-300 text-xs ml-2">
+        {getSortIcon("kontingen")}
+       </span>
+      </th>
+      <th
+       className={headerClass}
+       onClick={() => requestSort("gelombang")}>
+       Gelombang{" "}
+       <span className="text-red-300 text-xs ml-2">
+        {getSortIcon("gelombang")}
+       </span>
+      </th>
+      <th
+       className={headerClass}
+       onClick={() => requestSort("bantalan")}>
+       No. Bantalan{" "}
+       <span className="text-red-300 text-xs ml-2">
+        {getSortIcon("bantalan")}
+       </span>
+      </th>
+      <th
+       className={headerClass}
+       onClick={() => requestSort("totalSkor")}>
+       Total Skor{" "}
+       <span className="text-red-300 text-xs ml-2">
+        {getSortIcon("totalSkor")}
+       </span>
+      </th>
+      <th
+       className={headerClass}
+       onClick={() => requestSort("rank")}>
+       Rank{" "}
+       <span className="text-red-300 text-xs ml-2">{getSortIcon("rank")}</span>
+      </th>
+     </tr>
+    </thead>
+
+    <tbody className="text-gray-800 text-sm md:text-base">
+     {sortedData.map((peserta, indexBarisTerurut) => {
+      const isExpanded = expandedRows.has(peserta.originalIndex);
+
+      return (
+       <React.Fragment key={peserta.originalIndex}>
+        <tr
+         onClick={() => toggleRow(peserta.originalIndex)}
+         className={`cursor-pointer transition-colors ${
+          indexBarisTerurut % 2 === 0 ? "bg-white" : "bg-red-50"
+         } hover:bg-red-100 group`}>
+         <td className="p-3 border border-gray-300 whitespace-nowrap text-center">
+          {peserta.originalIndex}
+         </td>
+         <td className="p-3 border border-gray-300 whitespace-nowrap font-semibold">
+          {peserta.nama || "-"}
+         </td>
+         <td className="p-3 border border-gray-300 whitespace-nowrap">
+          {peserta.kontingen || "-"}
+         </td>
+         <td className="p-3 border border-gray-300 whitespace-nowrap text-center">
+          {peserta.gelombang || "-"}
+         </td>
+         <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold">
+          {peserta.bantalan || "-"}
+         </td>
+         <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold text-red-700">
+          {peserta.totalSkor || "0"}
+         </td>
+         <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold">
+          {peserta.rank || "-"}
+         </td>
+        </tr>
+
+        {/* EXPANDED ROW (Sub-Table) DENGAN ANIMASI */}
+        <tr className="bg-gray-100 shadow-inner">
+         <td
+          colSpan={7}
+          className="p-0 border-0">
+          {/* Pembungkus Animasi Grid */}
+          <div
+           className={`grid transition-all duration-300 ease-in-out ${
+            isExpanded
+             ? "grid-rows-[1fr] opacity-100"
+             : "grid-rows-[0fr] opacity-0"
+           }`}>
+           <div className="overflow-hidden">
+            {/* Konten Asli (Padding dipindah ke sini agar animasi tidak tersendat) */}
+            <div className="p-4 border-b border-gray-300">
+             <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
+              <h3 className="font-bold text-red-600 mb-3 border-b pb-2">
+               Detail {title || "Kualifikasi"} - {peserta.nama}
+              </h3>
+              {peserta.rambahanData.length > 0 ? (
+               <div className="overflow-x-auto">
+                <table className="w-full text-sm border-collapse">
+                 <thead className="bg-gray-200 text-gray-700">
+                  <tr>
+                   <th className="p-2 border border-gray-300 text-center w-32">
+                    Rambahan Ke-
+                   </th>
+                   {peserta.rambahanData[0].arrows.map((_, i) => (
+                    <th
+                     key={i}
+                     className="p-2 border border-gray-300 text-center">
+                     A{i + 1}
+                    </th>
+                   ))}
+                   <th className="p-2 border border-gray-300 text-center font-bold w-24">
+                    Total
+                   </th>
+                  </tr>
+                 </thead>
+                 <tbody>
+                  {peserta.rambahanData.map((rambahan, rIdx) => (
+                   <tr
+                    key={rIdx}
+                    className="hover:bg-gray-50">
+                    <td className="p-2 border border-gray-300 text-center font-semibold text-gray-600">
+                     {rambahan.nomor}
+                    </td>
+                    {rambahan.arrows.map((score, aIdx) => (
+                     <td
+                      key={aIdx}
+                      className="p-2 border border-gray-300 text-center">
+                      {score === "" ? "-" : score}
+                     </td>
+                    ))}
+                    <td className="p-2 border border-gray-300 text-center font-bold text-red-600 bg-red-50">
+                     {rambahan.totalRambahan === ""
+                      ? "0"
+                      : rambahan.totalRambahan}
+                    </td>
+                   </tr>
+                  ))}
+                 </tbody>
+                </table>
+               </div>
+              ) : (
+               <p className="text-gray-500 italic text-center py-2">
+                Belum ada data rambahan.
+               </p>
+              )}
+             </div>
+            </div>
+           </div>
+          </div>
+         </td>
+        </tr>
+       </React.Fragment>
+      );
+     })}
+    </tbody>
+   </table>
+  </div>
+ );
+}
