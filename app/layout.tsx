@@ -13,7 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
- metadataBase: new URL("https://garut-horsebow-scoring.vercel.app"),
+ metadataBase: new URL(
+  "https://indonesia-horsebow-competition-2026.sangsakala.com",
+ ),
 
  title: "Indonesia Horsebow Competition 2026",
  description:
@@ -36,17 +38,17 @@ export const metadata: Metadata = {
  },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({children}: {children: React.ReactNode}) {
  return (
   <html
    lang="en"
    suppressHydrationWarning
    className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-   <body suppressHydrationWarning className="min-h-full flex flex-col">{children}</body>
+   <body
+    suppressHydrationWarning
+    className="min-h-full flex flex-col">
+    {children}
+   </body>
   </html>
  );
 }
