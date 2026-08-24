@@ -39,7 +39,7 @@ export async function POST(request: Request) {
      //    {name: "Ery", phone: "0821-7381-4916"},
      //    {name: "Ratih", phone: "0881-0223-99080"},
      //    {name: "Apih", phone: "082-1159-75090"},
-     {name: "Iqbal", phone: "0895-3961-61325"},
+     {name: "Grup Panitia WAG", phone: "120363413734879078@g.us"},
     ];
 
     let adminMessage = `💰 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* 💰\n\n`;
