@@ -6,7 +6,7 @@ const MASTER_SPREADSHEET_ID = '1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8';
 const CSV_URL = `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Pendaftaran%20Event`;
 
 // Agar selalu fetch data terbaru dan tidak menggunakan cache lama
-export const revalidate = 0;
+export const revalidate = 5;
 
 export async function POST(request: Request) {
   try {

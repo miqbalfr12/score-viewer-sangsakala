@@ -2,7 +2,7 @@ import {NextResponse} from "next/server";
 
 const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || "";
 
-export const revalidate = 0;
+export const revalidate = 5;
 
 export async function GET(req: Request) {
  try {

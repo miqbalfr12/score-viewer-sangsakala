@@ -2,6 +2,9 @@ import Link from "next/link";
 import FadeIn from "./components/FadeIn";
 import {KUMPULAN_SHEET} from "@/lib/constants";
 import ScoreTable, {PesertaData, RambahanData} from "./components/ScoreTable";
+import DaftarPesertaTable, {
+ PendaftarData,
+} from "./components/DaftarPesertaTable";
 import TournamentBracket, {
  BracketData,
  BracketRound,
@@ -14,12 +17,13 @@ type Props = {
  searchParams: Promise<{[key: string]: string | string[] | undefined}>;
 };
 type KategoriKey = keyof typeof KUMPULAN_SHEET;
-type TabKey = "kualifikasi" | "eliminasi" | "aduan";
+type TabKey = "daftarpeserta" | "kualifikasi" | "eliminasi" | "aduan";
 
 export default async function Home({searchParams}: Props) {
  const params = await searchParams;
- const kategoriAktif = (params.kategori as KategoriKey) || "demo-template";
- const tabAktif = (params.tab as TabKey) || "kualifikasi";
+ const kategoriAktif = (params.kategori as KategoriKey) || "u9-pa";
+ let showKualifikasi = true;
+ let tabAktif = (params.tab as TabKey) || undefined;
  const sheetPilihan = KUMPULAN_SHEET[kategoriAktif];
 
  if (!sheetPilihan) {
@@ -31,6 +35,7 @@ export default async function Home({searchParams}: Props) {
  const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetPilihan.id}/values/${SHEET_NAME}?key=${API_KEY}`;
 
  let parsedPesertaData: PesertaData[] = [];
+ let parsedPendaftarData: PendaftarData[] = [];
  let parsedEliminasiData: PesertaData[] = [];
  let parsedAduanData: BracketData | null = null;
  let showEliminasi = false;
@@ -114,11 +119,19 @@ export default async function Home({searchParams}: Props) {
    const isTrue = (v: unknown) =>
     v === true || String(v).toUpperCase() === "TRUE" || v === 1 || v === "1";
 
+   const isZero = (v: unknown) =>
+    v === 0 || String(v).toUpperCase() === "FALSE" || v === "0";
+
    if (eliminasiStartIndex > 0) {
     const gapIdx = eliminasiStartIndex - 1;
     for (let r = 0; r < 3; r++) {
      if (isTrue(rawData[r]?.[gapIdx])) {
       showEliminasi = true;
+      break;
+     }
+     if (isZero(rawData[r]?.[gapIdx])) {
+      showKualifikasi = false;
+      console.log(showKualifikasi);
       break;
      }
     }
@@ -453,6 +466,65 @@ export default async function Home({searchParams}: Props) {
     parsedEliminasiData = checkAndFormatRank(parsedEliminasiData);
    }
    // ------------------------------------------------
+
+   // Tentukan tab aktif setelah mengetahui status showKualifikasi
+   if (!tabAktif) {
+    tabAktif = showKualifikasi ? "kualifikasi" : "daftarpeserta";
+   }
+
+   // --- FETCH DATA PENDAFTAR JIKA TAB AKTIF ---
+   if (tabAktif === "daftarpeserta") {
+    const urlPendaftar = `https://sheets.googleapis.com/v4/spreadsheets/${sheetPilihan.id}/values/Data Pendaftar!A:Z?key=${API_KEY}`;
+    const resPend = await fetch(urlPendaftar, {cache: "no-store"});
+    const dataPend = await resPend.json();
+
+    if (dataPend.values && dataPend.values.length > 1) {
+     const rawPend = dataPend.values;
+     const headers = rawPend[0] || [];
+
+     let cUrut = -1,
+      cNama = -1,
+      cKontingen = -1,
+      cSekolah = -1,
+      cGel = -1,
+      cBan = -1,
+      cTgt = -1;
+     for (let i = 0; i < headers.length; i++) {
+      const h = headers[i]?.toString().trim().toLowerCase() || "";
+      if (h.includes("no. urut") || h.includes("no urut")) cUrut = i;
+      if (h === "name" || h.includes("nama atlet") || h === "nama") cNama = i;
+      if (h.includes("asal kontingen") || h === "klub") cKontingen = i;
+      if (h.includes("asal sekolah")) cSekolah = i;
+      if (h === "gelombang") cGel = i;
+      if (h.includes("no bantalan") || h === "bantalan") cBan = i;
+      if (h.includes("face target") || h === "target") cTgt = i;
+     }
+
+     const dataRowsPend = rawPend.slice(1);
+     for (let i = 0; i < dataRowsPend.length; i++) {
+      const row = dataRowsPend[i];
+      const nama = row[cNama] ? row[cNama].toString().trim() : "";
+      if (nama && nama !== "-") {
+       const gelombang = cGel !== -1 ? row[cGel] || "" : "";
+       const ban = cBan !== -1 ? row[cBan] || "" : "";
+       const tgt = cTgt !== -1 ? row[cTgt] || "" : "";
+       let bt = "";
+       if (ban || tgt) {
+        bt = `${ban}-${tgt}`;
+       }
+       parsedPendaftarData.push({
+        originalIndex: i,
+        noUrut: cUrut !== -1 ? row[cUrut] || "" : "",
+        nama,
+        kontingen: cKontingen !== -1 ? row[cKontingen] || "" : "",
+        sekolah: cSekolah !== -1 ? row[cSekolah] || "" : "",
+        gelombang,
+        bt,
+       });
+      }
+     }
+    }
+   }
   }
  } catch (error) {
   console.error("Gagal mengambil data:", error);
@@ -514,15 +586,32 @@ export default async function Home({searchParams}: Props) {
 
     {/* MENU TAB */}
     <div className="flex flex-wrap gap-2 mb-6 justify-center bg-white p-4 rounded-b-lg shadow-sm border border-gray-200 border-t border-gray-100 bg-gray-50">
-     <Link
-      href={`/?kategori=${kategoriAktif}&tab=kualifikasi`}
-      className={`px-6 py-2 rounded-full font-bold transition-all text-sm border-2 ${
-       tabAktif === "kualifikasi"
-        ? "border-red-600 bg-red-600 text-white shadow-md"
-        : "border-gray-300 bg-white text-gray-600 hover:border-red-400 hover:text-red-600"
-      }`}>
-      Kualifikasi
-     </Link>
+     {!showKualifikasi && (
+      <Link
+       href={`/?kategori=${kategoriAktif}&tab=daftarpeserta`}
+       className={`px-6 py-2 rounded-full font-bold transition-all text-sm border-2 ${
+        tabAktif === "daftarpeserta"
+         ? "border-red-600 bg-red-600 text-white shadow-md"
+         : "border-gray-300 bg-white text-gray-600 hover:border-red-400 hover:text-red-600"
+       }`}>
+       Daftar Peserta
+      </Link>
+     )}
+     {showKualifikasi ? (
+      <Link
+       href={`/?kategori=${kategoriAktif}&tab=kualifikasi`}
+       className={`px-6 py-2 rounded-full font-bold transition-all text-sm border-2 ${
+        tabAktif === "kualifikasi"
+         ? "border-red-600 bg-red-600 text-white shadow-md"
+         : "border-gray-300 bg-white text-gray-600 hover:border-red-400 hover:text-red-600"
+       }`}>
+       Kualifikasi
+      </Link>
+     ) : (
+      <span className="px-6 py-2 rounded-full font-bold text-sm border-2 border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed flex items-center gap-1.5 select-none">
+       🔒 Kualifikasi
+      </span>
+     )}
      {showEliminasi ? (
       <Link
        href={`/?kategori=${kategoriAktif}&tab=eliminasi`}
@@ -557,7 +646,11 @@ export default async function Home({searchParams}: Props) {
 
     {/* RENDER KONTEN TAB */}
     <FadeIn animationKey={`${kategoriAktif}-${tabAktif}`}>
-     {tabAktif === "aduan" && showAduan ? (
+     {tabAktif === "daftarpeserta" ? (
+      <DaftarPesertaTable data={parsedPendaftarData} />
+     ) : tabAktif === "kualifikasi" && !showKualifikasi ? (
+      <LockedSection label="Kualifikasi" />
+     ) : tabAktif === "aduan" && showAduan ? (
       <TournamentBracket data={parsedAduanData} />
      ) : tabAktif === "aduan" && !showAduan ? (
       <LockedSection label="Aduan (Bagan)" />

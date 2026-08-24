@@ -94,8 +94,8 @@ export default function ScoreTable({data, title}: Props) {
 
  // Icon pembantu agar user tahu kolom sedang disortir ke arah mana
  const getSortIcon = (key: keyof PesertaData | "originalIndex") => {
-  if (!sortConfig || sortConfig.key !== key) return " ↕";
-  return sortConfig.direction === "asc" ? " ↑" : " ↓";
+  if (!sortConfig || sortConfig.key !== key) return " ↕ ";
+  return sortConfig.direction === "asc" ? " ↑ " : " ↓";
  };
 
  if (data.length === 0) {
