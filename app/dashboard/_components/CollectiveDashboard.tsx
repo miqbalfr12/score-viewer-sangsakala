@@ -2,6 +2,8 @@
 
 import React, {useEffect, useState} from "react";
 import Link from "next/link";
+import { toast } from "sonner";
+import {CheckCircle, XCircle} from "lucide-react";
 
 export default function CollectiveDashboard({id}: {id: string}) {
  const [data, setData] = useState<any>(null);
@@ -107,7 +109,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
 
    const result = await res.json();
    if (result.success) {
-    alert("Bukti berhasil diunggah! Menunggu validasi panitia.");
+    toast.success("Bukti berhasil diunggah! Menunggu validasi panitia.");
     fetchDashboard(); // Refresh data
    } else {
     setError(result.message);

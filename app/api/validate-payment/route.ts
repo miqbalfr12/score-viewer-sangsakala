@@ -12,7 +12,7 @@ const GAS_URL =
 const WA_BOT_URL =
  process.env.URL_WABOT || "http://localhost:3001/webhook-kirim";
 const QR_SECRET =
- process.env.NEXT_PUBLIC_QR_SECRET || "sangsakala-secure-qr-2026";
+ process.env.QR_SECRET|| "sangsakala-secure-qr-2026";
 const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
 // Gunakan env var untuk Subdomain Event, fallback ke 'event'
 const EVENT_SUBDOMAIN = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
@@ -112,10 +112,13 @@ export async function POST(request: Request) {
    reportMsg += `Terima kasih!`;
 
    try {
-    await fetch(WA_BOT_URL, {
-     method: "POST",
-     headers: {"Content-Type": "application/json"},
-     body: JSON.stringify({nomor: coordPhone, pesan: reportMsg}),
+     await fetch(WA_BOT_URL, {
+       method: "POST",
+       headers: {
+         "Content-Type": "application/json",
+         "x-api-key": process.env.WABOT_API_KEY || "SANGSAKALA_RAHASIA_123"
+       },
+       body: JSON.stringify({nomor: coordPhone, pesan: reportMsg}),
     });
    } catch (err) {
     console.error(err);
@@ -165,10 +168,13 @@ export async function POST(request: Request) {
 
    if (targetPhone) {
     try {
-     await fetch(WA_BOT_URL, {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
+      await fetch(WA_BOT_URL, {
+       method: "POST",
+       headers: {
+         "Content-Type": "application/json",
+         "x-api-key": process.env.WABOT_API_KEY || "SANGSAKALA_RAHASIA_123"
+       },
+       body: JSON.stringify({
        nomor: targetPhone,
        pesan:
         (isResend ? `[KIRIM ULANG] ` : ``) +

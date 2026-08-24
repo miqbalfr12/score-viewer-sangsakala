@@ -5,8 +5,14 @@ const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || '';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl } = body;
+    const { pin, queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl } = body;
     
+    // VERIFY PIN
+    const SERVER_PIN = process.env.ADMIN_PIN || "123456";
+    if (pin !== SERVER_PIN) {
+      return NextResponse.json({ success: false, message: "Unauthorized: Invalid PIN" }, { status: 401 });
+    }
+
     const response = await fetch(GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

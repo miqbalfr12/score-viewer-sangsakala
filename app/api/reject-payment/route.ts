@@ -42,7 +42,10 @@ export async function POST(request: Request) {
           
           await fetch(wabotUrl, {
             method: "POST",
-            headers: {"Content-Type": "application/json"},
+            headers: {
+              "Content-Type": "application/json",
+              "x-api-key": process.env.WABOT_API_KEY || "SANGSAKALA_RAHASIA_123"
+            },
             body: JSON.stringify({
               nomor: data.whatsapp,
               pesan: rejectMsg,

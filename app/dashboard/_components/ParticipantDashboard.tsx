@@ -1,12 +1,10 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
+import { toast } from "sonner";
+import {CheckCircle, XCircle} from "lucide-react";
 import Link from "next/link";
 import QRCode from "qrcode";
-import CryptoJS from "crypto-js";
-
-const QR_SECRET =
- process.env.NEXT_PUBLIC_QR_SECRET || "sangsakala-secure-qr-2026";
 
 export default function ParticipantDashboard({id}: {id: string}) {
  const [data, setData] = useState<any>(null);
@@ -39,23 +37,29 @@ export default function ParticipantDashboard({id}: {id: string}) {
 
  const generateQR = async (p: any) => {
   try {
-   const qrPayload = JSON.stringify({
+   const payloadObj = {
     id: p["ID Peserta"],
-    nama: p["Nama Atlet"] || p["Name"] || p["Nama Peserta"],
-    klub: p["Klub"] || p["Kontingen"] || data?.koordinator,
+    nama: p["Nama Atlet"],
+    klub: p["Klub"] || p["Kontingen"],
     kategori: p["Kategori"],
     ssId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
+   };
+   
+   const res = await fetch("/api/generate-qr-string", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payloadObj)
    });
-   const encryptedPayload = CryptoJS.AES.encrypt(
-    qrPayload,
-    QR_SECRET,
-   ).toString();
-   const url = await QRCode.toDataURL(encryptedPayload, {
-    errorCorrectionLevel: "M",
-    margin: 1,
-    width: 200,
-   });
-   setQrCode(url);
+   const { encryptedStr } = await res.json();
+   
+   if (encryptedStr) {
+    const url = await QRCode.toDataURL(encryptedStr, {
+     errorCorrectionLevel: "M",
+     margin: 1,
+     width: 200,
+    });
+    setQrCode(url);
+   }
   } catch (e) {
    console.error(e);
   }
@@ -143,7 +147,7 @@ export default function ParticipantDashboard({id}: {id: string}) {
 
    const result = await res.json();
    if (result.success) {
-    alert("Bukti berhasil diunggah! Menunggu validasi panitia.");
+    toast.success("Bukti berhasil diunggah! Menunggu validasi panitia.");
     fetchDashboard(); // Refresh data
    } else {
     setError(result.message);

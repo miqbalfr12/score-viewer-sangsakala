@@ -44,7 +44,7 @@ export async function POST(request: Request) {
 
     let adminMessage = `💰 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* 💰\n\n`;
     adminMessage += `Order ID: *${orderId}* baru saja mengunggah (atau mengganti) bukti pembayaran.\n\n`;
-    adminMessage += `Harap segera lakukan validasi melalui dashboard Dapur IT:\n`;
+    adminMessage += `Harap segera lakukan validasi melalui dashboard Data Entry:\n`;
     const subdomain = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
     adminMessage += `👉 https://${subdomain}.sangsakala.com/validasi-pembayaran\n\n`;
     adminMessage += `Link Foto Bukti:\n${data.fileUrl}`;
@@ -52,7 +52,10 @@ export async function POST(request: Request) {
     for (const contact of contacts) {
      await fetch(wabotUrl, {
       method: "POST",
-      headers: {"Content-Type": "application/json"},
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": process.env.WABOT_API_KEY || "SANGSAKALA_RAHASIA_123"
+      },
       body: JSON.stringify({
        nomor: contact.phone,
        pesan: adminMessage,

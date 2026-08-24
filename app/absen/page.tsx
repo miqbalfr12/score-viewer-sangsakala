@@ -2,11 +2,8 @@
 
 import React, {useState, useEffect, useRef} from "react";
 import {Html5Qrcode, Html5QrcodeSupportedFormats} from "html5-qrcode";
-import CryptoJS from "crypto-js";
-
-const ADMIN_PIN = process.env.NEXT_PUBLIC_ADMIN_PIN || "123456";
-const QR_SECRET =
- process.env.NEXT_PUBLIC_QR_SECRET || "sangsakala-secure-qr-2026";
+import { toast } from "sonner"; // If needed later
+import {CheckCircle, XCircle} from "lucide-react";
 
 export default function AbsenScannerPage() {
  // === Auth State ===
@@ -37,22 +34,46 @@ export default function AbsenScannerPage() {
 
  // === Check Auth on Load ===
  useEffect(() => {
-  const authStatus = sessionStorage.getItem("panitia_auth");
-  if (authStatus === "true") {
-   setIsAuthenticated(true);
+  const storedPin = sessionStorage.getItem("panitia_pin");
+  if (storedPin) {
+   // Validate pin silently on load
+   fetch("/api/verify-pin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pin: storedPin })
+   }).then(res => {
+    if (res.ok) setIsAuthenticated(true);
+    else sessionStorage.removeItem("panitia_pin");
+   }).finally(() => setIsAuthChecking(false));
+  } else {
+   setIsAuthChecking(false);
   }
-  setIsAuthChecking(false);
  }, []);
 
- const handleLogin = (e: React.FormEvent) => {
+ const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+ const handleLogin = async (e: React.FormEvent) => {
   e.preventDefault();
-  if (inputPin === ADMIN_PIN) {
-   sessionStorage.setItem("panitia_auth", "true");
-   setIsAuthenticated(true);
-   setPinError(false);
-  } else {
-   setPinError(true);
-   setInputPin("");
+  setIsLoggingIn(true);
+  try {
+   const res = await fetch("/api/verify-pin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pin: inputPin })
+   });
+
+   if (res.ok) {
+    sessionStorage.setItem("panitia_pin", inputPin);
+    setIsAuthenticated(true);
+    setPinError(false);
+   } else {
+    setPinError(true);
+    setInputPin("");
+   }
+  } catch (err) {
+   toast.error("Gagal terhubung ke server");
+  } finally {
+   setIsLoggingIn(false);
   }
  };
 
@@ -66,8 +87,14 @@ export default function AbsenScannerPage() {
    }
 
    await scannerRef.current.start(
-    {facingMode: "environment"},
-    {fps: 15},
+    { facingMode: "environment" },
+    { 
+     fps: 15,
+     videoConstraints: {
+      width: { ideal: 1280 },
+      height: { ideal: 720 }
+     }
+    },
     (decodedText) => {
      handleQrSuccess(decodedText);
     },
@@ -143,14 +170,25 @@ export default function AbsenScannerPage() {
   if (isProcessingQr.current) return;
   try {
    isProcessingQr.current = true;
-   // Decrypt the payload
-   const bytes = CryptoJS.AES.decrypt(encryptedPayload, QR_SECRET);
-   const decryptedData = bytes.toString(CryptoJS.enc.Utf8);
+   
+   const pin = sessionStorage.getItem("panitia_pin");
+   const decodeRes = await fetch("/api/decode-qr", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ encryptedData: encryptedPayload, pin })
+   });
 
-   if (!decryptedData)
-    throw new Error("QR Code tidak valid atau bukan milik event ini.");
+   const decodeData = await decodeRes.json();
+   if (!decodeData.success) {
+    if (decodeRes.status === 401) {
+     sessionStorage.removeItem("panitia_pin");
+     setIsAuthenticated(false);
+     throw new Error("Sesi login berakhir. Silakan login ulang.");
+    }
+    throw new Error(decodeData.message || "QR Code tidak valid.");
+   }
 
-   const payload = JSON.parse(decryptedData);
+   const payload = decodeData.payload;
    if (!payload.id) throw new Error("Format QR tidak dikenali.");
 
    // If new QR code (has nama, klub), skip fetching
