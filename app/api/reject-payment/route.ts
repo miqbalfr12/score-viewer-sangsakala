@@ -32,11 +32,12 @@ export async function POST(request: Request) {
             ? `peserta=${data.idPeserta}` 
             : `kolektif=${data.orderId || orderId}`;
             
+          const subdomain = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
           let rejectMsg = `❌ *BUKTI PEMBAYARAN DITOLAK* ❌\n\n`;
           rejectMsg += `Halo ${data.nama},\n\n`;
           rejectMsg += `Bukti pembayaran untuk Order ID: *${data.orderId || orderId}* ditolak oleh panitia (Bukti tidak valid atau tidak terbaca).\n\n`;
           rejectMsg += `Harap segera MENGUNGGAH ULANG bukti pembayaran yang valid (struk transfer yang jelas) melalui link berikut:\n`;
-          rejectMsg += `👉 http://localhost:3000/dashboard?${dashboardId}\n\n`;
+          rejectMsg += `👉 https://${subdomain}.sangsakala.com/dashboard?${dashboardId}\n\n`;
           rejectMsg += `Terima kasih atas pengertiannya.`;
           
           await fetch(wabotUrl, {

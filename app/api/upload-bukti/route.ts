@@ -45,7 +45,8 @@ export async function POST(request: Request) {
     let adminMessage = `💰 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* 💰\n\n`;
     adminMessage += `Order ID: *${orderId}* baru saja mengunggah (atau mengganti) bukti pembayaran.\n\n`;
     adminMessage += `Harap segera lakukan validasi melalui dashboard Dapur IT:\n`;
-    adminMessage += `👉 http://localhost:3000/validasi-pembayaran\n\n`;
+    const subdomain = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
+    adminMessage += `👉 https://${subdomain}.sangsakala.com/validasi-pembayaran\n\n`;
     adminMessage += `Link Foto Bukti:\n${data.fileUrl}`;
 
     for (const contact of contacts) {
