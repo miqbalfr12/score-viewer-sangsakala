@@ -123,46 +123,66 @@ export default function RunnerPage() {
   }
  };
 
- const [cameraFacing, setCameraFacing] = useState<"environment" | "user">("environment");
+ const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
+ const [cameraIndex, setCameraIndex] = useState(0);
 
- const startScanner = async (mode = cameraFacing) => {
+ // Deteksi semua kamera saat aplikasi dimuat
+ useEffect(() => {
+  navigator.mediaDevices.enumerateDevices().then(devices => {
+   const v = devices.filter(d => d.kind === "videoinput");
+   setVideoDevices(v);
+   // Coba cari kamera belakang (biasanya ada kata "back" atau urutan terakhir di HP)
+   let backIdx = v.findIndex(d => d.label.toLowerCase().includes("back") || d.label.toLowerCase().includes("environment"));
+   if (backIdx === -1) backIdx = v.length > 1 ? v.length - 1 : 0;
+   setCameraIndex(backIdx);
+  }).catch(() => {});
+ }, []);
+
+ const startScanner = async (idx = cameraIndex) => {
   if (scannerRef.current?.isScanning) return;
   try {
    if (!scannerRef.current) {
     scannerRef.current = new Html5Qrcode("qr-runner");
    }
-   
-   const config = {
-    fps: 10,
-    videoConstraints: {
-     width: {ideal: 1280},
-     height: {ideal: 720},
-    },
-   };
 
+   const deviceId = videoDevices[idx]?.deviceId;
+   const camTarget = deviceId ? deviceId : { facingMode: "environment" };
+
+   // Coba dengan resolusi ideal dulu
    try {
     await scannerRef.current.start(
-     {facingMode: mode === "environment" ? { exact: "environment" } : "user"},
-     config,
+     camTarget,
+     { fps: 10, videoConstraints: { width: { ideal: 1280 }, height: { ideal: 720 } } },
      (decodedText) => handleQrSuccess(decodedText),
      (err) => {},
     );
-   } catch (e) {
+   } catch (e1) {
+    // Jika gagal (mungkin karena resolusi ditolak kamera belakang), coba TANPA resolusi
     try {
-     // Fallback tanpa exact
      await scannerRef.current.start(
-      {facingMode: mode},
-      config,
+      camTarget,
+      { fps: 10 },
       (decodedText) => handleQrSuccess(decodedText),
       (err) => {},
      );
     } catch (e2) {
+     // Jika masih gagal, paksa pakai facingMode standar (ini yang "dulu banget" berhasil)
+     try {
       await scannerRef.current.start(
-       {facingMode: "user"},
-       config,
+       { facingMode: "environment" },
+       { fps: 10 },
        (decodedText) => handleQrSuccess(decodedText),
        (err) => {},
       );
+     } catch (e3) {
+      // Fallback terakhir
+      await scannerRef.current.start(
+       { facingMode: "user" },
+       { fps: 10 },
+       (decodedText) => handleQrSuccess(decodedText),
+       (err) => {},
+      );
+     }
     }
    }
   } catch (err: any) {
@@ -184,18 +204,19 @@ export default function RunnerPage() {
   }
  };
 
- const startPhotoCamera = async (mode = cameraFacing) => {
+ const startPhotoCamera = async (idx = cameraIndex) => {
   try {
    let stream;
+   const deviceId = videoDevices[idx]?.deviceId;
+   
    try {
-    stream = await navigator.mediaDevices.getUserMedia({
-     video: {facingMode: mode === "environment" ? { exact: "environment" } : "user"},
-    });
+    const constraints = deviceId 
+     ? { video: { deviceId: { exact: deviceId } } }
+     : { video: { facingMode: "environment" } };
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
    } catch (e) {
     try {
-     stream = await navigator.mediaDevices.getUserMedia({
-      video: {facingMode: mode},
-     });
+     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
     } catch (e2) {
      stream = await navigator.mediaDevices.getUserMedia({ video: true });
     }
@@ -439,15 +460,16 @@ export default function RunnerPage() {
  }
 
  const toggleCamera = async () => {
-  const nextMode = cameraFacing === "environment" ? "user" : "environment";
-  setCameraFacing(nextMode);
+  if (videoDevices.length <= 1) return;
+  const nextIdx = (cameraIndex + 1) % videoDevices.length;
+  setCameraIndex(nextIdx);
   
   if (scanMode === "qr") {
    await stopScanner();
-   startScanner(nextMode);
+   startScanner(nextIdx);
   } else if (scanMode === "photo") {
    await stopPhotoCamera();
-   startPhotoCamera(nextMode);
+   startPhotoCamera(nextIdx);
   }
  };
 
@@ -551,7 +573,7 @@ export default function RunnerPage() {
 
      <div className="absolute bottom-16 left-0 right-0 text-center px-4 z-20 pointer-events-none">
       <p className="bg-black/70 text-white p-3 rounded-lg text-sm inline-block shadow-lg border border-white/10">
-       Ketuk 2x untuk putar kamera
+       Arahkan QR Code E-Ticket atau Kartu ke area kotak
       </p>
      </div>
 
@@ -578,7 +600,7 @@ export default function RunnerPage() {
        {tahapan} - {rambahan}
       </p>
       <p className="text-xs text-gray-400 mt-1 italic">
-       Ketuk 2x untuk putar kamera
+       Ambil foto kertas scorecard dengan jelas
       </p>
      </div>
 

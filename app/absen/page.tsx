@@ -120,9 +120,22 @@ export default function AbsenScannerPage() {
   }
  };
 
- const [cameraFacing, setCameraFacing] = useState<"environment" | "user">("environment");
+ const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
+ const [cameraIndex, setCameraIndex] = useState(0);
 
- const startQrScanner = async (mode = cameraFacing) => {
+ // Deteksi semua kamera saat aplikasi dimuat
+ useEffect(() => {
+  navigator.mediaDevices.enumerateDevices().then(devices => {
+   const v = devices.filter(d => d.kind === "videoinput");
+   setVideoDevices(v);
+   // Coba cari kamera belakang (biasanya ada kata "back" atau urutan terakhir di HP)
+   let backIdx = v.findIndex(d => d.label.toLowerCase().includes("back") || d.label.toLowerCase().includes("environment"));
+   if (backIdx === -1) backIdx = v.length > 1 ? v.length - 1 : 0;
+   setCameraIndex(backIdx);
+  }).catch(() => {});
+ }, []);
+
+ const startQrScanner = async (idx = cameraIndex) => {
   if (scannerRef.current?.isScanning) return;
   try {
    if (!scannerRef.current) {
@@ -132,36 +145,40 @@ export default function AbsenScannerPage() {
     });
    }
 
-   const config = { 
-    fps: 15,
-    videoConstraints: {
-     width: { ideal: 1280 },
-     height: { ideal: 720 }
-    }
-   };
+   const deviceId = videoDevices[idx]?.deviceId;
+   const camTarget = deviceId ? deviceId : { facingMode: "environment" };
 
    try {
     await scannerRef.current.start(
-     { facingMode: mode === "environment" ? { exact: "environment" } : "user" },
-     config,
+     camTarget,
+     { fps: 15, videoConstraints: { width: { ideal: 1280 }, height: { ideal: 720 } } },
      (decodedText) => handleQrSuccess(decodedText),
      (error) => {}
     );
-   } catch (e) {
+   } catch (e1) {
     try {
      await scannerRef.current.start(
-      { facingMode: mode },
-      config,
+      camTarget,
+      { fps: 15 },
       (decodedText) => handleQrSuccess(decodedText),
       (error) => {}
      );
     } catch (e2) {
-     await scannerRef.current.start(
-      { facingMode: "user" },
-      config,
-      (decodedText) => handleQrSuccess(decodedText),
-      (error) => {}
-     );
+     try {
+      await scannerRef.current.start(
+       { facingMode: "environment" },
+       { fps: 15 },
+       (decodedText) => handleQrSuccess(decodedText),
+       (error) => {}
+      );
+     } catch (e3) {
+      await scannerRef.current.start(
+       { facingMode: "user" },
+       { fps: 15 },
+       (decodedText) => handleQrSuccess(decodedText),
+       (error) => {}
+      );
+     }
     }
    }
   } catch (err) {
@@ -184,18 +201,19 @@ export default function AbsenScannerPage() {
   }
  };
 
- const startPhotoCamera = async (mode = cameraFacing) => {
+ const startPhotoCamera = async (idx = cameraIndex) => {
   try {
    let stream;
+   const deviceId = videoDevices[idx]?.deviceId;
+   
    try {
-    stream = await navigator.mediaDevices.getUserMedia({
-     video: {facingMode: mode === "environment" ? { exact: "environment" } : "user"},
-    });
+    const constraints = deviceId 
+     ? { video: { deviceId: { exact: deviceId } } }
+     : { video: { facingMode: "environment" } };
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
    } catch (e) {
     try {
-     stream = await navigator.mediaDevices.getUserMedia({
-      video: {facingMode: mode},
-     });
+     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
     } catch (e2) {
      stream = await navigator.mediaDevices.getUserMedia({ video: true });
     }
@@ -447,15 +465,16 @@ export default function AbsenScannerPage() {
  }
 
  const toggleCamera = async () => {
-  const nextMode = cameraFacing === "environment" ? "user" : "environment";
-  setCameraFacing(nextMode);
+  if (videoDevices.length <= 1) return;
+  const nextIdx = (cameraIndex + 1) % videoDevices.length;
+  setCameraIndex(nextIdx);
   
   if (scanMode === "qr") {
    await stopQrScanner();
-   startQrScanner(nextMode);
+   startQrScanner(nextIdx);
   } else if (scanMode === "photo") {
    await stopPhotoCamera();
-   startPhotoCamera(nextMode);
+   startPhotoCamera(nextIdx);
   }
  };
 
@@ -507,7 +526,7 @@ export default function AbsenScannerPage() {
 
      <div className="absolute bottom-16 left-0 right-0 text-center px-4 z-20 pointer-events-none">
       <p className="bg-black/70 text-white p-3 rounded-lg text-sm inline-block shadow-lg border border-white/10">
-       Ketuk 2x untuk putar kamera
+       Arahkan QR Code E-Ticket peserta ke area kotak
       </p>
      </div>
      
@@ -532,7 +551,7 @@ export default function AbsenScannerPage() {
       <p className="text-xs text-gray-300">{scannedData?.klub}</p>
       <p className="text-xs text-gray-300 font-bold">{scannedData?.kategori}</p>
       <p className="text-xs text-gray-400 mt-1 italic">
-       Ketuk 2x untuk putar kamera
+       Ambil foto wajah peserta untuk verifikasi absensi
       </p>
      </div>
 
