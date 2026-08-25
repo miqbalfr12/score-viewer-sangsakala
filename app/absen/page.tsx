@@ -121,6 +121,7 @@ export default function AbsenScannerPage() {
  };
 
  const startQrScanner = async () => {
+  if (scannerRef.current?.isScanning) return;
   try {
    if (!scannerRef.current) {
     scannerRef.current = new Html5Qrcode("qr-reader", {
@@ -129,22 +130,31 @@ export default function AbsenScannerPage() {
     });
    }
 
-   await scannerRef.current.start(
-    { facingMode: "environment" },
-    { 
-     fps: 15,
-     videoConstraints: {
-      width: { ideal: 1280 },
-      height: { ideal: 720 }
-     }
-    },
-    (decodedText) => {
-     handleQrSuccess(decodedText);
-    },
-    (error) => {
-     // Ignore frequent scan failures
-    },
-   );
+   const config = { 
+    fps: 15,
+    videoConstraints: {
+     width: { ideal: 1280 },
+     height: { ideal: 720 }
+    }
+   };
+
+   try {
+    // Coba paksa kamera belakang secara ketat
+    await scannerRef.current.start(
+     { facingMode: { exact: "environment" } },
+     config,
+     (decodedText) => handleQrSuccess(decodedText),
+     (error) => {}
+    );
+   } catch (e) {
+    // Fallback jika laptop tidak punya kamera belakang
+    await scannerRef.current.start(
+     { facingMode: "user" },
+     config,
+     (decodedText) => handleQrSuccess(decodedText),
+     (error) => {}
+    );
+   }
   } catch (err) {
    console.error("Gagal memulai kamera", err);
    setScannedError(
@@ -167,9 +177,19 @@ export default function AbsenScannerPage() {
 
  const startPhotoCamera = async () => {
   try {
-   const stream = await navigator.mediaDevices.getUserMedia({
-    video: {facingMode: "environment"},
-   });
+   let stream;
+   try {
+    // Paksa kamera belakang
+    stream = await navigator.mediaDevices.getUserMedia({
+     video: {facingMode: { exact: "environment" }},
+    });
+   } catch (e) {
+    // Fallback ke webcam biasa
+    stream = await navigator.mediaDevices.getUserMedia({
+     video: true,
+    });
+   }
+   
    if (videoRef.current) {
     videoRef.current.srcObject = stream;
    }
@@ -272,6 +292,7 @@ export default function AbsenScannerPage() {
    speakName(payload.nama);
    setScanMode("photo");
   } catch (err: any) {
+   playBeep("error");
    setScannedError(err.message || "QR Code tidak valid.");
    setScanMode("qr");
    setTimeout(() => setScannedError(""), 3000);

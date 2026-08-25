@@ -124,22 +124,37 @@ export default function RunnerPage() {
  };
 
  const startScanner = async () => {
+  if (scannerRef.current?.isScanning) return;
   try {
    if (!scannerRef.current) {
     scannerRef.current = new Html5Qrcode("qr-runner");
    }
-   await scannerRef.current.start(
-    {facingMode: "environment"},
-    {
-     fps: 10, // Frame diturunkan sedikit agar CPU lokal tidak ngos-ngosan
-     videoConstraints: {
-      width: {ideal: 1280},
-      height: {ideal: 720},
-     },
+   
+   const config = {
+    fps: 10,
+    videoConstraints: {
+     width: {ideal: 1280},
+     height: {ideal: 720},
     },
-    (decodedText) => handleQrSuccess(decodedText),
-    (err) => {},
-   );
+   };
+
+   try {
+    // Paksa kamera belakang secara ketat (untuk HP)
+    await scannerRef.current.start(
+     {facingMode: { exact: "environment" }},
+     config,
+     (decodedText) => handleQrSuccess(decodedText),
+     (err) => {},
+    );
+   } catch (e) {
+    // Fallback jika laptop tidak punya kamera belakang
+    await scannerRef.current.start(
+     {facingMode: "user"},
+     config,
+     (decodedText) => handleQrSuccess(decodedText),
+     (err) => {},
+    );
+   }
   } catch (err: any) {
    if (!err?.toString().includes("already under transition")) {
     console.error("Failed to start scanner:", err);
@@ -161,9 +176,19 @@ export default function RunnerPage() {
 
  const startPhotoCamera = async () => {
   try {
-   const stream = await navigator.mediaDevices.getUserMedia({
-    video: {facingMode: "environment"},
-   });
+   let stream;
+   try {
+    // Paksa kamera belakang
+    stream = await navigator.mediaDevices.getUserMedia({
+     video: {facingMode: { exact: "environment" }},
+    });
+   } catch (e) {
+    // Fallback ke webcam biasa
+    stream = await navigator.mediaDevices.getUserMedia({
+     video: true,
+    });
+   }
+   
    if (videoRef.current) {
     videoRef.current.srcObject = stream;
    }
@@ -251,9 +276,11 @@ export default function RunnerPage() {
     // Skip form, go straight to photo
     setScanMode("photo");
    } else {
+    playBeep("error");
     setScannedError("QR Code tidak dikenali (Salah format/Kunci).");
    }
   } catch (err) {
+   playBeep("error");
    setScannedError("Gagal membaca QR Code.");
   }
  };
