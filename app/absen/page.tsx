@@ -6,6 +6,49 @@ import { toast } from "sonner"; // If needed later
 import {CheckCircle, XCircle} from "lucide-react";
 
 export default function AbsenScannerPage() {
+ const playBeep = (type: "scan" | "success" | "error") => {
+  try {
+   const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+   const oscillator = audioCtx.createOscillator();
+   const gainNode = audioCtx.createGain();
+   oscillator.connect(gainNode);
+   gainNode.connect(audioCtx.destination);
+   if (type === "scan") {
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+    gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+    oscillator.start(audioCtx.currentTime);
+    oscillator.stop(audioCtx.currentTime + 0.1);
+   } else if (type === "success") {
+    oscillator.type = "triangle";
+    oscillator.frequency.setValueAtTime(1200, audioCtx.currentTime);
+    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+    oscillator.start(audioCtx.currentTime);
+    oscillator.stop(audioCtx.currentTime + 0.5);
+   } else if (type === "error") {
+    oscillator.type = "square";
+    oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.3);
+    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+    oscillator.start(audioCtx.currentTime);
+    oscillator.stop(audioCtx.currentTime + 0.3);
+   }
+  } catch (e) {}
+ };
+
+ const speakName = (name: string) => {
+  if ('speechSynthesis' in window) {
+   window.speechSynthesis.cancel();
+   const msg = new SpeechSynthesisUtterance(name);
+   msg.lang = 'id-ID';
+   msg.rate = 1.0;
+   window.speechSynthesis.speak(msg);
+  }
+ };
+
  // === Auth State ===
  const [isAuthenticated, setIsAuthenticated] = useState(false);
  const [inputPin, setInputPin] = useState("");
@@ -195,6 +238,8 @@ export default function AbsenScannerPage() {
    if (payload.nama && payload.klub) {
     setScannedData(payload);
     setScannedError("");
+    playBeep("scan");
+    speakName(payload.nama);
     setScanMode("photo");
     isProcessingQr.current = false;
     return;
@@ -223,6 +268,8 @@ export default function AbsenScannerPage() {
 
    setScannedData(payload);
    setScannedError("");
+   playBeep("scan");
+   speakName(payload.nama);
    setScanMode("photo");
   } catch (err: any) {
    setScannedError(err.message || "QR Code tidak valid.");
@@ -258,36 +305,53 @@ export default function AbsenScannerPage() {
   setScanMode("photo");
  };
 
- const handleSubmitAbsen = async () => {
+ const [bgUploadError, setBgUploadError] = useState<{id: string, name: string, msg: string} | null>(null);
+
+ const handleSubmitAbsen = () => {
   if (!scannedData?.id || !photoBase64) return;
 
-  setIsUploading(true);
-  setUploadError("");
+  const currentData = scannedData;
 
-  try {
-   const res = await fetch("/api/absen-scanner", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-     idPeserta: scannedData.id,
-     fileBase64: photoBase64,
-     mimeType: photoMimeType,
-     fileName: photoName,
-    }),
-   });
+  const uploadTask = async () => {
+   try {
+    const res = await fetch("/api/absen-scanner", {
+     method: "POST",
+     headers: {"Content-Type": "application/json"},
+     body: JSON.stringify({
+      idPeserta: currentData.id,
+      fileBase64: photoBase64,
+      mimeType: photoMimeType,
+      fileName: photoName,
+     }),
+    });
 
-   const result = await res.json();
+    const result = await res.json();
 
-   if (result.success) {
-    setScanMode("success");
-   } else {
-    setUploadError(result.message || "Gagal menyimpan absensi");
+    if (result.success || result.status === "success") {
+     playBeep("success");
+     toast.success(`Absensi ${currentData.nama} (${currentData.id}) berhasil dicatat!`);
+    } else {
+     playBeep("error");
+     setBgUploadError({
+        id: currentData.id,
+        name: currentData.nama || currentData.id,
+        msg: result.message || "Gagal menyimpan absensi"
+     });
+    }
+   } catch (err: any) {
+     playBeep("error");
+     setBgUploadError({
+        id: currentData.id,
+        name: currentData.nama || currentData.id,
+        msg: err.message || "Terjadi kesalahan sistem/koneksi saat mengunggah"
+     });
    }
-  } catch (err: any) {
-   setUploadError(err.message || "Terjadi kesalahan sistem");
-  } finally {
-   setIsUploading(false);
-  }
+  };
+
+  uploadTask();
+  
+  toast.info(`Mengunggah foto absensi ${currentData.nama}... Silakan lanjut absen!`);
+  resetScanner();
  };
 
  const resetScanner = () => {
@@ -296,6 +360,7 @@ export default function AbsenScannerPage() {
   setScannedError("");
   setUploadError("");
   setScanMode("qr");
+  isProcessingQr.current = false;
  };
 
  if (isAuthChecking) {
@@ -538,6 +603,28 @@ export default function AbsenScannerPage() {
       </button>
      </div>
     )}
+    
+    {bgUploadError && (
+     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-xl shadow-2xl p-6 text-center animate-in zoom-in-95">
+       <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+        </svg>
+       </div>
+       <h2 className="text-xl font-bold text-gray-900 mb-2">Gagal Mengunggah!</h2>
+       <p className="text-gray-600 text-sm mb-1">Data: <strong className="text-gray-900">{bgUploadError.name} ({bgUploadError.id})</strong></p>
+       <p className="text-red-600 text-sm mb-6 bg-red-50 p-3 rounded-lg border border-red-100">{bgUploadError.msg}</p>
+       
+       <button
+        onClick={() => setBgUploadError(null)}
+        className="w-full bg-gray-900 text-white font-bold py-3 rounded-lg hover:bg-gray-800 transition-colors">
+        Tutup & Lanjutkan
+       </button>
+      </div>
+     </div>
+    )}
+
    </div>
   </div>
  );

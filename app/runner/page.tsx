@@ -5,7 +5,7 @@ import {Html5Qrcode} from "html5-qrcode";
 import {toast} from "sonner";
 
 export default function RunnerPage() {
- const playBeep = (type: "scan" | "success") => {
+ const playBeep = (type: "scan" | "success" | "error") => {
   try {
    const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
    const oscillator = audioCtx.createOscillator();
@@ -26,6 +26,14 @@ export default function RunnerPage() {
     gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
     oscillator.start(audioCtx.currentTime);
     oscillator.stop(audioCtx.currentTime + 0.5);
+   } else if (type === "error") {
+    oscillator.type = "square";
+    oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.3);
+    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+    oscillator.start(audioCtx.currentTime);
+    oscillator.stop(audioCtx.currentTime + 0.3);
    }
   } catch (e) {}
  };
@@ -318,6 +326,7 @@ export default function RunnerPage() {
      playBeep("success");
      toast.success(`Scorecard ${currentName} (${currentId}) berhasil diunggah!`);
     } else {
+     playBeep("error");
      setBgUploadError({
       id: currentId,
       name: currentName,
@@ -325,6 +334,7 @@ export default function RunnerPage() {
      });
     }
    } catch (err: any) {
+    playBeep("error");
     setBgUploadError({
      id: currentId,
      name: currentName,

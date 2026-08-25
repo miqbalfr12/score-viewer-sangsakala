@@ -53,7 +53,7 @@ export async function GET(req: Request) {
     }
     values.push(currentVal);
 
-    let item = {};
+    let item: any = {};
     for (let c = 0; c < headers.length; c++) {
       item[headers[c]] = values[c] ? values[c].replace(/^"|"$/g, '') : "";
     }

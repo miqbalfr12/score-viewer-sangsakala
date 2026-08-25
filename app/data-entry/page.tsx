@@ -4,7 +4,7 @@ import React, {useState, useEffect} from "react";
 import { toast } from "sonner";
 
 export default function DataEntryPage() {
- const playBeep = (type: "scan" | "success" | "click") => {
+ const playBeep = (type: "scan" | "success" | "click" | "error") => {
   try {
    const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
    const oscillator = audioCtx.createOscillator();
@@ -25,6 +25,14 @@ export default function DataEntryPage() {
     gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
     oscillator.start(audioCtx.currentTime);
     oscillator.stop(audioCtx.currentTime + 0.5);
+   } else if (type === "error") {
+    oscillator.type = "square";
+    oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.3);
+    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+    oscillator.start(audioCtx.currentTime);
+    oscillator.stop(audioCtx.currentTime + 0.3);
    }
   } catch (e) {}
  };
@@ -204,9 +212,11 @@ export default function DataEntryPage() {
        playBeep("success");
        toast.success(`Skor ${submittedItem["ID Peserta"]} berhasil masuk!`);
     } else {
+       playBeep("error");
        toast.error(`Gagal menyimpan skor ${submittedItem["ID Peserta"]}: ${result.message}`);
     }
    } catch (err: any) {
+     playBeep("error");
      toast.error(`Koneksi terputus saat menyimpan skor ${submittedItem["ID Peserta"]}`);
    }
   };
