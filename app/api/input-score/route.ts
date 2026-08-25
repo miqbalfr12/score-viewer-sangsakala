@@ -18,6 +18,8 @@ export async function POST(request: Request) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'input-score',
+        isMaster: true,
+        spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
         queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl
       })
     });

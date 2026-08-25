@@ -1,121 +1,91 @@
-const fs = require('fs');
-let code = fs.readFileSync('app/page.tsx', 'utf8');
-
-// 1. Remove Champion from roundNamesAll
-code = code.replace(
-\    const roundNamesAll = [
-     "Babak 1/32",
-     "Babak 1/16",
-     "Babak 1/8",
-     "Quarter Final",
-     "Semi Final",
-     "Final",
-     "Champion"
-    ];\,
-\    const roundNamesAll = [
-     "Babak 1/32",
-     "Babak 1/16",
-     "Babak 1/8",
-     "Quarter Final",
-     "Semi Final",
-     "Final"
-    ];\
-);
-
-// 2. Replace the old match extraction logic
-const oldExtraction = \    const elimRounds = Math.log2(baganSize);
-    roundCols.forEach((rCol, roundIndex) => {
-     const roundNum = roundIndex;
-     const stepR = Math.pow(2, roundNum) * 4;
-     const startR = 5 + Math.pow(2, roundNum) * 2 - 2;
-     const matchCount = baganSize / Math.pow(2, roundNum);
-     const matches: BracketMatch[] = [];
-     if (rCol.title === "Final") {
-      const p1RowIdx = startR - 1;
-      const p2RowIdx = p1RowIdx + stepR;
-      const p1 = extractParticipant(p1RowIdx, rCol.labelCol, rCol.nameCol);
-      const p2 = extractParticipant(p2RowIdx, rCol.labelCol, rCol.nameCol);
-      matches.push(makeMatch(p1, p2, \Final-0\));
-      rounds.push({title: "Final", matches});
-     } else {
-      for (let match = 0; match < matchCount; match += 2) {
-       const row1Idx = startR + match * stepR - 1;
-       const row2Idx = startR + (match + 1) * stepR - 1;
-       const p1 = extractParticipant(row1Idx, rCol.labelCol, rCol.nameCol);
-       const p2 = extractParticipant(row2Idx, rCol.labelCol, rCol.nameCol);
-       matches.push(
-        makeMatch(p1, p2, \\-\\),
-       );
+      // ------------------------------------------------------------------
+      // BLOK INTERCEPTOR KHUSUS TAHAP ADUAN (BRACKET)
+      // ------------------------------------------------------------------
+      if (tahapan.toUpperCase().indexOf("ADUAN") !== -1) {
+         var searchString = tahapan.toUpperCase().replace("ADUAN_", "").trim(); // contoh: "SEMI FINAL"
+         
+         // 1. Cari Kolom Babak di Baris ke-2 (index 1)
+         var babakCol = -1;
+         for (var c = 0; c < h2.length; c++) {
+           if (h2[c] && String(h2[c]).toUpperCase().trim() === searchString) {
+             babakCol = c;
+             break;
+           }
+         }
+         if (babakCol === -1) throw new Error("Gagal! Babak Aduan '" + searchString + "' tidak ditemukan di header sheet.");
+         
+         // 2. Cari Baris Peserta di kolom babakCol + 1
+         var targetRow = -1;
+         var headerRowIndex = -1;
+         for (var r = 3; r < data.length - 1; r++) {
+           var cellId = String(data[r][babakCol + 1]).trim().toUpperCase();
+           if (cellId === idPeserta.toUpperCase()) {
+             headerRowIndex = r;
+             targetRow = r + 2; // +1 pindah ke baris input (bawah nama), +1 utk 1-indexed
+             break;
+           }
+         }
+         if (targetRow === -1) throw new Error("Gagal! Pemanah " + idPeserta + " tidak ada di bagan " + searchString);
+         
+         // 3. Masukkan Skor Anak Panah
+         var rxMatch = rambahan.match(/\d+/);
+         var rambahanIndex = parseInt(rxMatch ? rxMatch[0] : 1);
+         var currentRambahanZone = 1;
+         var arrowIndex = 0;
+         
+         if (rambahan.toUpperCase().indexOf("SHOOT") !== -1) {
+            currentRambahanZone = 999; // Kode khusus SO
+         }
+         
+         var startCol = babakCol + 3; // Kolom A1 dimulai dari sini
+         
+         for (var c = startCol; c < data[headerRowIndex].length; c++) {
+           var h = String(data[headerRowIndex][c]).toUpperCase().trim();
+           if (h === "") break; // Batas area bracket habis
+           
+           if (h === "SO" && currentRambahanZone === 999) {
+             // Isi Shoot Off
+             if (scores[0] !== undefined) {
+                var val = scores[0];
+                if (val === "+" || val === "=" || val === "-") val = "'" + val;
+                inputSheet.getRange(targetRow, c + 1).setValue(val);
+             }
+             if (photoUrl) {
+                var curVal = inputSheet.getRange(targetRow, c + 1).getValue();
+                inputSheet.getRange(targetRow, c + 1).setFormula('=HYPERLINK("' + photoUrl + '"; "' + curVal + '")');
+             }
+             break;
+           }
+           
+           if (h.startsWith("R") && h !== "R") { // R1, R2, dst
+             // Jika zona rambahan ini yang dituju, pasang Hyperlink di sel Total Rx ini
+             if (currentRambahanZone === rambahanIndex && photoUrl) {
+                var cell = inputSheet.getRange(targetRow, c + 1);
+                var curForm = cell.getFormula();
+                var innerVal = curForm ? curForm.substring(1) : cell.getValue();
+                cell.setFormula('=HYPERLINK("' + photoUrl + '"; ' + innerVal + ')');
+             }
+             currentRambahanZone++; // Pindah ke blok A1..A6 berikutnya
+             continue;
+           }
+           
+           if (h.startsWith("A") && currentRambahanZone === rambahanIndex) {
+              // Ini adalah sel anak panah yang tepat!
+              if (arrowIndex < scores.length) {
+                 var val = scores[arrowIndex];
+                 if (val === "+" || val === "=" || val === "-") val = "'" + val;
+                 inputSheet.getRange(targetRow, c + 1).setValue(val);
+                 arrowIndex++;
+              }
+           }
+         }
+         
+         // Langsung loncat ke update status Antrean Skor (DONE)
+         updateAntreanStatus(ss, queueRowIndex, scores);
+         
+         return ContentService.createTextOutput(JSON.stringify({
+           success: true,
+           message: "Skor Aduan berhasil disimpan ke bagan " + searchString
+         })).setMimeType(ContentService.MimeType.JSON);
       }
-      rounds.push({title: rCol.title, matches});
-     }
-    });
-
-    if (elimRounds >= 2 && roundCols.length >= 2) {
-     const finalCol = roundCols[roundCols.length - 1];
-     const bronzeStartRow = 5 + baganSize * 4 + 4;
-     const j3ARowIdx = bronzeStartRow - 1;
-     const j3BRowIdx = bronzeStartRow + 4 - 1;
-     const j3p1 = extractParticipant(
-      j3ARowIdx,
-      finalCol.labelCol,
-      finalCol.nameCol,
-     );
-     const j3p2 = extractParticipant(
-      j3BRowIdx,
-      finalCol.labelCol,
-      finalCol.nameCol,
-     );
-     if (j3p1 || j3p2) juara3Match = makeMatch(j3p1, j3p2, "juara3");
-    }\;
-
-const newExtraction = \    const elimRounds = Math.log2(baganSize);
-    let j3p1: BracketParticipant | null = null;
-    let j3p2: BracketParticipant | null = null;
-
-    roundCols.forEach((rCol) => {
-      const matches: BracketMatch[] = [];
-      let currentP1: BracketParticipant | null = null;
-
-      for (let rIdx = startRowIdx; rIdx < allRows.length; rIdx += 2) {
-        const labelCell = allRows[rIdx][rCol.labelCol] ? allRows[rIdx][rCol.labelCol].toString().trim() : "";
-        
-        // Skip header/empty labels
-        if (!labelCell || labelCell.includes("PEREBUTAN") || labelCell.includes("JUARA") || labelCell.includes("Champion")) {
-          // If empty, but next row is part of the same participant (because rIdx is skipping 2), wait we just check row 1.
-          continue;
-        }
-
-        const p = extractParticipant(rIdx, rCol.labelCol, rCol.nameCol);
-        
-        if (labelCell.startsWith("J3-")) {
-          // It's the Juara 3 match!
-          if (!j3p1) j3p1 = p;
-          else j3p2 = p;
-        } else {
-          // Regular Match
-          if (!currentP1) {
-            currentP1 = p;
-          } else {
-            matches.push(makeMatch(currentP1, p, \\-\\));
-            currentP1 = null;
-          }
-        }
-      }
-      
-      if (matches.length > 0 || rCol.title === "Final") {
-        rounds.push({title: rCol.title, matches});
-      }
-    });
-
-    if (j3p1 || j3p2) {
-      juara3Match = makeMatch(j3p1, j3p2, "juara3");
-    }\;
-
-if (code.includes('if (rCol.title === "Final") {')) {
-  code = code.replace(oldExtraction, newExtraction);
-  fs.writeFileSync('app/page.tsx', code);
-  console.log('Successfully patched Aduan logic!');
-} else {
-  console.log('Could not find old extraction block');
-}
+      // ------------------------------------------------------------------

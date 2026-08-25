@@ -1,8 +1,5 @@
 import {NextResponse} from "next/server";
-
-const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || "";
-
-export const revalidate = 5;
+export const revalidate = 0; // Disable cache to always get fresh data
 
 export async function GET(req: Request) {
  try {
@@ -10,7 +7,7 @@ export async function GET(req: Request) {
   const pin = searchParams.get("pin");
 
   // VERIFY PIN
-  const SERVER_PIN = process.env.ADMIN_PIN || "123456";
+  const SERVER_PIN = process.env.ADMIN_PIN || process.env.NEXT_PUBLIC_ADMIN_PIN || "123456";
   if (pin !== SERVER_PIN) {
    return NextResponse.json(
     {success: false, message: "Unauthorized: Invalid PIN"},
@@ -18,21 +15,73 @@ export async function GET(req: Request) {
    );
   }
 
-  const response = await fetch(GAS_URL, {
-   method: "POST",
-   headers: {"Content-Type": "application/json"},
-   body: JSON.stringify({action: "get-score-queue"}),
-  });
+  // Fetch via CSV for lightning-fast speeds!
+  const MASTER_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
+  const csvUrl = `https://docs.google.com/spreadsheets/d/${MASTER_ID}/gviz/tq?tqx=out:csv&sheet=Antrean+Skor&headers=1`;
+  
+  const response = await fetch(csvUrl, { cache: 'no-store' });
+  const csvText = await response.text();
 
-  const data = await response.json();
-  if (data.status === "success") {
-   return NextResponse.json({success: true, data: data.data});
-  } else {
-   return NextResponse.json(
-    {success: false, message: data.message},
-    {status: 400},
-   );
+  // Simple CSV parser
+  const lines = csvText.split("\n");
+  if (lines.length < 2) {
+    return NextResponse.json({success: true, data: []});
   }
+
+  // Extract headers
+  const headers = lines[0].split('","').map(h => h.replace(/^"|"$/g, '').trim());
+  
+  const queueData = [];
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    
+    // Parse CSV line safely (handle commas inside quotes)
+    const values = [];
+    let currentVal = "";
+    let insideQuotes = false;
+    for (let j = 0; j < line.length; j++) {
+      const char = line[j];
+      if (char === '"') {
+        insideQuotes = !insideQuotes;
+      } else if (char === ',' && !insideQuotes) {
+        values.push(currentVal);
+        currentVal = "";
+      } else {
+        currentVal += char;
+      }
+    }
+    values.push(currentVal);
+
+    let item = {};
+    for (let c = 0; c < headers.length; c++) {
+      item[headers[c]] = values[c] ? values[c].replace(/^"|"$/g, '') : "";
+    }
+    
+    // Convert Google Drive view URL to embeddable preview URL
+    if (item["URL Foto"]) {
+      let fileId = "";
+      if (item["URL Foto"].includes("file/d/")) {
+        const match = item["URL Foto"].match(/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (match && match[1]) fileId = match[1];
+      } else if (item["URL Foto"].includes("id=")) {
+        const match = item["URL Foto"].match(/id=([a-zA-Z0-9_-]+)/);
+        if (match && match[1]) fileId = match[1];
+      }
+      
+      if (fileId) {
+        item["URL Foto"] = `https://drive.google.com/file/d/${fileId}/preview`;
+      }
+    }
+    
+    // Only add if status is not DONE
+    if (item["Status"] !== "DONE") {
+      item.rowIndex = i + 1; // Google Sheet row index (1 for header, i+1 for data row)
+      queueData.push(item);
+    }
+  }
+
+  return NextResponse.json({success: true, data: queueData});
  } catch (error: any) {
   return NextResponse.json(
    {success: false, message: error.message},

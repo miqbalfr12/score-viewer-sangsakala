@@ -1,8 +1,44 @@
 "use client";
 
 import React, {useState, useEffect} from "react";
+import { toast } from "sonner";
 
 export default function DataEntryPage() {
+ const playBeep = (type: "scan" | "success" | "click") => {
+  try {
+   const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+   const oscillator = audioCtx.createOscillator();
+   const gainNode = audioCtx.createGain();
+   oscillator.connect(gainNode);
+   gainNode.connect(audioCtx.destination);
+   if (type === "click") {
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
+    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+    oscillator.start(audioCtx.currentTime);
+    oscillator.stop(audioCtx.currentTime + 0.1);
+   } else if (type === "success") {
+    oscillator.type = "triangle";
+    oscillator.frequency.setValueAtTime(1200, audioCtx.currentTime);
+    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+    oscillator.start(audioCtx.currentTime);
+    oscillator.stop(audioCtx.currentTime + 0.5);
+   }
+  } catch (e) {}
+ };
+
+ const speakName = (name: string) => {
+  if ('speechSynthesis' in window) {
+   window.speechSynthesis.cancel();
+   const msg = new SpeechSynthesisUtterance(name);
+   msg.lang = 'id-ID';
+   msg.rate = 1.0;
+   window.speechSynthesis.speak(msg);
+  }
+ };
+
  const [isAuthenticated, setIsAuthenticated] = useState(false);
  const [inputPin, setInputPin] = useState("");
  const [pinError, setPinError] = useState(false);
@@ -12,7 +48,12 @@ export default function DataEntryPage() {
  const [selectedItem, setSelectedItem] = useState<any>(null);
 
  const [arrowInputs, setArrowInputs] = useState<string[]>([
-  "", "", "", "", "", "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
  ]);
  const [isSubmitting, setIsSubmitting] = useState(false);
  const [submitMessage, setSubmitMessage] = useState("");
@@ -23,9 +64,9 @@ export default function DataEntryPage() {
    // Validate pin silently
    fetch("/api/verify-pin", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin: storedPin })
-   }).then(res => {
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({pin: storedPin}),
+   }).then((res) => {
     if (res.ok) {
      setIsAuthenticated(true);
      fetchQueue(storedPin);
@@ -36,13 +77,32 @@ export default function DataEntryPage() {
   }
  }, []);
 
+ // Auto-refresh antrean setiap 5 detik (Real-time polling)
+ useEffect(() => {
+  if (!isAuthenticated) return;
+  const interval = setInterval(() => {
+   fetchQueue(undefined, true);
+  }, 5000);
+  return () => clearInterval(interval);
+ }, [isAuthenticated]);
+
+ // Deteksi tabrakan (jika panitia lain sudah menyelesaikan item ini)
+ useEffect(() => {
+  if (selectedItem && queue.length > 0 && !isSubmitting) {
+   const stillExists = queue.find(q => q.rowIndex === selectedItem.rowIndex);
+   if (!stillExists) {
+    setSubmitMessage("⚠️ Perhatian: Antrean ini baru saja diselesaikan oleh panitia lain! Anda boleh pindah ke antrean berikutnya.");
+   }
+  }
+ }, [queue, selectedItem, isSubmitting]);
+
  const handleLogin = async (e: React.FormEvent) => {
   e.preventDefault();
   try {
    const res = await fetch("/api/verify-pin", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin: inputPin })
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({pin: inputPin}),
    });
 
    if (res.ok) {
@@ -60,13 +120,13 @@ export default function DataEntryPage() {
   }
  };
 
- const fetchQueue = async (pin?: string) => {
-  setLoading(true);
+ const fetchQueue = async (pin?: string, silent = false) => {
+  if (!silent) setLoading(true);
   const currentPin = pin || sessionStorage.getItem("panitia_pin");
   try {
    const res = await fetch(`/api/get-score-queue?pin=${currentPin}`);
    const result = await res.json();
-   if (result.success) {
+   if (result.success || result.status === "success") {
     setQueue(result.data);
    } else {
     if (res.status === 401) setIsAuthenticated(false);
@@ -74,14 +134,24 @@ export default function DataEntryPage() {
   } catch (err) {
    console.error(err);
   } finally {
-   setLoading(false);
+   if (!silent) setLoading(false);
   }
  };
+
+ // Efek Suara & Panggilan Nama otomatis setiap kali antrean berubah (baik diklik manual maupun auto-next)
+ useEffect(() => {
+  if (selectedItem) {
+   playBeep("click");
+   const nameToSpeak = selectedItem["Nama Peserta"] || selectedItem["ID Peserta"];
+   if (nameToSpeak) speakName(nameToSpeak);
+  }
+ }, [selectedItem?.rowIndex]);
 
  const selectItem = (item: any) => {
   setSelectedItem(item);
   setArrowInputs(["", "", "", "", "", ""]);
   setSubmitMessage("");
+  setIsSubmitting(false);
  };
 
  const handleArrowChange = (index: number, value: string) => {
@@ -90,53 +160,92 @@ export default function DataEntryPage() {
   setArrowInputs(newInputs);
  };
 
- const submitScore = async () => {
+ const submitScore = () => {
   if (!selectedItem) return;
+  
+  // Set flag agar tombol submit tidak bisa dispam klik untuk item ini
   setIsSubmitting(true);
   setSubmitMessage("");
 
+  const submittedItem = selectedItem;
   const scores = arrowInputs
    .map((v) => (v.trim() === "" ? "" : v.trim()))
    .filter((v) => v !== "");
 
-  const tahapanParts = selectedItem["Tahapan"]
-   ? selectedItem["Tahapan"].split(" - ")
+  const tahapanParts = submittedItem["Tahapan"]
+   ? submittedItem["Tahapan"].split(" - ")
    : [];
   const tahapan = tahapanParts[0] || "KUALIFIKASI";
   const rambahan = tahapanParts[1] || "Rambahan 1";
 
   const pin = sessionStorage.getItem("panitia_pin");
 
-  try {
-   const res = await fetch("/api/input-score", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-     pin: pin,
-     queueRowIndex: selectedItem.rowIndex,
-     idPeserta: selectedItem["ID Peserta"],
-     kategori: selectedItem["Kategori"],
-     tahapan: tahapan,
-     rambahan: rambahan,
-     scores: scores,
-     photoUrl: selectedItem["URL Foto"],
-    }),
-   });
-   const result = await res.json();
-   if (result.success) {
-    setSubmitMessage("Skor berhasil disimpan!");
-    setTimeout(() => {
-     setSelectedItem(null);
-     fetchQueue();
-    }, 1500);
-   } else {
-    setSubmitMessage("Error: " + result.message);
+  // Task upload yang berjalan mandiri di background
+  const uploadTask = async () => {
+   try {
+    const res = await fetch("/api/input-score", {
+     method: "POST",
+     headers: {"Content-Type": "application/json"},
+     body: JSON.stringify({
+      pin: pin,
+      queueRowIndex: submittedItem.rowIndex,
+      idPeserta: submittedItem["ID Peserta"],
+      kategori: submittedItem["Kategori"],
+      tahapan: tahapan,
+      rambahan: rambahan,
+      scores: scores,
+      photoUrl: submittedItem["URL Foto"],
+     }),
+    });
+    
+    const result = await res.json();
+    
+    if (result.success || result.status === "success") {
+       playBeep("success");
+       toast.success(`Skor ${submittedItem["ID Peserta"]} berhasil masuk!`);
+    } else {
+       toast.error(`Gagal menyimpan skor ${submittedItem["ID Peserta"]}: ${result.message}`);
+    }
+   } catch (err: any) {
+     toast.error(`Koneksi terputus saat menyimpan skor ${submittedItem["ID Peserta"]}`);
    }
-  } catch (err: any) {
-   setSubmitMessage("Error koneksi: " + err.message);
-  } finally {
-   setIsSubmitting(false);
-  }
+  };
+
+  // 1. Eksekusi Upload (Fire and Forget)
+  uploadTask();
+
+  // 2. Langsung Optimistic UI Update (Keluarkan dari Sidebar instan)
+  let nextItemToSelect: any = null;
+  setQueue((prevQueue) => {
+     const filtered = prevQueue.filter(q => q.rowIndex !== submittedItem.rowIndex);
+     if (filtered.length > 0) nextItemToSelect = filtered[0];
+     return filtered;
+  });
+
+  // 3. Notifikasi instan warna hijau, dan otomatis lepas form
+  setSubmitMessage("Skor dikirim ke server...");
+  toast.info(`Mengirim skor ${submittedItem["ID Peserta"]} ke server...`);
+  
+  // 4. Langsung reset UI dalam 300ms agar user pindah dengan cepat tanpa di block
+  setTimeout(() => {
+     setSelectedItem((currentSelected: any) => {
+      // JIKA user masih berada di item yang baru saja di-submit
+      if (currentSelected?.rowIndex === submittedItem.rowIndex) {
+         setArrowInputs(["", "", "", "", "", ""]);
+         setSubmitMessage("");
+         setIsSubmitting(false); // Lepas kunci
+         return nextItemToSelect; // Lompat ke antrean berikutnya
+      }
+      
+      // Jika user sudah klik antrean lain (saking cepatnya mengetik)
+      // JANGAN rubah data inputan yang sedang dia ketik!
+      setIsSubmitting(false); // Lepas kunci
+      return currentSelected;
+     });
+     
+     // Silent queue update agar tersinkronisasi
+     fetchQueue(undefined, true);
+  }, 300);
  };
 
  if (!isAuthenticated) {
@@ -194,7 +303,10 @@ export default function DataEntryPage() {
        onClick={() => selectItem(item)}
        className={`p-3 rounded-lg border cursor-pointer hover:bg-blue-50 transition-colors ${selectedItem?.rowIndex === item.rowIndex ? "border-blue-500 bg-blue-50" : "border-gray-200"}`}>
        <div className="flex justify-between items-start">
-        <strong className="text-gray-900">{item["ID Peserta"]}</strong>
+        <strong className="text-gray-900">
+         {item["Nama Peserta"] || item["ID Peserta"]}{" "}
+         <span className="text-xs text-gray-400">({item["ID Peserta"]})</span>
+        </strong>
         <span className="text-xs text-gray-500">{item["Timestamp"]}</span>
        </div>
        <p className="text-sm text-gray-600">{item["Kategori"]}</p>
@@ -210,15 +322,12 @@ export default function DataEntryPage() {
      <>
       {/* Left: Image Viewer */}
       <div className="w-full lg:w-1/2 p-4 bg-gray-200 flex flex-col">
-       <h2 className="text-lg font-bold mb-2 text-gray-800">
-        Bukti Score Card
-       </h2>
        <div className="flex-1 bg-white border rounded-lg overflow-auto flex items-center justify-center">
-        <img
+        <iframe
          src={selectedItem["URL Foto"]}
-         alt="Scorecard"
-         className="max-w-full h-auto"
-        />
+         width="640"
+         height="640"
+         className="w-full h-full"></iframe>
        </div>
       </div>
 
@@ -229,6 +338,12 @@ export default function DataEntryPage() {
        </h2>
 
        <div className="grid grid-cols-2 gap-4 mb-6 bg-gray-50 p-4 rounded-lg border">
+        <div>
+         <p className="text-sm text-gray-500">Nama Peserta</p>
+         <p className="font-bold text-lg text-gray-900">
+          {selectedItem["Nama Peserta"]}
+         </p>
+        </div>
         <div>
          <p className="text-sm text-gray-500">ID Peserta</p>
          <p className="font-bold text-lg text-gray-900">

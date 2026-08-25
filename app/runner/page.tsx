@@ -2,28 +2,69 @@
 
 import React, {useState, useEffect, useRef} from "react";
 import {Html5Qrcode} from "html5-qrcode";
+import {toast} from "sonner";
 
 export default function RunnerPage() {
+ const playBeep = (type: "scan" | "success") => {
+  try {
+   const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+   const oscillator = audioCtx.createOscillator();
+   const gainNode = audioCtx.createGain();
+   oscillator.connect(gainNode);
+   gainNode.connect(audioCtx.destination);
+   if (type === "scan") {
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+    gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+    oscillator.start(audioCtx.currentTime);
+    oscillator.stop(audioCtx.currentTime + 0.1);
+   } else if (type === "success") {
+    oscillator.type = "triangle";
+    oscillator.frequency.setValueAtTime(1200, audioCtx.currentTime);
+    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+    oscillator.start(audioCtx.currentTime);
+    oscillator.stop(audioCtx.currentTime + 0.5);
+   }
+  } catch (e) {}
+ };
+
+ const speakName = (name: string) => {
+  if ('speechSynthesis' in window) {
+   // Stop current speech to avoid overlap
+   window.speechSynthesis.cancel();
+   const msg = new SpeechSynthesisUtterance(name);
+   msg.lang = 'id-ID';
+   msg.rate = 1.0;
+   window.speechSynthesis.speak(msg);
+  }
+ };
+
  const [isAuthenticated, setIsAuthenticated] = useState(false);
  const [inputPin, setInputPin] = useState("");
  const [pinError, setPinError] = useState(false);
  const [isAuthChecking, setIsAuthChecking] = useState(true);
 
- const [scanMode, setScanMode] = useState<"qr" | "form" | "photo" | "preview" | "success">("qr");
+ const [scanMode, setScanMode] = useState<
+  "qr" | "form" | "photo" | "preview" | "success"
+ >("qr");
  const [scannedId, setScannedId] = useState("");
+ const [scannedName, setScannedName] = useState("");
  const [scannedError, setScannedError] = useState("");
 
  const [kategori, setKategori] = useState("");
  const [tahapan, setTahapan] = useState("KUALIFIKASI");
+ const [ssId, setSsId] = useState("");
  const [rambahan, setRambahan] = useState("Rambahan 1");
- 
+
  const [photoBase64, setPhotoBase64] = useState("");
  const [photoMimeType, setPhotoMimeType] = useState("image/jpeg");
  const [photoName, setPhotoName] = useState("");
 
  const [isUploading, setIsUploading] = useState(false);
  const [uploadError, setUploadError] = useState("");
- 
+
  const scannerRef = useRef<Html5Qrcode | null>(null);
  const videoRef = useRef<HTMLVideoElement | null>(null);
  const streamRef = useRef<MediaStream | null>(null);
@@ -34,12 +75,14 @@ export default function RunnerPage() {
   if (storedPin) {
    fetch("/api/verify-pin", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin: storedPin })
-   }).then(res => {
-    if (res.ok) setIsAuthenticated(true);
-    else sessionStorage.removeItem("panitia_pin");
-   }).finally(() => setIsAuthChecking(false));
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({pin: storedPin}),
+   })
+    .then((res) => {
+     if (res.ok) setIsAuthenticated(true);
+     else sessionStorage.removeItem("panitia_pin");
+    })
+    .finally(() => setIsAuthChecking(false));
   } else {
    setIsAuthChecking(false);
   }
@@ -53,8 +96,8 @@ export default function RunnerPage() {
   try {
    const res = await fetch("/api/verify-pin", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin: inputPin })
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({pin: inputPin}),
    });
 
    if (res.ok) {
@@ -78,16 +121,16 @@ export default function RunnerPage() {
     scannerRef.current = new Html5Qrcode("qr-runner");
    }
    await scannerRef.current.start(
-    { facingMode: "environment" },
-    { 
-     fps: 15,
+    {facingMode: "environment"},
+    {
+     fps: 10, // Frame diturunkan sedikit agar CPU lokal tidak ngos-ngosan
      videoConstraints: {
-      width: { ideal: 1280 },
-      height: { ideal: 720 }
-     }
+      width: {ideal: 1280},
+      height: {ideal: 720},
+     },
     },
     (decodedText) => handleQrSuccess(decodedText),
-    (err) => {}
+    (err) => {},
    );
   } catch (err: any) {
    if (!err?.toString().includes("already under transition")) {
@@ -153,60 +196,57 @@ export default function RunnerPage() {
  const handleQrSuccess = async (encodedText: string) => {
   try {
    const decodedString = atob(encodedText);
+   console.log("Decoded QR (Raw):", decodedString);
    const parts = decodedString.split("||");
 
    if (parts.length >= 2 && parts[0] === "SANGSAKALA2026") {
-    const qrData = parts[1].split("_");
-    if (qrData.length < 3) throw new Error("Format QR tidak lengkap.");
+    const dataString = parts.slice(1).join("||");
 
-    const rawTahap = qrData[0].toUpperCase();
-    const idPeserta = qrData[1];
-    const _kategori = qrData[2];
+    let rawTahap = "";
+    let idPeserta = "";
+    let _kategori = "";
+    let _ssId = "";
+    let _nama = "";
+
+    try {
+     const jsonData = JSON.parse(dataString);
+     console.log("Parsed JSON:", jsonData);
+     rawTahap = (jsonData.t || "").toUpperCase();
+     idPeserta = jsonData.id || "";
+     _kategori = jsonData.kat || "";
+     _ssId = jsonData.ss || "";
+     _nama = jsonData.n || "";
+    } catch (e) {
+     const qrData = dataString.split("_");
+     if (qrData.length < 3) throw new Error("Format QR tidak lengkap.");
+     rawTahap = qrData[0].toUpperCase();
+     idPeserta = qrData[1];
+     _kategori = qrData[2];
+    }
 
     setScannedId(idPeserta);
     setKategori(_kategori);
+    setSsId(_ssId);
+    setScannedName(_nama);
 
     if (rawTahap.includes("KUALIFIKASI")) setTahapan("KUALIFIKASI");
     else if (rawTahap.includes("ELIMINASI")) setTahapan("ELIMINASI");
     else setTahapan(rawTahap);
 
     setScannedError("");
-    setScanMode("form");
-    return;
+    await stopScanner();
+
+    // Suara tet dan sebut nama
+    playBeep("scan");
+    if (_nama) speakName(_nama);
+
+    // Skip form, go straight to photo
+    setScanMode("photo");
+   } else {
+    setScannedError("QR Code tidak dikenali (Salah format/Kunci).");
    }
   } catch (err) {
-   // Proceed to check fallback
-  }
-
-  try {
-   const pin = sessionStorage.getItem("panitia_pin");
-   const decodeRes = await fetch("/api/decode-qr", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ encryptedData: encodedText, pin })
-   });
-
-   const decodeData = await decodeRes.json();
-   if (!decodeData.success) {
-    if (decodeRes.status === 401) {
-     sessionStorage.removeItem("panitia_pin");
-     setIsAuthenticated(false);
-     throw new Error("Sesi login berakhir. Silakan login ulang.");
-    }
-    throw new Error(decodeData.message || "QR Code tidak valid.");
-   }
-
-   const payload = decodeData.payload;
-   if (payload.id) {
-    setScannedId(payload.id);
-    setKategori(""); 
-    setScannedError("");
-    setScanMode("form");
-    return;
-   }
-  } catch (fallbackErr: any) {
-   setScannedError("QR Code tidak dikenali: " + (fallbackErr.message || ""));
-   setTimeout(() => setScannedError(""), 3000);
+   setScannedError("Gagal membaca QR Code.");
   }
  };
 
@@ -223,45 +263,84 @@ export default function RunnerPage() {
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
     setPhotoBase64(dataUrl);
-    setPhotoName("Score_" + scannedId + "_" + tahapan + "_" + rambahan + "_" + Date.now() + ".jpg");
+    setPhotoName(
+     "Score_" +
+      scannedId +
+      "_" +
+      tahapan +
+      "_" +
+      rambahan +
+      "_" +
+      Date.now() +
+      ".jpg",
+    );
     setScanMode("preview");
    }
   }
  };
 
- const handleSubmitScorecard = async () => {
+ const [bgUploadError, setBgUploadError] = useState<{
+  id: string;
+  name: string;
+  msg: string;
+ } | null>(null);
+
+ const handleSubmitScorecard = () => {
   if (!scannedId || !photoBase64 || !kategori) return;
 
-  setIsUploading(true);
-  setUploadError("");
+  // Siapkan data untuk dikirim
+  const payload = {
+   pin: sessionStorage.getItem("panitia_pin"),
+   idPeserta: scannedId,
+   namaPeserta: scannedName,
+   kategori,
+   tahapan: tahapan + " - " + rambahan,
+   ssId: ssId,
+   fileBase64: photoBase64,
+   mimeType: photoMimeType,
+   fileName: photoName,
+  };
 
-  try {
-   const pin = sessionStorage.getItem("panitia_pin");
-   const res = await fetch("/api/runner-upload", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-     pin,
-     idPeserta: scannedId,
-     kategori,
-     tahapan: tahapan + " - " + rambahan,
-     fileBase64: photoBase64,
-     mimeType: photoMimeType,
-     fileName: photoName,
-    }),
-   });
+  const currentId = scannedId;
+  const currentName = scannedName;
 
-   const result = await res.json();
-   if (result.success) {
-    setScanMode("success");
-   } else {
-    setUploadError(result.message || "Gagal menyimpan scorecard");
+  // Jalankan fetch secara asinkron di latar belakang
+  const uploadTask = async () => {
+   try {
+    const res = await fetch("/api/runner-upload", {
+     method: "POST",
+     headers: {"Content-Type": "application/json"},
+     body: JSON.stringify(payload),
+    });
+
+    const result = await res.json();
+    if (result.success || result.status === "success") {
+     playBeep("success");
+     toast.success(`Scorecard ${currentName} (${currentId}) berhasil diunggah!`);
+    } else {
+     setBgUploadError({
+      id: currentId,
+      name: currentName,
+      msg: result.message || "Gagal menyimpan scorecard",
+     });
+    }
+   } catch (err: any) {
+    setBgUploadError({
+     id: currentId,
+     name: currentName,
+     msg: err.message || "Terjadi kesalahan sistem/koneksi saat mengunggah",
+    });
    }
-  } catch (err: any) {
-   setUploadError(err.message || "Terjadi kesalahan sistem");
-  } finally {
-   setIsUploading(false);
-  }
+  };
+
+  // 1. Panggil fungsinya tanpa ditunggu (fire and forget)
+  uploadTask();
+
+  // 2. Beri notifikasi instan dan langsung reset UI agar Runner bisa kabur!
+  toast.info(
+   `Mengunggah data ${currentName}... Silakan lanjut scan berikutnya!`,
+  );
+  resetScanner();
  };
 
  const resetScanner = () => {
@@ -325,7 +404,8 @@ export default function RunnerPage() {
    </div>
 
    <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden bg-black">
-    <div className={`absolute inset-0 w-full h-full flex flex-col items-center justify-center ${scanMode === "qr" ? "block" : "hidden"}`}>
+    <div
+     className={`absolute inset-0 w-full h-full flex flex-col items-center justify-center ${scanMode === "qr" ? "block" : "hidden"}`}>
      <style
       dangerouslySetInnerHTML={{
        __html: `
@@ -341,6 +421,64 @@ export default function RunnerPage() {
       id="qr-runner"
       className="w-full h-full overflow-hidden bg-black relative"
      />
+     <div className="absolute top-4 left-4 right-4 z-30 bg-black/80 rounded-xl p-3 border-2 border-blue-500 shadow-lg flex flex-col items-center">
+      <label className="text-blue-300 text-xs font-bold uppercase tracking-wider mb-1">
+       SET RAMBAHAN SEBELUM SCAN:
+      </label>
+      <select
+       value={rambahan}
+       onChange={(e) => setRambahan(e.target.value)}
+       className="w-full bg-transparent text-white font-bold text-center text-xl focus:outline-none appearance-none cursor-pointer">
+       <option
+        value="Rambahan 1"
+        className="text-black">
+        Rambahan 1
+       </option>
+       <option
+        value="Rambahan 2"
+        className="text-black">
+        Rambahan 2
+       </option>
+       <option
+        value="Rambahan 3"
+        className="text-black">
+        Rambahan 3
+       </option>
+       <option
+        value="Rambahan 4"
+        className="text-black">
+        Rambahan 4
+       </option>
+       <option
+        value="Rambahan 5"
+        className="text-black">
+        Rambahan 5
+       </option>
+       <option
+        value="Rambahan 6"
+        className="text-black">
+        Rambahan 6
+       </option>
+       {/* <option
+        value="Shoot Off"
+        className="text-black">
+        Shoot Off
+       </option> */}
+      </select>
+      <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
+       <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        className="w-5 h-5 text-blue-400">
+        <path
+         fillRule="evenodd"
+         d="M12 3.75a.75.75 0 01.75.75v12.69l3.22-3.22a.75.75 0 111.06 1.06l-4.5 4.5a.75.75 0 01-1.06 0l-4.5-4.5a.75.75 0 111.06-1.06l3.22 3.22V4.5A.75.75 0 0112 3.75z"
+         clipRule="evenodd"
+        />
+       </svg>
+      </div>
+     </div>
 
      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90vmin] h-[90vmin] max-w-[600px] max-h-[600px] border-2 border-dashed border-white/50 rounded-xl z-20 pointer-events-none transition-all duration-300">
       <div className="absolute top-0 left-0 w-12 h-12 border-t-4 border-l-4 border-blue-500 rounded-tl-lg"></div>
@@ -353,6 +491,7 @@ export default function RunnerPage() {
       <p className="bg-black/70 text-white p-3 rounded-lg text-sm inline-block shadow-lg border border-white/10">
        Arahkan QR Code E-Ticket atau Kartu ke area kotak
       </p>
+
       {scannedError && (
        <div className="mt-4 bg-red-500/90 text-white p-3 rounded-lg text-sm max-w-sm mx-auto shadow-lg animate-bounce">
         {scannedError}
@@ -361,82 +500,19 @@ export default function RunnerPage() {
      </div>
     </div>
 
-    {scanMode === "form" && (
-     <div className="w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in p-6 z-10">
-      <h2 className="text-xl font-bold text-gray-800 border-b pb-2 mb-4">
-       Lengkapi Data
-      </h2>
-      <p className="text-sm text-gray-600 mb-4">
-       Peserta: <strong className="text-blue-600">{scannedId}</strong>
-      </p>
-
-      <div className="space-y-4">
-       <div>
-        <label className="block text-sm font-medium text-gray-700">
-         Kategori
-        </label>
-        <input
-         type="text"
-         required
-         value={kategori}
-         onChange={(e) => setKategori(e.target.value)}
-         placeholder="Contoh: Dewasa Putra"
-         className="mt-1 w-full border rounded-md px-3 py-2 text-gray-900"
-        />
-       </div>
-       <div className="grid grid-cols-2 gap-4">
-        <div>
-         <label className="block text-sm font-medium text-gray-700">
-          Tahapan
-         </label>
-         <select
-          value={tahapan}
-          onChange={(e) => setTahapan(e.target.value)}
-          className="mt-1 w-full border rounded-md px-3 py-2 text-gray-900">
-          <option value="KUALIFIKASI">KUALIFIKASI</option>
-          <option value="ELIMINASI">ELIMINASI</option>
-         </select>
-        </div>
-        <div>
-         <label className="block text-sm font-medium text-gray-700">
-          Rambahan
-         </label>
-         <select
-          value={rambahan}
-          onChange={(e) => setRambahan(e.target.value)}
-          className="mt-1 w-full border rounded-md px-3 py-2 text-gray-900">
-          <option value="Rambahan 1">Rambahan 1</option>
-          <option value="Rambahan 2">Rambahan 2</option>
-          <option value="Rambahan 3">Rambahan 3</option>
-          <option value="Rambahan 4">Rambahan 4</option>
-          <option value="Rambahan 5">Rambahan 5</option>
-          <option value="Rambahan 6">Rambahan 6</option>
-          <option value="Elim Rambahan 1">Elim Rambahan 1</option>
-          <option value="Elim Rambahan 2">Elim Rambahan 2</option>
-          <option value="Elim Rambahan 3">Elim Rambahan 3</option>
-         </select>
-        </div>
-       </div>
-
-       <div className="pt-4">
-        <button
-         onClick={() => setScanMode("photo")}
-         disabled={!kategori || !tahapan || !rambahan}
-         className="w-full bg-blue-600 text-white font-bold py-4 rounded-lg hover:bg-blue-700 disabled:opacity-50 text-lg">
-         Lanjut Foto Scorecard &rarr;
-        </button>
-       </div>
-      </div>
-     </div>
-    )}
-
-    <div className={"absolute inset-0 w-full h-full flex flex-col items-center justify-center " + (scanMode === "photo" ? "block" : "hidden")}>
+    <div
+     className={
+      "absolute inset-0 w-full h-full flex flex-col items-center justify-center " +
+      (scanMode === "photo" ? "block" : "hidden")
+     }>
      <div className="absolute top-4 left-4 right-4 z-20 bg-black/70 p-3 rounded-lg border border-blue-500/50">
       <h3 className="font-bold text-blue-400">
-       {scannedId}
+       {scannedName ? `${scannedName} (${scannedId})` : scannedId}
       </h3>
       <p className="text-xs text-gray-300">{kategori}</p>
-      <p className="text-xs text-gray-300 font-bold">{tahapan} - {rambahan}</p>
+      <p className="text-xs text-gray-300 font-bold">
+       {tahapan} - {rambahan}
+      </p>
       <p className="text-xs text-gray-400 mt-1 italic">
        Ambil foto kertas scorecard dengan jelas
       </p>
@@ -455,14 +531,14 @@ export default function RunnerPage() {
 
      <div className="absolute bottom-10 left-0 right-0 flex justify-center z-20 gap-4 px-4">
       <button
-       onClick={() => setScanMode("form")}
+       onClick={() => setScanMode("qr")}
        className="bg-gray-700 text-white px-6 py-4 rounded-full shadow-lg border-2 border-gray-500 font-bold">
-       Kembali
+       🔙
       </button>
       <button
        onClick={capturePhoto}
        className="bg-blue-600 text-white px-10 py-4 rounded-full shadow-lg border-4 border-white font-bold text-lg flex items-center">
-       Y" Jepret
+       📸
       </button>
      </div>
     </div>
@@ -470,11 +546,9 @@ export default function RunnerPage() {
     {scanMode === "preview" && (
      <div className="w-full h-full flex flex-col p-4 bg-gray-900 z-10 relative">
       <div className="bg-gray-800 rounded-xl p-4 mb-4 border border-gray-700 flex-shrink-0">
-       <h3 className="text-lg font-bold text-white">
-        Preview Foto Scorecard
-       </h3>
+       <h3 className="text-lg font-bold text-white">Preview Foto Scorecard</h3>
        <p className="text-sm text-blue-400 mt-1">
-        {scannedId} ? {kategori}
+        {scannedName ? `${scannedName} (${scannedId})` : scannedId} - {kategori}
        </p>
        <p className="text-xs text-gray-400">
         {tahapan} - {rambahan}
@@ -513,7 +587,7 @@ export default function RunnerPage() {
 
     {scanMode === "success" && (
      <div className="w-full max-w-md bg-white rounded-xl shadow-xl p-8 text-center animate-in fade-in z-10">
-      <div className="text-green-500 text-6xl mb-4">o.</div>
+      <div className="text-green-500 text-6xl mb-4">✅</div>
       <h2 className="text-2xl font-bold text-gray-800">Terkirim!</h2>
       <p className="text-gray-600 mb-6">
        Scorecard sudah masuk antrean Data Entry.
@@ -523,6 +597,43 @@ export default function RunnerPage() {
        className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg">
        Scan Peserta Berikutnya
       </button>
+     </div>
+    )}
+    {bgUploadError && (
+     <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-xl shadow-2xl p-6 text-center animate-in zoom-in-95">
+       <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg
+         className="w-8 h-8 text-red-600"
+         fill="none"
+         stroke="currentColor"
+         viewBox="0 0 24 24">
+         <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+        </svg>
+       </div>
+       <h2 className="text-xl font-bold text-gray-900 mb-2">
+        Gagal Mengunggah!
+       </h2>
+       <p className="text-gray-600 text-sm mb-1">
+        Data:{" "}
+        <strong className="text-gray-900">
+         {bgUploadError.name} ({bgUploadError.id})
+        </strong>
+       </p>
+       <p className="text-red-600 text-sm mb-6 bg-red-50 p-3 rounded-lg border border-red-100">
+        {bgUploadError.msg}
+       </p>
+
+       <button
+        onClick={() => setBgUploadError(null)}
+        className="w-full bg-gray-900 text-white font-bold py-3 rounded-lg hover:bg-gray-800 transition-colors">
+        Tutup & Lanjutkan
+       </button>
+      </div>
      </div>
     )}
    </div>
