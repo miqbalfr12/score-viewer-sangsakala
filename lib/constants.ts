@@ -31,8 +31,8 @@ export const KUMPULAN_SHEET: Record<string, {nama: string; id: string}> = {
   nama: "Dewasa Putri",
   id: "11G9zzIruR4PKPX-4f6N2GEJOQ6tn2DQvJTADEJexFuw",
  },
- "demo-template": {
-  nama: "Demo Template",
-  id: "1V2XN00xubViTBSM6Pca71N9m0Leitsxt4G_yRqbNQXg",
- },
+ //  "demo-template": {
+ //   nama: "Demo Template",
+ //   id: "1V2XN00xubViTBSM6Pca71N9m0Leitsxt4G_yRqbNQXg",
+ //  },
 };

@@ -149,7 +149,7 @@ export default function ValidasiPembayaranPage() {
 
  if (isAuthChecking) {
   return (
-   <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+   <div className="fixed inset-0 bg-gray-900 flex items-center justify-center text-white">
     Memuat sistem keamanan...
    </div>
   );
@@ -157,18 +157,15 @@ export default function ValidasiPembayaranPage() {
 
  if (!isAuthenticated) {
   return (
-   <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-    <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-gray-100">
+   <div className="fixed inset-0 bg-gray-900 flex items-center justify-center px-4">
+    <div className="max-w-md w-full bg-gray-800 p-8 rounded-xl shadow-lg border border-gray-700">
      <div className="text-center mb-8">
-      <h2 className="text-2xl font-bold text-gray-900">Akses Terkunci 🔒</h2>
-      <p className="text-gray-500 text-sm mt-2">
+      <h2 className="text-2xl font-bold text-white">Akses Terkunci 🔒</h2>
+      <p className="text-gray-400 text-sm mt-2">
        Masukkan PIN Panitia untuk mengakses Dashboard Validasi.
       </p>
      </div>
-
-     <form
-      onSubmit={handleLogin}
-      className="space-y-6">
+     <form onSubmit={handleLogin} className="space-y-6">
       <div>
        <input
         type="password"
@@ -176,11 +173,11 @@ export default function ValidasiPembayaranPage() {
         value={inputPin}
         onChange={(e) => setInputPin(e.target.value)}
         placeholder="• • • • • •"
-        className="block w-full text-center text-3xl tracking-widest px-4 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
+        className="block w-full text-center text-3xl tracking-widest px-4 py-3 border border-gray-600 rounded-lg bg-gray-700 text-white placeholder-gray-500 focus:ring-blue-500 focus:border-blue-500 focus:outline-none"
         autoFocus
        />
        {pinError && (
-        <p className="text-red-500 text-sm text-center mt-2">
+        <p className="text-red-400 text-sm text-center mt-2">
          PIN salah. Silakan coba lagi.
         </p>
        )}
@@ -198,27 +195,27 @@ export default function ValidasiPembayaranPage() {
  }
 
  return (
-  <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+  <div className="min-h-screen bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
    <div className="max-w-4xl mx-auto">
     <div className="flex justify-between items-center mb-8">
-     <h2 className="text-3xl font-extrabold text-gray-900">
+     <h2 className="text-3xl font-extrabold text-white">
       Dashboard Validasi Pembayaran
      </h2>
      <button
       onClick={handleLogout}
-      className="px-4 py-2 bg-red-100 text-red-700 font-medium rounded-lg hover:bg-red-200 text-sm">
+      className="px-4 py-2 bg-red-900/50 text-red-400 font-medium rounded-lg hover:bg-red-900 text-sm border border-red-800">
       Tutup Akses (Logout)
      </button>
     </div>
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
      {/* BAGIAN KIRI: DAFTAR ANTREAN */}
-     <div className="bg-white py-6 px-4 shadow rounded-lg border border-gray-100 flex flex-col">
-      <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center justify-between">
+     <div className="bg-gray-800 py-6 px-4 shadow rounded-lg border border-gray-700 flex flex-col">
+      <h3 className="text-lg font-bold text-white mb-4 flex items-center justify-between">
        Antrean Validasi
        <button
         onClick={fetchPending}
-        className="text-sm font-normal text-blue-600 hover:underline">
+        className="text-sm font-normal text-blue-400 hover:underline">
         Refresh
        </button>
       </h3>
@@ -228,7 +225,7 @@ export default function ValidasiPembayaranPage() {
         Memuat antrean...
        </div>
       ) : pendingList.length === 0 ? (
-       <div className="text-center text-gray-500 py-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+       <div className="text-center text-gray-500 py-8 bg-gray-900/50 rounded-lg border border-dashed border-gray-700">
         Tidak ada pembayaran yang menunggu validasi.
        </div>
       ) : (
@@ -237,44 +234,42 @@ export default function ValidasiPembayaranPage() {
          const isDitolak = item.statusTagihan?.toLowerCase() === "ditolak";
          const isRevisi = item.statusTagihan?.toLowerCase() === "revisi bukti";
 
-         let borderColor = "border-gray-200";
-         let bgColor = "bg-blue-50/30";
+         let borderColor = "border-gray-700";
+         let bgColor = "bg-gray-900/50";
          if (isDitolak) {
-          borderColor = "border-red-300";
-          bgColor = "bg-red-50";
+          borderColor = "border-red-800";
+          bgColor = "bg-red-900/20";
          } else if (isRevisi) {
-          borderColor = "border-orange-300";
-          bgColor = "bg-orange-50";
+          borderColor = "border-orange-800";
+          bgColor = "bg-orange-900/20";
          }
 
          return (
-          <div
-           key={idx}
-           className={`border ${borderColor} ${bgColor} rounded-lg p-4 hover:shadow-md transition-shadow`}>
+          <div key={idx} className={`border ${borderColor} ${bgColor} rounded-lg p-4 hover:shadow-md transition-shadow`}>
            <div className="flex justify-between items-start mb-2">
             <div>
              <div className="flex items-center gap-2">
-              <h4 className="font-bold text-gray-900">{item.koordinator}</h4>
+              <h4 className="font-bold text-white">{item.koordinator}</h4>
               {isDitolak && (
-               <span className="bg-red-100 text-red-700 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
+               <span className="bg-red-900/50 text-red-400 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-red-800">
                 Ditolak
                </span>
               )}
               {isRevisi && (
-               <span className="bg-orange-100 text-orange-800 text-[10px] font-bold px-2 py-0.5 rounded uppercase">
+               <span className="bg-orange-900/50 text-orange-400 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-orange-800">
                 Pengajuan Ulang
                </span>
               )}
              </div>
              <p className="text-xs text-gray-500 font-mono">{item.orderId}</p>
             </div>
-            <span className="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded">
+            <span className="bg-blue-900/50 text-blue-400 text-xs font-bold px-2 py-1 rounded border border-blue-800">
              {item.jumlahPeserta} Peserta
             </span>
            </div>
-           <p className="text-sm text-gray-700 mb-3">
+           <p className="text-sm text-gray-400 mb-3">
             Total:{" "}
-            <strong>Rp {Number(item.total).toLocaleString("id-ID")}</strong>
+            <strong className="text-white">Rp {Number(item.total).toLocaleString("id-ID")}</strong>
            </p>
 
            <div className="flex flex-col gap-2">
@@ -282,7 +277,7 @@ export default function ValidasiPembayaranPage() {
              href={item.buktiUrl}
              target="_blank"
              rel="noreferrer"
-             className="text-center w-full bg-gray-100 text-gray-700 hover:bg-gray-200 py-2 rounded-md text-sm font-medium transition-colors">
+             className="text-center w-full bg-gray-700 text-gray-300 hover:bg-gray-600 py-2 rounded-md text-sm font-medium transition-colors">
              Lihat Bukti Transfer
             </a>
             <div className="flex gap-2">
@@ -295,7 +290,7 @@ export default function ValidasiPembayaranPage() {
              <button
               onClick={(e) => handleReject(e, item.orderId)}
               disabled={isLoading}
-              className="text-center flex-1 bg-red-100 text-red-700 hover:bg-red-200 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50">
+              className="text-center flex-1 bg-red-900/50 text-red-400 hover:bg-red-900 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 border border-red-800">
               Tolak Bukti
              </button>
             </div>
@@ -308,22 +303,18 @@ export default function ValidasiPembayaranPage() {
      </div>
 
      {/* BAGIAN KANAN: MANUAL INPUT */}
-     <div className="bg-white py-6 px-4 shadow rounded-lg border border-gray-100 h-fit">
-      <h3 className="text-lg font-bold text-gray-800 mb-4">
+     <div className="bg-gray-800 py-6 px-4 shadow rounded-lg border border-gray-700 h-fit">
+      <h3 className="text-lg font-bold text-white mb-4">
        Validasi Manual (Bypass)
       </h3>
-      <p className="text-sm text-gray-500 mb-6">
+      <p className="text-sm text-gray-400 mb-6">
        Gunakan form ini jika peserta tidak mengunggah bukti tapi sudah transfer,
        atau untuk mengirim ulang E-Ticket.
       </p>
 
-      <form
-       className="space-y-6"
-       onSubmit={(e) => handleValidate(e, false)}>
+      <form className="space-y-6" onSubmit={(e) => handleValidate(e, false)}>
        <div>
-        <label
-         htmlFor="orderId"
-         className="block text-sm font-medium text-gray-700">
+        <label htmlFor="orderId" className="block text-sm font-medium text-gray-300">
          Order ID / ID Peserta
         </label>
         <div className="mt-1">
@@ -334,7 +325,7 @@ export default function ValidasiPembayaranPage() {
           value={orderId}
           onChange={(e) => setOrderId(e.target.value)}
           placeholder="Contoh: ORD-12345"
-          className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+          className="appearance-none block w-full px-3 py-2 border border-gray-600 rounded-md shadow-sm bg-gray-700 text-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
          />
         </div>
        </div>
@@ -343,27 +334,22 @@ export default function ValidasiPembayaranPage() {
         <button
          type="submit"
          disabled={isLoading || !orderId}
-         className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-300 disabled:cursor-not-allowed transition-colors">
-         {isLoading && !isResending && orderId
-          ? "Memproses..."
-          : "Setujui Pembayaran & Kirim Tiket"}
+         className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none disabled:bg-blue-900 disabled:text-blue-500 disabled:cursor-not-allowed transition-colors">
+         {isLoading && !isResending && orderId ? "Memproses..." : "Setujui Pembayaran & Kirim Tiket"}
         </button>
 
         <button
          type="button"
          onClick={(e) => handleValidate(e, true)}
          disabled={isLoading || !orderId}
-         className="w-full flex justify-center py-2 px-4 border border-blue-600 rounded-md shadow-sm text-sm font-medium text-blue-600 bg-white hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:border-blue-300 disabled:text-blue-300 disabled:cursor-not-allowed transition-colors">
-         {isLoading && isResending && orderId
-          ? "Meresend..."
-          : "Kirim Ulang E-Ticket"}
+         className="w-full flex justify-center py-2 px-4 border border-blue-700 rounded-md shadow-sm text-sm font-medium text-blue-400 bg-transparent hover:bg-blue-900/30 focus:outline-none disabled:border-gray-700 disabled:text-gray-600 disabled:cursor-not-allowed transition-colors">
+         {isLoading && isResending && orderId ? "Meresend..." : "Kirim Ulang E-Ticket"}
         </button>
        </div>
       </form>
 
       {status.type !== "idle" && (
-       <div
-        className={`mt-6 p-4 rounded-md ${status.type === "success" ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>
+       <div className={`mt-6 p-4 rounded-md border ${status.type === "success" ? "bg-green-900/30 text-green-400 border-green-800" : "bg-red-900/30 text-red-400 border-red-800"}`}>
         <p className="text-sm font-medium">{status.message}</p>
        </div>
       )}
