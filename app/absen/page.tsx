@@ -120,7 +120,9 @@ export default function AbsenScannerPage() {
   }
  };
 
- const startQrScanner = async () => {
+ const [cameraFacing, setCameraFacing] = useState<"environment" | "user">("environment");
+
+ const startQrScanner = async (mode = cameraFacing) => {
   if (scannerRef.current?.isScanning) return;
   try {
    if (!scannerRef.current) {
@@ -139,21 +141,28 @@ export default function AbsenScannerPage() {
    };
 
    try {
-    // Coba paksa kamera belakang secara ketat
     await scannerRef.current.start(
-     { facingMode: { exact: "environment" } },
+     { facingMode: mode === "environment" ? { exact: "environment" } : "user" },
      config,
      (decodedText) => handleQrSuccess(decodedText),
      (error) => {}
     );
    } catch (e) {
-    // Fallback jika laptop tidak punya kamera belakang
-    await scannerRef.current.start(
-     { facingMode: "user" },
-     config,
-     (decodedText) => handleQrSuccess(decodedText),
-     (error) => {}
-    );
+    try {
+     await scannerRef.current.start(
+      { facingMode: mode },
+      config,
+      (decodedText) => handleQrSuccess(decodedText),
+      (error) => {}
+     );
+    } catch (e2) {
+     await scannerRef.current.start(
+      { facingMode: "user" },
+      config,
+      (decodedText) => handleQrSuccess(decodedText),
+      (error) => {}
+     );
+    }
    }
   } catch (err) {
    console.error("Gagal memulai kamera", err);
@@ -175,19 +184,21 @@ export default function AbsenScannerPage() {
   }
  };
 
- const startPhotoCamera = async () => {
+ const startPhotoCamera = async (mode = cameraFacing) => {
   try {
    let stream;
    try {
-    // Paksa kamera belakang
     stream = await navigator.mediaDevices.getUserMedia({
-     video: {facingMode: { exact: "environment" }},
+     video: {facingMode: mode === "environment" ? { exact: "environment" } : "user"},
     });
    } catch (e) {
-    // Fallback ke webcam biasa
-    stream = await navigator.mediaDevices.getUserMedia({
-     video: true,
-    });
+    try {
+     stream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: mode},
+     });
+    } catch (e2) {
+     stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    }
    }
    
    if (videoRef.current) {
@@ -435,6 +446,19 @@ export default function AbsenScannerPage() {
   );
  }
 
+ const toggleCamera = async () => {
+  const nextMode = cameraFacing === "environment" ? "user" : "environment";
+  setCameraFacing(nextMode);
+  
+  if (scanMode === "qr") {
+   await stopQrScanner();
+   startQrScanner(nextMode);
+  } else if (scanMode === "photo") {
+   await stopPhotoCamera();
+   startPhotoCamera(nextMode);
+  }
+ };
+
  return (
   <div className="h-[100dvh] w-full bg-gray-900 flex flex-col relative text-white overflow-hidden">
    {/* Header */}
@@ -454,7 +478,7 @@ export default function AbsenScannerPage() {
    </div>
 
    {/* Main Content Area */}
-   <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden bg-black">
+   <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden bg-black" onDoubleClick={toggleCamera}>
     {/* State 1: QR Scanning */}
     <div
      className={`absolute inset-0 w-full h-full flex flex-col items-center justify-center ${scanMode === "qr" ? "block" : "hidden"}`}>
@@ -481,12 +505,15 @@ export default function AbsenScannerPage() {
       <div className="absolute bottom-0 right-0 w-12 h-12 border-b-4 border-r-4 border-blue-500 rounded-br-lg"></div>
      </div>
 
-     <div className="absolute bottom-8 left-0 right-0 text-center px-4 z-20">
+     <div className="absolute bottom-16 left-0 right-0 text-center px-4 z-20 pointer-events-none">
       <p className="bg-black/70 text-white p-3 rounded-lg text-sm inline-block shadow-lg border border-white/10">
-       Arahkan QR Code E-Ticket peserta ke area kotak
+       Ketuk 2x untuk putar kamera
       </p>
+     </div>
+     
+     <div className="absolute bottom-4 left-0 right-0 text-center px-4 z-20 pointer-events-none">
       {scannedError && (
-       <div className="mt-4 bg-red-500/90 text-white p-3 rounded-lg text-sm max-w-sm mx-auto shadow-lg animate-bounce">
+       <div className="bg-red-500/90 text-white p-3 rounded-lg text-sm max-w-sm mx-auto shadow-lg animate-bounce">
         {scannedError}
        </div>
       )}
@@ -505,7 +532,7 @@ export default function AbsenScannerPage() {
       <p className="text-xs text-gray-300">{scannedData?.klub}</p>
       <p className="text-xs text-gray-300 font-bold">{scannedData?.kategori}</p>
       <p className="text-xs text-gray-400 mt-1 italic">
-       Ambil foto wajah peserta untuk verifikasi absensi
+       Ketuk 2x untuk putar kamera
       </p>
      </div>
 

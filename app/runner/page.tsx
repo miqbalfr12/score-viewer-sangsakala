@@ -123,7 +123,9 @@ export default function RunnerPage() {
   }
  };
 
- const startScanner = async () => {
+ const [cameraFacing, setCameraFacing] = useState<"environment" | "user">("environment");
+
+ const startScanner = async (mode = cameraFacing) => {
   if (scannerRef.current?.isScanning) return;
   try {
    if (!scannerRef.current) {
@@ -139,21 +141,29 @@ export default function RunnerPage() {
    };
 
    try {
-    // Paksa kamera belakang secara ketat (untuk HP)
     await scannerRef.current.start(
-     {facingMode: { exact: "environment" }},
+     {facingMode: mode === "environment" ? { exact: "environment" } : "user"},
      config,
      (decodedText) => handleQrSuccess(decodedText),
      (err) => {},
     );
    } catch (e) {
-    // Fallback jika laptop tidak punya kamera belakang
-    await scannerRef.current.start(
-     {facingMode: "user"},
-     config,
-     (decodedText) => handleQrSuccess(decodedText),
-     (err) => {},
-    );
+    try {
+     // Fallback tanpa exact
+     await scannerRef.current.start(
+      {facingMode: mode},
+      config,
+      (decodedText) => handleQrSuccess(decodedText),
+      (err) => {},
+     );
+    } catch (e2) {
+      await scannerRef.current.start(
+       {facingMode: "user"},
+       config,
+       (decodedText) => handleQrSuccess(decodedText),
+       (err) => {},
+      );
+    }
    }
   } catch (err: any) {
    if (!err?.toString().includes("already under transition")) {
@@ -174,19 +184,21 @@ export default function RunnerPage() {
   }
  };
 
- const startPhotoCamera = async () => {
+ const startPhotoCamera = async (mode = cameraFacing) => {
   try {
    let stream;
    try {
-    // Paksa kamera belakang
     stream = await navigator.mediaDevices.getUserMedia({
-     video: {facingMode: { exact: "environment" }},
+     video: {facingMode: mode === "environment" ? { exact: "environment" } : "user"},
     });
    } catch (e) {
-    // Fallback ke webcam biasa
-    stream = await navigator.mediaDevices.getUserMedia({
-     video: true,
-    });
+    try {
+     stream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: mode},
+     });
+    } catch (e2) {
+     stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    }
    }
    
    if (videoRef.current) {
@@ -426,6 +438,19 @@ export default function RunnerPage() {
   );
  }
 
+ const toggleCamera = async () => {
+  const nextMode = cameraFacing === "environment" ? "user" : "environment";
+  setCameraFacing(nextMode);
+  
+  if (scanMode === "qr") {
+   await stopScanner();
+   startScanner(nextMode);
+  } else if (scanMode === "photo") {
+   await stopPhotoCamera();
+   startPhotoCamera(nextMode);
+  }
+ };
+
  return (
   <div className="min-h-screen bg-gray-900 flex flex-col">
    <div className="p-4 bg-gray-800 text-white flex justify-between items-center shadow-md z-30">
@@ -440,7 +465,7 @@ export default function RunnerPage() {
     </button>
    </div>
 
-   <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden bg-black">
+   <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden bg-black" onDoubleClick={toggleCamera}>
     <div
      className={`absolute inset-0 w-full h-full flex flex-col items-center justify-center ${scanMode === "qr" ? "block" : "hidden"}`}>
      <style
@@ -524,13 +549,15 @@ export default function RunnerPage() {
       <div className="absolute bottom-0 right-0 w-12 h-12 border-b-4 border-r-4 border-blue-500 rounded-br-lg"></div>
      </div>
 
-     <div className="absolute bottom-8 left-0 right-0 text-center px-4 z-20">
+     <div className="absolute bottom-16 left-0 right-0 text-center px-4 z-20 pointer-events-none">
       <p className="bg-black/70 text-white p-3 rounded-lg text-sm inline-block shadow-lg border border-white/10">
-       Arahkan QR Code E-Ticket atau Kartu ke area kotak
+       Ketuk 2x untuk putar kamera
       </p>
+     </div>
 
+     <div className="absolute bottom-4 left-0 right-0 text-center px-4 z-20 pointer-events-none">
       {scannedError && (
-       <div className="mt-4 bg-red-500/90 text-white p-3 rounded-lg text-sm max-w-sm mx-auto shadow-lg animate-bounce">
+       <div className="bg-red-500/90 text-white p-3 rounded-lg text-sm max-w-sm mx-auto shadow-lg animate-bounce">
         {scannedError}
        </div>
       )}
@@ -551,7 +578,7 @@ export default function RunnerPage() {
        {tahapan} - {rambahan}
       </p>
       <p className="text-xs text-gray-400 mt-1 italic">
-       Ambil foto kertas scorecard dengan jelas
+       Ketuk 2x untuk putar kamera
       </p>
      </div>
 
