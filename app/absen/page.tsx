@@ -120,22 +120,10 @@ export default function AbsenScannerPage() {
   }
  };
 
- const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
+ const [cameras, setCameras] = useState<{id: string, label: string}[]>([]);
  const [cameraIndex, setCameraIndex] = useState(0);
 
- // Deteksi semua kamera saat aplikasi dimuat
- useEffect(() => {
-  navigator.mediaDevices.enumerateDevices().then(devices => {
-   const v = devices.filter(d => d.kind === "videoinput");
-   setVideoDevices(v);
-   // Coba cari kamera belakang (biasanya ada kata "back" atau urutan terakhir di HP)
-   let backIdx = v.findIndex(d => d.label.toLowerCase().includes("back") || d.label.toLowerCase().includes("environment"));
-   if (backIdx === -1) backIdx = v.length > 1 ? v.length - 1 : 0;
-   setCameraIndex(backIdx);
-  }).catch(() => {});
- }, []);
-
- const startQrScanner = async (idx = cameraIndex) => {
+ const startQrScanner = async (idx?: number) => {
   if (scannerRef.current?.isScanning) return;
   try {
    if (!scannerRef.current) {
@@ -145,41 +133,53 @@ export default function AbsenScannerPage() {
     });
    }
 
-   const deviceId = videoDevices[idx]?.deviceId;
-   const camTarget = deviceId ? deviceId : { facingMode: "environment" };
+   // getCameras() meminta izin kamera dan mengembalikan label asli
+   let camList = cameras;
+   if (camList.length === 0) {
+    try {
+     camList = await Html5Qrcode.getCameras();
+     setCameras(camList);
+     let backIdx = camList.findIndex(c =>
+      c.label.toLowerCase().includes("back") ||
+      c.label.toLowerCase().includes("environment") ||
+      c.label.toLowerCase().includes("belakang")
+     );
+     if (backIdx === -1) backIdx = camList.length > 1 ? camList.length - 1 : 0;
+     if (idx === undefined) {
+      idx = backIdx;
+      setCameraIndex(backIdx);
+     }
+    } catch (e) {}
+   }
+
+   const targetIdx = idx !== undefined ? idx : cameraIndex;
+   const cam = camList[targetIdx];
 
    try {
-    await scannerRef.current.start(
-     camTarget,
-     { fps: 15, videoConstraints: { width: { ideal: 1280 }, height: { ideal: 720 } } },
-     (decodedText) => handleQrSuccess(decodedText),
-     (error) => {}
-    );
-   } catch (e1) {
-    try {
+    if (cam?.id) {
      await scannerRef.current.start(
-      camTarget,
+      cam.id,
       { fps: 15 },
       (decodedText) => handleQrSuccess(decodedText),
       (error) => {}
      );
-    } catch (e2) {
-     try {
-      await scannerRef.current.start(
-       { facingMode: "environment" },
-       { fps: 15 },
-       (decodedText) => handleQrSuccess(decodedText),
-       (error) => {}
-      );
-     } catch (e3) {
-      await scannerRef.current.start(
-       { facingMode: "user" },
-       { fps: 15 },
-       (decodedText) => handleQrSuccess(decodedText),
-       (error) => {}
-      );
-     }
+    } else {
+     await scannerRef.current.start(
+      { facingMode: "environment" },
+      { fps: 15 },
+      (decodedText) => handleQrSuccess(decodedText),
+      (error) => {}
+     );
     }
+   } catch (e1) {
+    try {
+     await scannerRef.current.start(
+      { facingMode: "environment" },
+      { fps: 15 },
+      (decodedText) => handleQrSuccess(decodedText),
+      (error) => {}
+     );
+    } catch (e2) {}
    }
   } catch (err) {
    console.error("Gagal memulai kamera", err);
@@ -204,16 +204,16 @@ export default function AbsenScannerPage() {
  const startPhotoCamera = async (idx = cameraIndex) => {
   try {
    let stream;
-   const deviceId = videoDevices[idx]?.deviceId;
+   const cam = cameras[idx];
    
    try {
-    const constraints = deviceId 
-     ? { video: { deviceId: { exact: deviceId } } }
+    const constraints = cam?.id
+     ? { video: { deviceId: { exact: cam.id } } }
      : { video: { facingMode: "environment" } };
     stream = await navigator.mediaDevices.getUserMedia(constraints);
    } catch (e) {
     try {
-     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
     } catch (e2) {
      stream = await navigator.mediaDevices.getUserMedia({ video: true });
     }
@@ -465,8 +465,8 @@ export default function AbsenScannerPage() {
  }
 
  const toggleCamera = async () => {
-  if (videoDevices.length <= 1) return;
-  const nextIdx = (cameraIndex + 1) % videoDevices.length;
+  if (cameras.length <= 1) return;
+  const nextIdx = (cameraIndex + 1) % cameras.length;
   setCameraIndex(nextIdx);
   
   if (scanMode === "qr") {
@@ -488,8 +488,8 @@ export default function AbsenScannerPage() {
     </div>
     <button
      onClick={() => {
-      sessionStorage.removeItem("panitia_auth");
-      window.location.reload();
+      sessionStorage.removeItem("panitia_pin");
+      setIsAuthenticated(false);
      }}
      className="text-sm bg-red-600 text-white px-3 py-1.5 rounded-lg font-medium hover:bg-red-700">
      Keluar

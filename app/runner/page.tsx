@@ -123,67 +123,66 @@ export default function RunnerPage() {
   }
  };
 
- const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
+ const [cameras, setCameras] = useState<{id: string, label: string}[]>([]);
  const [cameraIndex, setCameraIndex] = useState(0);
 
- // Deteksi semua kamera saat aplikasi dimuat
- useEffect(() => {
-  navigator.mediaDevices.enumerateDevices().then(devices => {
-   const v = devices.filter(d => d.kind === "videoinput");
-   setVideoDevices(v);
-   // Coba cari kamera belakang (biasanya ada kata "back" atau urutan terakhir di HP)
-   let backIdx = v.findIndex(d => d.label.toLowerCase().includes("back") || d.label.toLowerCase().includes("environment"));
-   if (backIdx === -1) backIdx = v.length > 1 ? v.length - 1 : 0;
-   setCameraIndex(backIdx);
-  }).catch(() => {});
- }, []);
-
- const startScanner = async (idx = cameraIndex) => {
+ const startScanner = async (idx?: number) => {
   if (scannerRef.current?.isScanning) return;
   try {
    if (!scannerRef.current) {
     scannerRef.current = new Html5Qrcode("qr-runner");
    }
 
-   const deviceId = videoDevices[idx]?.deviceId;
-   const camTarget = deviceId ? deviceId : { facingMode: "environment" };
-
-   // Coba dengan resolusi ideal dulu
-   try {
-    await scannerRef.current.start(
-     camTarget,
-     { fps: 10, videoConstraints: { width: { ideal: 1280 }, height: { ideal: 720 } } },
-     (decodedText) => handleQrSuccess(decodedText),
-     (err) => {},
-    );
-   } catch (e1) {
-    // Jika gagal (mungkin karena resolusi ditolak kamera belakang), coba TANPA resolusi
+   // Ambil daftar kamera SETELAH izin diberikan (getCameras memicu permission request)
+   let camList = cameras;
+   if (camList.length === 0) {
     try {
+     camList = await Html5Qrcode.getCameras();
+     setCameras(camList);
+     // Pilih kamera belakang: cari label "back/environment", fallback ke index terakhir
+     let backIdx = camList.findIndex(c =>
+      c.label.toLowerCase().includes("back") ||
+      c.label.toLowerCase().includes("environment") ||
+      c.label.toLowerCase().includes("belakang")
+     );
+     if (backIdx === -1) backIdx = camList.length > 1 ? camList.length - 1 : 0;
+     if (idx === undefined) {
+      idx = backIdx;
+      setCameraIndex(backIdx);
+     }
+    } catch (e) {}
+   }
+
+   const targetIdx = idx !== undefined ? idx : cameraIndex;
+   const cam = camList[targetIdx];
+
+   try {
+    // Pakai deviceId spesifik - ini cara paling ampuh, tidak bisa salah kamera
+    if (cam?.id) {
      await scannerRef.current.start(
-      camTarget,
+      cam.id,
       { fps: 10 },
       (decodedText) => handleQrSuccess(decodedText),
       (err) => {},
      );
-    } catch (e2) {
-     // Jika masih gagal, paksa pakai facingMode standar (ini yang "dulu banget" berhasil)
-     try {
-      await scannerRef.current.start(
-       { facingMode: "environment" },
-       { fps: 10 },
-       (decodedText) => handleQrSuccess(decodedText),
-       (err) => {},
-      );
-     } catch (e3) {
-      // Fallback terakhir
-      await scannerRef.current.start(
-       { facingMode: "user" },
-       { fps: 10 },
-       (decodedText) => handleQrSuccess(decodedText),
-       (err) => {},
-      );
-     }
+    } else {
+     // Fallback kalau getCameras gagal
+     await scannerRef.current.start(
+      { facingMode: "environment" },
+      { fps: 10 },
+      (decodedText) => handleQrSuccess(decodedText),
+      (err) => {},
+     );
     }
+   } catch (e1) {
+    try {
+     await scannerRef.current.start(
+      { facingMode: "environment" },
+      { fps: 10 },
+      (decodedText) => handleQrSuccess(decodedText),
+      (err) => {},
+     );
+    } catch (e2) {}
    }
   } catch (err: any) {
    if (!err?.toString().includes("already under transition")) {
@@ -207,16 +206,16 @@ export default function RunnerPage() {
  const startPhotoCamera = async (idx = cameraIndex) => {
   try {
    let stream;
-   const deviceId = videoDevices[idx]?.deviceId;
+   const cam = cameras[idx];
    
    try {
-    const constraints = deviceId 
-     ? { video: { deviceId: { exact: deviceId } } }
+    const constraints = cam?.id
+     ? { video: { deviceId: { exact: cam.id } } }
      : { video: { facingMode: "environment" } };
     stream = await navigator.mediaDevices.getUserMedia(constraints);
    } catch (e) {
     try {
-     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
     } catch (e2) {
      stream = await navigator.mediaDevices.getUserMedia({ video: true });
     }
@@ -460,8 +459,8 @@ export default function RunnerPage() {
  }
 
  const toggleCamera = async () => {
-  if (videoDevices.length <= 1) return;
-  const nextIdx = (cameraIndex + 1) % videoDevices.length;
+  if (cameras.length <= 1) return;
+  const nextIdx = (cameraIndex + 1) % cameras.length;
   setCameraIndex(nextIdx);
   
   if (scanMode === "qr") {
@@ -476,15 +475,15 @@ export default function RunnerPage() {
  return (
   <div className="min-h-screen bg-gray-900 flex flex-col">
    <div className="p-4 bg-gray-800 text-white flex justify-between items-center shadow-md z-30">
-    <h1 className="font-bold">Runner Score</h1>
-    <button
-     onClick={() => {
-      sessionStorage.removeItem("panitia_pin");
-      window.location.reload();
-     }}
-     className="text-xs bg-red-600 px-3 py-1 rounded">
-     Logout
-    </button>
+      <h1 className="font-bold">Runner Score</h1>
+      <button
+       onClick={() => {
+        sessionStorage.removeItem("panitia_pin");
+        setIsAuthenticated(false);
+       }}
+       className="text-xs bg-red-600 px-3 py-1 rounded">
+       Logout
+      </button>
    </div>
 
    <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden bg-black" onDoubleClick={toggleCamera}>
