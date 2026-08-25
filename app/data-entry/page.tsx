@@ -289,9 +289,9 @@ export default function DataEntryPage() {
  }
 
  return (
-  <div className="fixed inset-0 bg-gray-900 flex flex-col md:flex-row text-white overflow-hidden">
+  <div className="min-h-screen bg-gray-900 flex flex-col md:flex-row text-white">
    {/* Sidebar / Queue List */}
-   <div className="w-full md:w-1/3 lg:w-1/4 bg-gray-800 border-r border-gray-700 flex flex-col h-full">
+   <div className="w-full md:w-1/3 lg:w-1/4 bg-gray-800 border-r border-gray-700 flex flex-col h-screen">
     <div className="p-4 bg-gray-900 flex justify-between items-center border-b border-gray-700">
      <h1 className="font-bold text-white">Antrean Skor</h1>
      <button
@@ -325,7 +325,7 @@ export default function DataEntryPage() {
    </div>
 
    {/* Main Workspace */}
-   <div className="flex-1 flex flex-col lg:flex-row h-full overflow-hidden">
+   <div className="flex-1 flex flex-col lg:flex-row h-screen overflow-hidden">
     {selectedItem ? (
      <>
       {/* Left: Image Viewer */}

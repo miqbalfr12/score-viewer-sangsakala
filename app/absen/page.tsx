@@ -415,7 +415,7 @@ export default function AbsenScannerPage() {
 
  if (isAuthChecking) {
   return (
-   <div className="fixed inset-0 bg-gray-900 flex items-center justify-center text-white">
+   <div className="min-h-screen bg-gray-900 flex items-center justify-center text-white">
     Memuat sistem kamera...
    </div>
   );
@@ -424,7 +424,7 @@ export default function AbsenScannerPage() {
  // === PIN LOCK SCREEN ===
  if (!isAuthenticated) {
   return (
-   <div className="fixed inset-0 bg-gray-900 flex items-center justify-center px-4">
+   <div className="min-h-screen bg-gray-900 flex items-center justify-center px-4">
     <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-gray-100">
      <div className="text-center mb-8">
       <h2 className="text-2xl font-bold text-gray-900">Akses Scanner 📸</h2>
@@ -479,7 +479,7 @@ export default function AbsenScannerPage() {
  };
 
  return (
-  <div className="fixed inset-0 bg-gray-900 flex flex-col text-white overflow-hidden">
+  <div className="min-h-screen bg-gray-900 flex flex-col text-white">
    {/* Header */}
    <div className="bg-gray-900 p-4 shadow-md z-10 border-b border-gray-800 flex justify-between items-center">
     <div>
