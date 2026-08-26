@@ -64,8 +64,40 @@ export default function DataEntryPage() {
   "",
   "",
  ]);
+ const [activeIndex, setActiveIndex] = useState(0);
  const [isSubmitting, setIsSubmitting] = useState(false);
  const [submitMessage, setSubmitMessage] = useState("");
+
+ const handleKeypad = (key: string) => {
+  if (key === "CLR") {
+   setArrowInputs(["", "", "", "", "", ""]);
+   setActiveIndex(0);
+   return;
+  }
+  
+  if (key === "DEL") {
+   const newInputs = [...arrowInputs];
+   if (newInputs[activeIndex] !== "") {
+    newInputs[activeIndex] = "";
+    setArrowInputs(newInputs);
+   } else if (activeIndex > 0) {
+    newInputs[activeIndex - 1] = "";
+    setArrowInputs(newInputs);
+    setActiveIndex(activeIndex - 1);
+   }
+   return;
+  }
+
+  // Input M, 1-6, + (atau karakter spesifik)
+  const newInputs = [...arrowInputs];
+  newInputs[activeIndex] = key;
+  setArrowInputs(newInputs);
+
+  // Auto-advance
+  if (activeIndex < 5) {
+   setActiveIndex(activeIndex + 1);
+  }
+ };
 
  useEffect(() => {
   const storedPin = sessionStorage.getItem("panitia_pin");
@@ -159,6 +191,7 @@ export default function DataEntryPage() {
  const selectItem = (item: any) => {
   setSelectedItem(item);
   setArrowInputs(["", "", "", "", "", ""]);
+  setActiveIndex(0);
   setSubmitMessage("");
   setIsSubmitting(false);
  };
@@ -243,6 +276,7 @@ export default function DataEntryPage() {
       // JIKA user masih berada di item yang baru saja di-submit
       if (currentSelected?.rowIndex === submittedItem.rowIndex) {
          setArrowInputs(["", "", "", "", "", ""]);
+         setActiveIndex(0);
          setSubmitMessage("");
          setIsSubmitting(false); // Lepas kunci
          return nextItemToSelect; // Lompat ke antrean berikutnya
@@ -376,20 +410,53 @@ export default function DataEntryPage() {
          Isi dari kiri ke kanan. Biarkan kosong jika jumlah anak panah kurang
          dari 6. (Gunakan 'X', 'M' sesuai template).
         </p>
-        <div className="grid grid-cols-6 gap-2">
-         {arrowInputs.map((val, idx) => (
-          <input
-           key={idx}
-           type="text"
-           maxLength={2}
-           value={val}
-           onChange={(e) => handleArrowChange(idx, e.target.value)}
-           className="w-full text-center text-xl font-bold p-2 border border-gray-600 rounded bg-gray-700 text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
-           placeholder={(idx + 1).toString()}
-          />
-         ))}
+         <div className="grid grid-cols-6 gap-2">
+          {arrowInputs.map((val, idx) => (
+           <div
+            key={idx}
+            onClick={() => setActiveIndex(idx)}
+            className={`w-full text-center text-xl font-bold py-3 border rounded cursor-pointer select-none transition-colors flex items-center justify-center min-h-[50px] ${
+             activeIndex === idx
+              ? "border-blue-500 bg-blue-900/50 text-blue-200 ring-2 ring-blue-500 shadow-lg"
+              : "border-gray-600 bg-gray-700 text-white hover:bg-gray-600"
+            }`}
+           >
+            {val || <span className="text-gray-500 opacity-50">{idx + 1}</span>}
+           </div>
+          ))}
+         </div>
+         
+         {/* Custom Keypad */}
+         <div className="mt-6 mb-4 border-t border-gray-700 pt-4">
+          <p className="text-xs text-gray-400 mb-3 text-center">Gunakan keypad di bawah untuk input cepat</p>
+          <div className="grid grid-cols-4 gap-2 mb-2">
+           {["1", "2", "3", "+", "4", "5", "6", "M"].map((key) => (
+            <button
+             key={key}
+             onClick={() => handleKeypad(key)}
+             className="bg-gray-700 hover:bg-gray-600 active:bg-gray-500 text-white text-xl font-bold py-4 rounded-lg shadow-sm transition-colors border border-gray-600 transform active:scale-95"
+            >
+             {key}
+            </button>
+           ))}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+           <button
+            onClick={() => handleKeypad("DEL")}
+            className="bg-red-900/50 hover:bg-red-800 active:bg-red-700 text-red-200 text-lg font-bold py-3 rounded-lg shadow-sm transition-colors border border-red-800 transform active:scale-95 flex items-center justify-center gap-2"
+           >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"></path></svg>
+            Hapus (DEL)
+           </button>
+           <button
+            onClick={() => handleKeypad("CLR")}
+            className="bg-gray-800 hover:bg-gray-700 active:bg-gray-600 text-gray-300 text-lg font-bold py-3 rounded-lg shadow-sm transition-colors border border-gray-600 transform active:scale-95"
+           >
+            Kosongkan (CLR)
+           </button>
+          </div>
+         </div>
         </div>
-       </div>
 
        {submitMessage && (
         <div className={`p-3 rounded mb-4 text-center ${submitMessage.includes("berhasil") ? "bg-green-900/50 text-green-400 border border-green-700" : "bg-red-900/50 text-red-400 border border-red-700"}`}>
