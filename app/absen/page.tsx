@@ -3,13 +3,15 @@
 import React, {useState, useEffect, useRef} from "react";
 import {Html5Qrcode, Html5QrcodeSupportedFormats} from "html5-qrcode";
 import {formatKategori} from "@/lib/format";
-import { toast } from "sonner"; // If needed later
+import {toast} from "sonner"; // If needed later
 import {CheckCircle, XCircle} from "lucide-react";
 
 export default function AbsenScannerPage() {
  const playBeep = (type: "scan" | "success" | "error") => {
   try {
-   const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+   const audioCtx = new (
+    window.AudioContext || (window as any).webkitAudioContext
+   )();
    const oscillator = audioCtx.createOscillator();
    const gainNode = audioCtx.createGain();
    oscillator.connect(gainNode);
@@ -18,22 +20,34 @@ export default function AbsenScannerPage() {
     oscillator.type = "sine";
     oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
     gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+    gainNode.gain.exponentialRampToValueAtTime(
+     0.01,
+     audioCtx.currentTime + 0.1,
+    );
     oscillator.start(audioCtx.currentTime);
     oscillator.stop(audioCtx.currentTime + 0.1);
    } else if (type === "success") {
     oscillator.type = "triangle";
     oscillator.frequency.setValueAtTime(1200, audioCtx.currentTime);
     gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+    gainNode.gain.exponentialRampToValueAtTime(
+     0.01,
+     audioCtx.currentTime + 0.5,
+    );
     oscillator.start(audioCtx.currentTime);
     oscillator.stop(audioCtx.currentTime + 0.5);
    } else if (type === "error") {
     oscillator.type = "square";
     oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
-    oscillator.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.3);
+    oscillator.frequency.exponentialRampToValueAtTime(
+     150,
+     audioCtx.currentTime + 0.3,
+    );
     gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+    gainNode.gain.exponentialRampToValueAtTime(
+     0.01,
+     audioCtx.currentTime + 0.3,
+    );
     oscillator.start(audioCtx.currentTime);
     oscillator.stop(audioCtx.currentTime + 0.3);
    }
@@ -41,10 +55,10 @@ export default function AbsenScannerPage() {
  };
 
  const speakName = (name: string) => {
-  if ('speechSynthesis' in window) {
+  if ("speechSynthesis" in window) {
    window.speechSynthesis.cancel();
    const msg = new SpeechSynthesisUtterance(name);
-   msg.lang = 'id-ID';
+   msg.lang = "id-ID";
    msg.rate = 1.0;
    window.speechSynthesis.speak(msg);
   }
@@ -83,12 +97,14 @@ export default function AbsenScannerPage() {
    // Validate pin silently on load
    fetch("/api/verify-pin", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin: storedPin, role: "absen" })
-   }).then(res => {
-    if (res.ok) setIsAuthenticated(true);
-    else sessionStorage.removeItem("panitia_pin");
-   }).finally(() => setIsAuthChecking(false));
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({pin: storedPin, role: "absen"}),
+   })
+    .then((res) => {
+     if (res.ok) setIsAuthenticated(true);
+     else sessionStorage.removeItem("panitia_pin");
+    })
+    .finally(() => setIsAuthChecking(false));
   } else {
    setIsAuthChecking(false);
   }
@@ -102,8 +118,8 @@ export default function AbsenScannerPage() {
   try {
    const res = await fetch("/api/verify-pin", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin: inputPin, role: "absen" })
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({pin: inputPin, role: "absen"}),
    });
 
    if (res.ok) {
@@ -121,7 +137,7 @@ export default function AbsenScannerPage() {
   }
  };
 
- const [cameras, setCameras] = useState<{id: string, label: string}[]>([]);
+ const [cameras, setCameras] = useState<{id: string; label: string}[]>([]);
  const [cameraIndex, setCameraIndex] = useState(0);
 
  const startQrScanner = async (idx?: number) => {
@@ -140,10 +156,11 @@ export default function AbsenScannerPage() {
     try {
      camList = await Html5Qrcode.getCameras();
      setCameras(camList);
-     let backIdx = camList.findIndex(c =>
-      c.label.toLowerCase().includes("back") ||
-      c.label.toLowerCase().includes("environment") ||
-      c.label.toLowerCase().includes("belakang")
+     let backIdx = camList.findIndex(
+      (c) =>
+       c.label.toLowerCase().includes("back") ||
+       c.label.toLowerCase().includes("environment") ||
+       c.label.toLowerCase().includes("belakang"),
      );
      if (backIdx === -1) backIdx = camList.length > 1 ? camList.length - 1 : 0;
      if (idx === undefined) {
@@ -160,25 +177,25 @@ export default function AbsenScannerPage() {
     if (cam?.id) {
      await scannerRef.current.start(
       cam.id,
-      { fps: 15 },
+      {fps: 15},
       (decodedText) => handleQrSuccess(decodedText),
-      (error) => {}
+      (error) => {},
      );
     } else {
      await scannerRef.current.start(
-      { facingMode: "environment" },
-      { fps: 15 },
+      {facingMode: "environment"},
+      {fps: 15},
       (decodedText) => handleQrSuccess(decodedText),
-      (error) => {}
+      (error) => {},
      );
     }
    } catch (e1) {
     try {
      await scannerRef.current.start(
-      { facingMode: "environment" },
-      { fps: 15 },
+      {facingMode: "environment"},
+      {fps: 15},
       (decodedText) => handleQrSuccess(decodedText),
-      (error) => {}
+      (error) => {},
      );
     } catch (e2) {}
    }
@@ -206,20 +223,22 @@ export default function AbsenScannerPage() {
   try {
    let stream;
    const cam = cameras[idx];
-   
+
    try {
     const constraints = cam?.id
-     ? { video: { deviceId: { exact: cam.id } } }
-     : { video: { facingMode: "environment" } };
+     ? {video: {deviceId: {exact: cam.id}}}
+     : {video: {facingMode: "environment"}};
     stream = await navigator.mediaDevices.getUserMedia(constraints);
    } catch (e) {
     try {
-     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+     stream = await navigator.mediaDevices.getUserMedia({
+      video: {facingMode: "environment"},
+     });
     } catch (e2) {
-     stream = await navigator.mediaDevices.getUserMedia({ video: true });
+     stream = await navigator.mediaDevices.getUserMedia({video: true});
     }
    }
-   
+
    if (videoRef.current) {
     videoRef.current.srcObject = stream;
    }
@@ -263,12 +282,12 @@ export default function AbsenScannerPage() {
   if (isProcessingQr.current) return;
   try {
    isProcessingQr.current = true;
-   
+
    const pin = sessionStorage.getItem("panitia_pin");
    const decodeRes = await fetch("/api/decode-qr", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ encryptedData: encryptedPayload, pin })
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({encryptedData: encryptedPayload, pin}),
    });
 
    const decodeData = await decodeRes.json();
@@ -356,7 +375,11 @@ export default function AbsenScannerPage() {
   setScanMode("photo");
  };
 
- const [bgUploadError, setBgUploadError] = useState<{id: string, name: string, msg: string} | null>(null);
+ const [bgUploadError, setBgUploadError] = useState<{
+  id: string;
+  name: string;
+  msg: string;
+ } | null>(null);
 
  const handleSubmitAbsen = () => {
   if (!scannedData?.id || !photoBase64) return;
@@ -380,28 +403,32 @@ export default function AbsenScannerPage() {
 
     if (result.success || result.status === "success") {
      playBeep("success");
-     toast.success(`Absensi ${currentData.nama} (${currentData.id}) berhasil dicatat!`);
+     toast.success(
+      `Absensi ${currentData.nama} (${currentData.id}) berhasil dicatat!`,
+     );
     } else {
      playBeep("error");
      setBgUploadError({
-        id: currentData.id,
-        name: currentData.nama || currentData.id,
-        msg: result.message || "Gagal menyimpan absensi"
+      id: currentData.id,
+      name: currentData.nama || currentData.id,
+      msg: result.message || "Gagal menyimpan absensi",
      });
     }
    } catch (err: any) {
-     playBeep("error");
-     setBgUploadError({
-        id: currentData.id,
-        name: currentData.nama || currentData.id,
-        msg: err.message || "Terjadi kesalahan sistem/koneksi saat mengunggah"
-     });
+    playBeep("error");
+    setBgUploadError({
+     id: currentData.id,
+     name: currentData.nama || currentData.id,
+     msg: err.message || "Terjadi kesalahan sistem/koneksi saat mengunggah",
+    });
    }
   };
 
   uploadTask();
-  
-  toast.info(`Mengunggah foto absensi ${currentData.nama}... Silakan lanjut absen!`);
+
+  toast.info(
+   `Mengunggah foto absensi ${currentData.nama}... Silakan lanjut absen!`,
+  );
   resetScanner();
  };
 
@@ -471,7 +498,7 @@ export default function AbsenScannerPage() {
   if (cameras.length <= 1) return;
   const nextIdx = (cameraIndex + 1) % cameras.length;
   setCameraIndex(nextIdx);
-  
+
   if (scanMode === "qr") {
    await stopQrScanner();
    startQrScanner(nextIdx);
@@ -500,7 +527,9 @@ export default function AbsenScannerPage() {
    </div>
 
    {/* Main Content Area */}
-   <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden bg-black" onDoubleClick={toggleCamera}>
+   <div
+    className="flex-1 flex flex-col items-center justify-center relative overflow-hidden bg-black"
+    onDoubleClick={toggleCamera}>
     {/* State 1: QR Scanning */}
     <div
      className={`absolute inset-0 w-full h-full flex flex-col items-center justify-center ${scanMode === "qr" ? "block" : "hidden"}`}>
@@ -532,7 +561,7 @@ export default function AbsenScannerPage() {
        Arahkan QR Code E-Ticket peserta ke area kotak
       </p>
      </div>
-     
+
      <div className="absolute bottom-4 left-0 right-0 text-center px-4 z-20 pointer-events-none">
       {scannedError && (
        <div className="bg-red-500/90 text-white p-3 rounded-lg text-sm max-w-sm mx-auto shadow-lg animate-bounce">
@@ -544,7 +573,7 @@ export default function AbsenScannerPage() {
 
     {/* State 2: Live Camera Photo */}
     <div
-     className={`w-full h-full flex flex-col items-center justify-center ${scanMode === "photo" ? "block" : "hidden"}`}>
+     className={`absolute inset-0 w-full h-full flex flex-col items-center justify-center ${scanMode === "photo" ? "block" : "hidden"}`}>
      <div className="absolute top-4 left-4 right-4 z-20 bg-black/70 p-3 rounded-lg border border-blue-500/50">
       <h3 className="font-bold text-blue-400">
        {scannedData?.nama
@@ -552,7 +581,9 @@ export default function AbsenScannerPage() {
         : scannedData?.id}
       </h3>
       <p className="text-xs text-gray-300">{scannedData?.klub}</p>
-      <p className="text-xs text-gray-300 font-bold">{formatKategori(scannedData?.kategori)}</p>
+      <p className="text-xs text-gray-300 font-bold">
+       {formatKategori(scannedData?.kategori)}
+      </p>
       <p className="text-xs text-gray-400 mt-1 italic">
        Ambil foto wajah peserta untuk verifikasi absensi
       </p>
@@ -595,7 +626,7 @@ export default function AbsenScannerPage() {
 
     {/* State 3: Photo Preview & Submit */}
     <div
-     className={`w-full h-full flex flex-col items-center justify-center bg-gray-900 ${scanMode === "preview" ? "block" : "hidden"}`}>
+     className={`absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-gray-900 ${scanMode === "preview" ? "block" : "hidden"}`}>
      <div className="p-4 w-full h-full flex flex-col">
       <div className="bg-gray-800 rounded-xl p-4 mb-4 border border-gray-700 flex-shrink-0">
        <h3 className="text-lg font-bold text-white">
@@ -673,19 +704,36 @@ export default function AbsenScannerPage() {
       </button>
      </div>
     )}
-    
+
     {bgUploadError && (
      <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-xl shadow-2xl p-6 text-center animate-in zoom-in-95">
        <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-        <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+        <svg
+         className="w-8 h-8 text-red-600"
+         fill="none"
+         stroke="currentColor"
+         viewBox="0 0 24 24">
+         <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
         </svg>
        </div>
-       <h2 className="text-xl font-bold text-gray-900 mb-2">Gagal Mengunggah!</h2>
-       <p className="text-gray-600 text-sm mb-1">Data: <strong className="text-gray-900">{bgUploadError.name} ({bgUploadError.id})</strong></p>
-       <p className="text-red-600 text-sm mb-6 bg-red-50 p-3 rounded-lg border border-red-100">{bgUploadError.msg}</p>
-       
+       <h2 className="text-xl font-bold text-gray-900 mb-2">
+        Gagal Mengunggah!
+       </h2>
+       <p className="text-gray-600 text-sm mb-1">
+        Data:{" "}
+        <strong className="text-gray-900">
+         {bgUploadError.name} ({bgUploadError.id})
+        </strong>
+       </p>
+       <p className="text-red-600 text-sm mb-6 bg-red-50 p-3 rounded-lg border border-red-100">
+        {bgUploadError.msg}
+       </p>
+
        <button
         onClick={() => setBgUploadError(null)}
         className="w-full bg-gray-900 text-white font-bold py-3 rounded-lg hover:bg-gray-800 transition-colors">
@@ -694,7 +742,6 @@ export default function AbsenScannerPage() {
       </div>
      </div>
     )}
-
    </div>
   </div>
  );
