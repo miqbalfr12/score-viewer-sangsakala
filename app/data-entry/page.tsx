@@ -73,7 +73,7 @@ export default function DataEntryPage() {
    fetch("/api/verify-pin", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({pin: storedPin}),
+    body: JSON.stringify({pin: storedPin, role: "data-entry"}),
    }).then((res) => {
     if (res.ok) {
      setIsAuthenticated(true);
@@ -110,7 +110,7 @@ export default function DataEntryPage() {
    const res = await fetch("/api/verify-pin", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({pin: inputPin}),
+    body: JSON.stringify({pin: inputPin, role: "data-entry"}),
    });
 
    if (res.ok) {
@@ -269,9 +269,11 @@ export default function DataEntryPage() {
      <form onSubmit={handleLogin} className="space-y-4">
       <input
        type="password"
+       inputMode="numeric"
+       pattern="[0-9]*"
        maxLength={6}
        value={inputPin}
-       onChange={(e) => setInputPin(e.target.value)}
+       onChange={(e) => setInputPin(e.target.value.replace(/[^0-9]/g, ""))}
        className="w-full text-center text-3xl tracking-widest px-4 py-3 border border-gray-600 rounded-lg bg-gray-700 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
        autoFocus
       />

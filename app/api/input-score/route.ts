@@ -8,8 +8,10 @@ export async function POST(request: Request) {
     const { pin, queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl } = body;
     
     // VERIFY PIN
-    const SERVER_PIN = process.env.ADMIN_PIN || "123456";
-    if (pin !== SERVER_PIN) {
+    const MASTER_PIN = process.env.MASTER_PIN || "082026";
+    const PIN_DATA_ENTRY = process.env.PIN_DATA_ENTRY || "123456";
+
+    if (pin !== MASTER_PIN && pin !== PIN_DATA_ENTRY) {
       return NextResponse.json({ success: false, message: "Unauthorized: Invalid PIN" }, { status: 401 });
     }
 

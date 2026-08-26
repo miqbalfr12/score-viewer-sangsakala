@@ -2,7 +2,7 @@
 
 import React, {useState, useEffect} from "react";
 
-const ADMIN_PIN = process.env.ADMIN_PIN || "123456";
+
 
 export default function ValidasiPembayaranPage() {
  // === Auth State ===
@@ -24,29 +24,52 @@ export default function ValidasiPembayaranPage() {
 
  // === Check Auth on Load ===
  useEffect(() => {
-  const authStatus = sessionStorage.getItem("panitia_auth");
-  if (authStatus === "true") {
-   setIsAuthenticated(true);
-   fetchPending();
+  const storedPin = sessionStorage.getItem("panitia_pin");
+  if (storedPin) {
+   fetch("/api/verify-pin", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({pin: storedPin, role: "validasi"}),
+   }).then((res) => {
+    if (res.ok) {
+     setIsAuthenticated(true);
+     fetchPending();
+    } else {
+     sessionStorage.removeItem("panitia_pin");
+    }
+   }).finally(() => setIsAuthChecking(false));
+  } else {
+   setIsAuthChecking(false);
   }
-  setIsAuthChecking(false);
  }, []);
 
- const handleLogin = (e: React.FormEvent) => {
+ const handleLogin = async (e: React.FormEvent) => {
   e.preventDefault();
-  if (inputPin === ADMIN_PIN) {
-   sessionStorage.setItem("panitia_auth", "true");
-   setIsAuthenticated(true);
-   setPinError(false);
-   fetchPending();
-  } else {
+  setIsAuthChecking(true);
+  try {
+   const res = await fetch("/api/verify-pin", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({pin: inputPin, role: "validasi"}),
+   });
+   if (res.ok) {
+    sessionStorage.setItem("panitia_pin", inputPin);
+    setIsAuthenticated(true);
+    setPinError(false);
+    fetchPending();
+   } else {
+    setPinError(true);
+    setInputPin("");
+   }
+  } catch (err) {
    setPinError(true);
-   setInputPin("");
+  } finally {
+   setIsAuthChecking(false);
   }
  };
 
  const handleLogout = () => {
-  sessionStorage.removeItem("panitia_auth");
+  sessionStorage.removeItem("panitia_pin");
   setIsAuthenticated(false);
   setInputPin("");
  };
@@ -169,9 +192,11 @@ export default function ValidasiPembayaranPage() {
       <div>
        <input
         type="password"
+        inputMode="numeric"
+        pattern="[0-9]*"
         maxLength={6}
         value={inputPin}
-        onChange={(e) => setInputPin(e.target.value)}
+        onChange={(e) => setInputPin(e.target.value.replace(/[^0-9]/g, ""))}
         placeholder="• • • • • •"
         className="block w-full text-center text-3xl tracking-widest px-4 py-3 border border-gray-600 rounded-lg bg-gray-700 text-white placeholder-gray-500 focus:ring-blue-500 focus:border-blue-500 focus:outline-none"
         autoFocus

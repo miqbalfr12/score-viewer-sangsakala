@@ -6,8 +6,10 @@ export async function POST(req: Request) {
   const {encryptedData, pin} = await req.json();
 
   // 1. Verify PIN
-  const SERVER_PIN = process.env.ADMIN_PIN || "123456";
-  if (pin !== SERVER_PIN) {
+  const MASTER_PIN = process.env.MASTER_PIN || "082026";
+  const PIN_ABSEN = process.env.PIN_ABSEN || "123456";
+
+  if (pin !== MASTER_PIN && pin !== PIN_ABSEN) {
    return NextResponse.json(
     {success: false, message: "PIN Panitia tidak valid"},
     {status: 401},

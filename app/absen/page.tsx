@@ -83,7 +83,7 @@ export default function AbsenScannerPage() {
    fetch("/api/verify-pin", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin: storedPin })
+    body: JSON.stringify({ pin: storedPin, role: "absen" })
    }).then(res => {
     if (res.ok) setIsAuthenticated(true);
     else sessionStorage.removeItem("panitia_pin");
@@ -102,7 +102,7 @@ export default function AbsenScannerPage() {
    const res = await fetch("/api/verify-pin", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pin: inputPin })
+    body: JSON.stringify({ pin: inputPin, role: "absen" })
    });
 
    if (res.ok) {
@@ -439,9 +439,11 @@ export default function AbsenScannerPage() {
       <div>
        <input
         type="password"
+        inputMode="numeric"
+        pattern="[0-9]*"
         maxLength={6}
         value={inputPin}
-        onChange={(e) => setInputPin(e.target.value)}
+        onChange={(e) => setInputPin(e.target.value.replace(/[^0-9]/g, ""))}
         placeholder="• • • • • •"
         className="block w-full text-center text-3xl tracking-widest px-4 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
         autoFocus

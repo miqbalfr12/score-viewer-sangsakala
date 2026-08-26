@@ -84,7 +84,7 @@ export default function RunnerPage() {
    fetch("/api/verify-pin", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({pin: storedPin}),
+    body: JSON.stringify({pin: storedPin, role: "runner"}),
    })
     .then((res) => {
      if (res.ok) setIsAuthenticated(true);
@@ -105,7 +105,7 @@ export default function RunnerPage() {
    const res = await fetch("/api/verify-pin", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({pin: inputPin}),
+    body: JSON.stringify({pin: inputPin, role: "runner"}),
    });
 
    if (res.ok) {
@@ -439,9 +439,11 @@ export default function RunnerPage() {
       className="space-y-4">
       <input
        type="password"
+       inputMode="numeric"
+       pattern="[0-9]*"
        maxLength={6}
        value={inputPin}
-       onChange={(e) => setInputPin(e.target.value)}
+       onChange={(e) => setInputPin(e.target.value.replace(/[^0-9]/g, ""))}
        className="w-full text-center text-3xl tracking-widest px-4 py-3 border rounded-lg"
        autoFocus
       />
