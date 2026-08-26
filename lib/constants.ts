@@ -32,7 +32,7 @@ export const KUMPULAN_SHEET: Record<string, {nama: string; id: string}> = {
   id: "11G9zzIruR4PKPX-4f6N2GEJOQ6tn2DQvJTADEJexFuw",
  },
  "demo-template": {
-  nama: "Demo Template",
+  nama: "Simulasi Scoring",
   id: "1V2XN00xubViTBSM6Pca71N9m0Leitsxt4G_yRqbNQXg",
  },
 };
