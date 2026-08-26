@@ -2,14 +2,28 @@
 
 import React, {useEffect, useState} from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import {CheckCircle, XCircle} from "lucide-react";
+import {formatKategori} from "@/lib/format";
 
 export default function CollectiveDashboard({id}: {id: string}) {
+ const router = useRouter();
  const [data, setData] = useState<any>(null);
  const [loading, setLoading] = useState(true);
  const [uploading, setUploading] = useState(false);
  const [error, setError] = useState("");
+ const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+
+ const toggleRow = (id: string) => {
+  setExpandedRows((prev) => {
+   const next = new Set(prev);
+   if (next.has(id)) next.delete(id);
+   else next.add(id);
+   return next;
+  });
+ };
 
  const fetchDashboard = async () => {
   try {
@@ -257,46 +271,88 @@ export default function CollectiveDashboard({id}: {id: string}) {
     <h3 className="font-bold text-gray-800 mb-3">
      Daftar Atlet ({data.participants.length})
     </h3>
-    <table className="w-full text-sm text-left text-gray-500">
+    <table className="w-full text-xs text-left text-gray-500">
      <thead className="text-xs text-gray-700 uppercase bg-gray-50">
       <tr>
-       <th className="px-4 py-3">Nama Anggota</th>
-       <th className="px-4 py-3">Kategori</th>
-       <th className="px-4 py-3">Status Absen</th>
-       <th className="px-4 py-3">Aksi</th>
+       <th className="px-4 py-3 whitespace-nowrap">Nama & ID</th>
+       <th className="px-4 py-3 whitespace-nowrap">Kategori</th>
+       <th className="px-4 py-3 whitespace-nowrap">No. WA</th>
+       <th className="px-4 py-3 whitespace-nowrap">Kontingen</th>
+       <th className="px-4 py-3 whitespace-nowrap">Sekolah</th>
+       <th className="px-4 py-3 text-center">Aksi</th>
       </tr>
      </thead>
-     <tbody>
-      {data.participants.map((p: any, i: number) => (
-       <tr
-        key={i}
-        className="bg-white border-b hover:bg-gray-50">
-        <td className="px-4 py-3 font-medium text-gray-900">
-         {p["Nama Atlet"] || p["Name"] || p["Nama Peserta"]}
-        </td>
-        <td className="px-4 py-3">{p["Kategori"]}</td>
-        <td className="px-4 py-3">
-         {p["Kehadiran"] === "Hadir" ? (
-          <span className="px-2 py-1 bg-green-100 text-green-700 rounded-md text-xs font-bold">
-           HADIR
-          </span>
-         ) : (
-          <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-md text-xs font-bold">
-           BELUM HADIR
-          </span>
-         )}
-        </td>
-        <td className="px-4 py-3">
-         {isLunas && (
-          <Link
-           href={`/dashboard?peserta=${p["ID Peserta"]}`}
-           className="text-blue-600 hover:underline">
-           Lihat Dasbor
-          </Link>
-         )}
-        </td>
-       </tr>
-      ))}
+     <tbody className="divide-y divide-gray-100">
+       {data.participants.map((p: any, i: number) => {
+        const isExpanded = expandedRows.has(p["ID Peserta"]);
+        const nama = p["Nama Atlet"] || p["Name"] || p["Nama Peserta"] || "Tanpa Nama";
+        const noWA = p["No WhatsApp"] || p["No WA"] || p["No HP"] || p["No Telepon"] || p["WhatsApp"] || "-";
+        const kontingen = p["Asal Kontingen"] || p["Kontingen"] || p["Club/Komunitas"] || p["Klub"] || "-";
+        const sekolah = p["Asal Sekolah"] || p["Sekolah"] || p["Nama Sekolah"] || "-";
+        
+        return (
+         <React.Fragment key={p["ID Peserta"] || i}>
+          <tr
+           onClick={() => toggleRow(p["ID Peserta"])}
+           className="bg-white hover:bg-gray-50 cursor-pointer transition-colors relative z-10">
+           <td className="px-4 py-3">
+            <div className="font-bold text-gray-900 text-sm">{nama}</div>
+            <div className="text-gray-500 text-[11px]">{p["ID Peserta"]}</div>
+           </td>
+           <td className="px-4 py-3 text-blue-600 font-medium whitespace-nowrap">{formatKategori(p["Kategori"])}</td>
+           <td className="px-4 py-3">{noWA}</td>
+           <td className="px-4 py-3">{kontingen}</td>
+           <td className="px-4 py-3">{sekolah}</td>
+           <td className="px-4 py-3 text-center text-gray-400">
+            <span className={`inline-block transition-transform duration-300 ${isExpanded ? "rotate-180" : "rotate-0"}`}>
+             ▼
+            </span>
+           </td>
+          </tr>
+          <tr className="bg-blue-50/50">
+           <td colSpan={6} className="p-0 border-0">
+            <div
+             className={`grid transition-all duration-300 ease-in-out ${
+              isExpanded
+               ? "grid-rows-[1fr] opacity-100"
+               : "grid-rows-[0fr] opacity-0"
+             }`}
+            >
+             <div className="overflow-hidden">
+              <div className="px-4 py-4 border-t border-blue-100/50">
+               <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div>
+                 <p className="text-xs text-gray-500 mb-1">Status Kehadiran:</p>
+                 {p["Kehadiran"] === "Hadir" ? (
+                  <span className="px-2 py-1 bg-green-100 text-green-700 rounded-md text-xs font-bold inline-block border border-green-200 shadow-sm">
+                   HADIR
+                  </span>
+                 ) : (
+                  <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-md text-xs font-bold inline-block border border-gray-200 shadow-sm">
+                   BELUM HADIR
+                  </span>
+                 )}
+                </div>
+                {isLunas && (
+                 <button
+                  onClick={(e) => {
+                   e.stopPropagation();
+                   router.push(`/dashboard?peserta=${p["ID Peserta"]}`);
+                  }}
+                  className="bg-blue-600 text-white px-4 py-2 rounded-md font-medium hover:bg-blue-700 transition-colors text-xs shadow-md flex items-center gap-2 transform hover:scale-[1.02] active:scale-95">
+                  Lihat Dasbor Peserta
+                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                 </button>
+                )}
+               </div>
+              </div>
+             </div>
+            </div>
+           </td>
+          </tr>
+         </React.Fragment>
+        );
+       })}
      </tbody>
     </table>
    </div>

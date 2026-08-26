@@ -3,6 +3,7 @@
 import React, {useState, useEffect} from "react";
 import {toast} from "sonner";
 import {formatKategori} from "@/lib/format";
+import { motion, AnimatePresence } from "framer-motion";
 
 const playBeep = (type: "scan" | "success" | "error" | "click" = "scan") => {
  const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
@@ -70,7 +71,16 @@ export default function ValidasiPembayaranPage() {
  const [loadingPending, setLoadingPending] = useState(true);
  const [lunasList, setLunasList] = useState<any[]>([]);
  const [loadingLunas, setLoadingLunas] = useState(true);
- const [expandedRow, setExpandedRow] = useState<string | null>(null);
+ const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+
+ const toggleRow = (id: string) => {
+  setExpandedRows((prev) => {
+   const next = new Set(prev);
+   if (next.has(id)) next.delete(id);
+   else next.add(id);
+   return next;
+  });
+ };
  const [activeTab, setActiveTab] = useState<"pending" | "lunas">("pending");
  const [rejectTarget, setRejectTarget] = useState<string | null>(null);
 
@@ -520,90 +530,103 @@ export default function ValidasiPembayaranPage() {
             </tr>
            </thead>
            <tbody className="text-gray-300 text-sm">
-            {lunasList.map((item) => (
-             <React.Fragment key={item.orderId}>
-              <tr 
-               onClick={() => setExpandedRow(expandedRow === item.orderId ? null : item.orderId)}
-               className="border-b border-gray-700 hover:bg-gray-700/50 cursor-pointer transition-colors"
-              >
-               <td className="p-3 font-mono">{item.orderId}</td>
-               <td className="p-3 font-bold text-white">{item.koordinator}</td>
-               <td className="p-3">{item.jumlahPeserta}</td>
-               <td className="p-3">Rp {Number(item.total).toLocaleString("id-ID")}</td>
-               <td className="p-3 text-center text-gray-500">
-                {expandedRow === item.orderId ? "▲" : "▼"}
-               </td>
-              </tr>
-              {expandedRow === item.orderId && (
+            {lunasList.map((item) => {
+             const isExpanded = expandedRows.has(item.orderId);
+             return (
+              <React.Fragment key={item.orderId}>
+               <tr 
+                onClick={() => toggleRow(item.orderId)}
+                className="border-b border-gray-700 hover:bg-gray-700/50 cursor-pointer transition-colors relative z-10"
+               >
+                <td className="p-3 font-mono">{item.orderId}</td>
+                <td className="p-3 font-bold text-white">{item.koordinator}</td>
+                <td className="p-3">{item.jumlahPeserta}</td>
+                <td className="p-3">Rp {Number(item.total).toLocaleString("id-ID")}</td>
+                <td className="p-3 text-center text-gray-500">
+                 <span className={`inline-block transition-transform duration-300 ${isExpanded ? "rotate-180" : "rotate-0"}`}>▼</span>
+                </td>
+               </tr>
                <tr className="bg-gray-900/60 border-b border-gray-700">
-                <td colSpan={5} className="p-4">
-                 
-                 {/* DAFTAR ATLET LUNAS */}
-                 {item.pesertaList && item.pesertaList.length > 0 && (
-                  <div className="mb-4 bg-gray-800 p-3 rounded-md border border-gray-700">
-                   <h4 className="text-sm font-bold text-gray-300 mb-2">Daftar Atlet:</h4>
-                   <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-left">
-                     <thead>
-                      <tr className="text-gray-400 border-b border-gray-700">
-                       <th className="pb-2">Nama & ID</th>
-                       <th className="pb-2">Kategori</th>
-                       <th className="pb-2">No. WA</th>
-                       <th className="pb-2">Kontingen</th>
-                       <th className="pb-2">Sekolah</th>
-                      </tr>
-                     </thead>
-                     <tbody className="text-gray-300">
-                      {item.pesertaList.map((p: any, i: number) => (
-                       <tr key={i} className="border-b border-gray-700/50 last:border-0 hover:bg-gray-700/30">
-                        <td className="py-2 pr-2">
-                         <div className="font-bold text-white">{p.nama}</div>
-                         <div className="text-gray-500">{p.id}</div>
-                        </td>
-                        <td className="py-2 pr-2 text-blue-400 font-medium">{formatKategori(p.kategori)}</td>
-                        <td className="py-2 pr-2">{p.noKontak}</td>
-                        <td className="py-2 pr-2">{p.kontingen}</td>
-                        <td className="py-2 pr-2">{p.sekolah}</td>
-                       </tr>
-                      ))}
-                     </tbody>
-                    </table>
-                   </div>
-                  </div>
-                 )}
+                <td colSpan={5} className="p-0 border-0">
+                 <div
+                  className={`grid transition-all duration-300 ease-in-out ${
+                   isExpanded
+                    ? "grid-rows-[1fr] opacity-100"
+                    : "grid-rows-[0fr] opacity-0"
+                  }`}
+                 >
+                  <div className="overflow-hidden">
+                   <div className="p-4 border-t border-gray-700">
+                    
+                    {/* DAFTAR ATLET LUNAS */}
+                    {item.pesertaList && item.pesertaList.length > 0 && (
+                     <div className="mb-4 bg-gray-800 p-3 rounded-md border border-gray-700">
+                      <h4 className="text-sm font-bold text-gray-300 mb-2">Daftar Atlet:</h4>
+                      <div className="overflow-x-auto">
+                       <table className="w-full text-xs text-left">
+                        <thead>
+                         <tr className="text-gray-400 border-b border-gray-700">
+                          <th className="pb-2">Nama & ID</th>
+                          <th className="pb-2">Kategori</th>
+                          <th className="pb-2">No. WA</th>
+                          <th className="pb-2">Kontingen</th>
+                          <th className="pb-2">Sekolah</th>
+                         </tr>
+                        </thead>
+                        <tbody className="text-gray-300">
+                         {item.pesertaList.map((p: any, i: number) => (
+                          <tr key={i} className="border-b border-gray-700/50 last:border-0 hover:bg-gray-700/30 transition-colors">
+                           <td className="py-2 pr-2">
+                            <div className="font-bold text-white">{p.nama}</div>
+                            <div className="text-gray-500">{p.id}</div>
+                           </td>
+                           <td className="py-2 pr-2 text-blue-400 font-medium">{formatKategori(p.kategori)}</td>
+                           <td className="py-2 pr-2">{p.noKontak}</td>
+                           <td className="py-2 pr-2">{p.kontingen}</td>
+                           <td className="py-2 pr-2">{p.sekolah}</td>
+                          </tr>
+                         ))}
+                        </tbody>
+                       </table>
+                      </div>
+                     </div>
+                    )}
 
-                 <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
-                  <div>
-                   <span className="text-gray-400 text-xs block mb-1">Bukti Transfer:</span>
-                   {item.buktiUrl && item.buktiUrl.startsWith("http") ? (
-                    <a href={item.buktiUrl} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline flex items-center gap-1">
-                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-                     Buka File Bukti
-                    </a>
-                   ) : (
-                    <span className="text-gray-500 italic">Tidak ada bukti (Bypass)</span>
-                   )}
-                  </div>
-                  <div className="flex gap-2">
-                   <button 
-                    onClick={(e) => handleValidate(e, true, item.orderId)}
-                    disabled={isLoading}
-                    className="bg-blue-600 text-white px-4 py-2 rounded-md font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 text-xs">
-                    {isLoading && isResending && orderId === item.orderId ? "Memproses..." : "Kirim Ulang E-Tiket"}
-                   </button>
-                   <button 
-                    onClick={(e) => confirmReject(e, item.orderId)}
-                    disabled={isLoading}
-                    className="bg-red-900/40 text-red-400 border border-red-800 px-4 py-2 rounded-md font-medium hover:bg-red-900 transition-colors disabled:opacity-50 text-xs">
-                    Batalkan Validasi (Tolak)
-                   </button>
+                    <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
+                     <div>
+                      <span className="text-gray-400 text-xs block mb-1">Bukti Transfer:</span>
+                      {item.buktiUrl && item.buktiUrl.startsWith("http") ? (
+                       <a href={item.buktiUrl} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline flex items-center gap-1">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                        Buka File Bukti
+                       </a>
+                      ) : (
+                       <span className="text-gray-500 italic">Tidak ada bukti (Bypass)</span>
+                      )}
+                      </div>
+                     <div className="flex gap-2">
+                      <button 
+                       onClick={(e) => handleValidate(e, true, item.orderId)}
+                       disabled={isLoading}
+                       className="bg-blue-600 text-white px-4 py-2 rounded-md font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 text-xs transform hover:scale-105 active:scale-95 shadow-md">
+                       {isLoading && isResending && orderId === item.orderId ? "Memproses..." : "Kirim Ulang E-Tiket"}
+                      </button>
+                      <button 
+                       onClick={(e) => confirmReject(e, item.orderId)}
+                       disabled={isLoading}
+                       className="bg-red-900/40 text-red-400 border border-red-800 px-4 py-2 rounded-md font-medium hover:bg-red-900 transition-colors disabled:opacity-50 text-xs transform hover:scale-105 active:scale-95 shadow-md">
+                       Batalkan Validasi (Tolak)
+                      </button>
+                     </div>
+                    </div>
+                   </div>
                   </div>
                  </div>
                 </td>
                </tr>
-              )}
-             </React.Fragment>
-            ))}
+              </React.Fragment>
+             );
+            })}
            </tbody>
           </table>
          </div>
