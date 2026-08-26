@@ -3,6 +3,7 @@
 import React, {useState, useEffect, useRef} from "react";
 import {Html5Qrcode} from "html5-qrcode";
 import {toast} from "sonner";
+import {formatKategori} from "@/lib/format";
 
 export default function RunnerPage() {
  const playBeep = (type: "scan" | "success" | "error") => {
@@ -596,7 +597,7 @@ export default function RunnerPage() {
       <h3 className="font-bold text-blue-400">
        {scannedName ? `${scannedName} (${scannedId})` : scannedId}
       </h3>
-      <p className="text-xs text-gray-300">{kategori}</p>
+      <p className="text-xs text-gray-300">{formatKategori(kategori)}</p>
       <p className="text-xs text-gray-300 font-bold">
        {tahapan} - {rambahan}
       </p>
@@ -635,7 +636,7 @@ export default function RunnerPage() {
       <div className="bg-gray-800 rounded-xl p-4 mb-4 border border-gray-700 flex-shrink-0">
        <h3 className="text-lg font-bold text-white">Preview Foto Scorecard</h3>
        <p className="text-sm text-blue-400 mt-1">
-        {scannedName ? `${scannedName} (${scannedId})` : scannedId} - {kategori}
+        {scannedName ? `${scannedName} (${scannedId})` : scannedId} - {formatKategori(kategori)}
        </p>
        <p className="text-xs text-gray-400">
         {tahapan} - {rambahan}

@@ -2,6 +2,7 @@
 
 import React, {useState, useEffect, useRef} from "react";
 import {Html5Qrcode, Html5QrcodeSupportedFormats} from "html5-qrcode";
+import {formatKategori} from "@/lib/format";
 import { toast } from "sonner"; // If needed later
 import {CheckCircle, XCircle} from "lucide-react";
 
@@ -551,7 +552,7 @@ export default function AbsenScannerPage() {
         : scannedData?.id}
       </h3>
       <p className="text-xs text-gray-300">{scannedData?.klub}</p>
-      <p className="text-xs text-gray-300 font-bold">{scannedData?.kategori}</p>
+      <p className="text-xs text-gray-300 font-bold">{formatKategori(scannedData?.kategori)}</p>
       <p className="text-xs text-gray-400 mt-1 italic">
        Ambil foto wajah peserta untuk verifikasi absensi
       </p>
@@ -603,7 +604,7 @@ export default function AbsenScannerPage() {
          : scannedData?.id || "Peserta"}
        </h3>
        <p className="text-sm text-blue-400 mt-1">
-        {scannedData?.klub} • {scannedData?.kategori}
+        {scannedData?.klub} • {formatKategori(scannedData?.kategori)}
        </p>
       </div>
 

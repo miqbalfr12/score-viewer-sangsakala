@@ -1,8 +1,55 @@
 "use client";
 
 import React, {useState, useEffect} from "react";
+import {toast} from "sonner";
+import {formatKategori} from "@/lib/format";
 
+const playBeep = (type: "scan" | "success" | "error" | "click" = "scan") => {
+ const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+ if (!AudioContext) return;
+ const ctx = new AudioContext();
+ const osc = ctx.createOscillator();
+ const gain = ctx.createGain();
 
+ osc.connect(gain);
+ gain.connect(ctx.destination);
+
+ if (type === "success") {
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(800, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.1);
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + 0.3);
+ } else if (type === "error") {
+  osc.type = "square";
+  osc.frequency.setValueAtTime(300, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.2);
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + 0.3);
+ } else if (type === "click") {
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(600, ctx.currentTime);
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + 0.1);
+ } else {
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(800, ctx.currentTime);
+  gain.gain.setValueAtTime(0, ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.05);
+  gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + 0.2);
+ }
+};
 
 export default function ValidasiPembayaranPage() {
  // === Auth State ===
@@ -21,6 +68,11 @@ export default function ValidasiPembayaranPage() {
  }>({type: "idle", message: ""});
  const [pendingList, setPendingList] = useState<any[]>([]);
  const [loadingPending, setLoadingPending] = useState(true);
+ const [lunasList, setLunasList] = useState<any[]>([]);
+ const [loadingLunas, setLoadingLunas] = useState(true);
+ const [expandedRow, setExpandedRow] = useState<string | null>(null);
+ const [activeTab, setActiveTab] = useState<"pending" | "lunas">("pending");
+ const [rejectTarget, setRejectTarget] = useState<string | null>(null);
 
  // === Check Auth on Load ===
  useEffect(() => {
@@ -33,7 +85,7 @@ export default function ValidasiPembayaranPage() {
    }).then((res) => {
     if (res.ok) {
      setIsAuthenticated(true);
-     fetchPending();
+     fetchData();
     } else {
      sessionStorage.removeItem("panitia_pin");
     }
@@ -56,7 +108,7 @@ export default function ValidasiPembayaranPage() {
     sessionStorage.setItem("panitia_pin", inputPin);
     setIsAuthenticated(true);
     setPinError(false);
-    fetchPending();
+    fetchData();
    } else {
     setPinError(true);
     setInputPin("");
@@ -74,54 +126,62 @@ export default function ValidasiPembayaranPage() {
   setInputPin("");
  };
 
- const fetchPending = async () => {
+ const fetchData = async () => {
   setLoadingPending(true);
+  setLoadingLunas(true);
   try {
    const res = await fetch("/api/pending-validations");
    const result = await res.json();
-   if (result.success) setPendingList(result.data);
+   if (result.success) {
+    setPendingList(result.data.pending || []);
+    setLunasList(result.data.lunas || []);
+   }
   } catch (e) {
    console.error(e);
   } finally {
    setLoadingPending(false);
+   setLoadingLunas(false);
   }
  };
 
- const handleReject = async (e: React.FormEvent, targetOrderId: string) => {
+ const confirmReject = (e: React.FormEvent, targetOrderId: string) => {
   if (e) e.preventDefault();
-  if (!targetOrderId) return;
+  setRejectTarget(targetOrderId);
+ };
 
-  if (!confirm("Tolak bukti pembayaran ini dan minta unggah ulang?")) return;
+ const executeReject = async () => {
+  if (!rejectTarget) return;
+  const targetOrderId = rejectTarget;
+  setRejectTarget(null);
 
-  setIsLoading(true);
-  setStatus({type: "idle", message: ""});
+  playBeep("click");
 
-  try {
-   const response = await fetch("/api/reject-payment", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({orderId: targetOrderId}),
-   });
+  // Optimistic UI update
+  setPendingList(prev => prev.filter(p => p.orderId !== targetOrderId));
+  setLunasList(prev => prev.filter(p => p.orderId !== targetOrderId));
 
-   const data = await response.json();
-
-   if (!response.ok || !data.success) {
-    throw new Error(data.message || "Gagal menolak pembayaran");
+  // Background Task
+  const task = async () => {
+   try {
+    const response = await fetch("/api/reject-payment", {
+     method: "POST",
+     headers: {"Content-Type": "application/json"},
+     body: JSON.stringify({orderId: targetOrderId}),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || "Gagal menolak pembayaran");
+    
+    playBeep("success");
+    toast.success(`Pembayaran ${targetOrderId} berhasil ditolak!`);
+    fetchData(); // Silently refresh real data
+   } catch (error: any) {
+    playBeep("error");
+    toast.error("Error (Tolak): " + error.message);
+    fetchData(); // rollback optimistic update
    }
-
-   setStatus({
-    type: "success",
-    message: "Pembayaran ditolak. Peserta telah dinotifikasi.",
-   });
-   fetchPending();
-  } catch (error: any) {
-   setStatus({
-    type: "error",
-    message: error.message || "Terjadi kesalahan saat menolak pembayaran.",
-   });
-  } finally {
-   setIsLoading(false);
-  }
+  };
+  task();
+  toast.info("Memproses penolakan di latar belakang...");
  };
 
  const handleValidate = async (
@@ -133,40 +193,44 @@ export default function ValidasiPembayaranPage() {
   const idToValidate = targetOrderId || orderId;
   if (!idToValidate) return;
 
-  setIsLoading(true);
-  setIsResending(isResend);
-  setStatus({type: "idle", message: ""});
+  playBeep("click");
 
-  try {
-   const response = await fetch("/api/validate-payment", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({orderId: idToValidate, isResend}),
-   });
-
-   const data = await response.json();
-
-   if (!response.ok || !data.success) {
-    throw new Error(data.message || "Gagal memvalidasi pembayaran");
+  // UI Updates immediately
+  if (!targetOrderId) {
+   setOrderId("");
+   setStatus({type: "success", message: "Memproses di latar belakang..."});
+   setTimeout(() => setStatus({type: "idle", message: ""}), 3000);
+  } else if (!isResend) {
+   const item = pendingList.find(p => p.orderId === targetOrderId);
+   if (item) {
+    setPendingList(prev => prev.filter(p => p.orderId !== targetOrderId));
+    setLunasList(prev => [{...item, statusTagihan: "lunas"}, ...prev]);
    }
+  }
 
-   setStatus({
-    type: "success",
-    message:
-     data.message ||
-     "Pembayaran berhasil divalidasi! E-Ticket sedang dikirim via WhatsApp.",
-   });
-   if (!targetOrderId) setOrderId("");
-
-   // Refresh pending list if a payment was validated
-   if (!isResend) fetchPending();
-  } catch (error: any) {
-   setStatus({
-    type: "error",
-    message: error.message || "Terjadi kesalahan saat memvalidasi pembayaran.",
-   });
-  } finally {
-   setIsLoading(false);
+  // Background Task
+  const task = async () => {
+   try {
+    const response = await fetch("/api/validate-payment", {
+     method: "POST",
+     headers: {"Content-Type": "application/json"},
+     body: JSON.stringify({orderId: idToValidate, isResend}),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || "Gagal memvalidasi pembayaran");
+    
+    playBeep("success");
+    toast.success(isResend ? `E-Ticket ${idToValidate} berhasil dikirim ulang!` : `Pembayaran ${idToValidate} berhasil divalidasi!`);
+    if (!isResend) fetchData();
+   } catch (error: any) {
+    playBeep("error");
+    toast.error("Error (Validasi): " + error.message);
+    fetchData(); // rollback optimistic update
+   }
+  };
+  task();
+  if (targetOrderId) {
+   toast.info(isResend ? "Mengirim ulang E-Ticket..." : "Memvalidasi pembayaran di latar belakang...");
   }
  };
 
@@ -233,154 +297,346 @@ export default function ValidasiPembayaranPage() {
      </button>
     </div>
 
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-     {/* BAGIAN KIRI: DAFTAR ANTREAN */}
-     <div className="bg-gray-800 py-6 px-4 shadow rounded-lg border border-gray-700 flex flex-col">
-      <h3 className="text-lg font-bold text-white mb-4 flex items-center justify-between">
-       Antrean Validasi
+      <div className="flex border-b border-gray-700 mb-6">
        <button
-        onClick={fetchPending}
-        className="text-sm font-normal text-blue-400 hover:underline">
-        Refresh
+        onClick={() => setActiveTab("pending")}
+        className={`pb-3 px-6 text-sm font-bold flex items-center gap-2 ${activeTab === "pending" ? "text-blue-500 border-b-2 border-blue-500" : "text-gray-400 hover:text-white transition-colors"}`}>
+        Antrean Validasi
+        <span className="bg-gray-800 text-xs px-2 py-0.5 rounded-full border border-gray-700">{pendingList.length}</span>
        </button>
-      </h3>
+       <button
+        onClick={() => setActiveTab("lunas")}
+        className={`pb-3 px-6 text-sm font-bold flex items-center gap-2 ${activeTab === "lunas" ? "text-blue-500 border-b-2 border-blue-500" : "text-gray-400 hover:text-white transition-colors"}`}>
+        Daftar Lunas
+        <span className="bg-gray-800 text-xs px-2 py-0.5 rounded-full border border-gray-700">{lunasList.length}</span>
+       </button>
+      </div>
 
-      {loadingPending ? (
-       <div className="text-center text-gray-500 py-8 animate-pulse">
-        Memuat antrean...
-       </div>
-      ) : pendingList.length === 0 ? (
-       <div className="text-center text-gray-500 py-8 bg-gray-900/50 rounded-lg border border-dashed border-gray-700">
-        Tidak ada pembayaran yang menunggu validasi.
-       </div>
-      ) : (
-       <div className="flex-1 overflow-y-auto pr-2 space-y-4 max-h-[500px]">
-        {pendingList.map((item, idx) => {
-         const isDitolak = item.statusTagihan?.toLowerCase() === "ditolak";
-         const isRevisi = item.statusTagihan?.toLowerCase() === "revisi bukti";
+      {activeTab === "pending" && (
+       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* BAGIAN KIRI: DAFTAR ANTREAN */}
+        <div className="bg-gray-800 py-6 px-4 shadow rounded-lg border border-gray-700 flex flex-col">
+         <h3 className="text-lg font-bold text-white mb-4 flex items-center justify-between">
+          <span>Antrean Validasi <span className="text-sm font-normal text-gray-400 ml-1">({pendingList.length} antrean)</span></span>
+          <button
+           onClick={fetchData}
+           className="text-sm font-normal text-blue-400 hover:underline">
+           Refresh
+          </button>
+         </h3>
 
-         let borderColor = "border-gray-700";
-         let bgColor = "bg-gray-900/50";
-         if (isDitolak) {
-          borderColor = "border-red-800";
-          bgColor = "bg-red-900/20";
-         } else if (isRevisi) {
-          borderColor = "border-orange-800";
-          bgColor = "bg-orange-900/20";
-         }
+         {loadingPending ? (
+          <div className="text-center text-gray-500 py-8 animate-pulse">
+           Memuat antrean...
+          </div>
+         ) : pendingList.length === 0 ? (
+          <div className="text-center text-gray-500 py-8 bg-gray-900/50 rounded-lg border border-dashed border-gray-700">
+           Tidak ada pembayaran yang menunggu validasi.
+          </div>
+         ) : (
+          <div className="flex-1 overflow-y-auto pr-2 space-y-4 max-h-[500px]">
+           {pendingList.map((item, idx) => {
+            const isDitolak = item.statusTagihan?.toLowerCase() === "ditolak";
+            const isRevisi = item.statusTagihan?.toLowerCase() === "revisi bukti";
 
-         return (
-          <div key={idx} className={`border ${borderColor} ${bgColor} rounded-lg p-4 hover:shadow-md transition-shadow`}>
-           <div className="flex justify-between items-start mb-2">
-            <div>
-             <div className="flex items-center gap-2">
-              <h4 className="font-bold text-white">{item.koordinator}</h4>
-              {isDitolak && (
-               <span className="bg-red-900/50 text-red-400 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-red-800">
-                Ditolak
+            let borderColor = "border-gray-700";
+            let bgColor = "bg-gray-900/50";
+            if (isDitolak) {
+             borderColor = "border-red-800";
+             bgColor = "bg-red-900/20";
+            } else if (isRevisi) {
+             borderColor = "border-orange-800";
+             bgColor = "bg-orange-900/20";
+            }
+
+            return (
+             <div key={idx} className={`border ${borderColor} ${bgColor} rounded-lg p-4 hover:shadow-md transition-shadow`}>
+              <div className="flex justify-between items-start mb-2">
+               <div>
+                <div className="flex items-center gap-2">
+                 <h4 className="font-bold text-white">{item.koordinator}</h4>
+                 {isDitolak && (
+                  <span className="bg-red-900/50 text-red-400 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-red-800">
+                   Ditolak
+                  </span>
+                 )}
+                 {isRevisi && (
+                  <span className="bg-orange-900/50 text-orange-400 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-orange-800">
+                   Pengajuan Ulang
+                  </span>
+                 )}
+                </div>
+                <p className="text-xs text-gray-500 font-mono">{item.orderId}</p>
+               </div>
+               <span className="bg-blue-900/50 text-blue-400 text-xs font-bold px-2 py-1 rounded border border-blue-800">
+                {item.jumlahPeserta} Peserta
                </span>
+              </div>
+              <p className="text-sm text-gray-400 mb-3">
+               Total:{" "}
+               <strong className="text-white">Rp {Number(item.total).toLocaleString("id-ID")}</strong>
+              </p>
+
+              {/* DAFTAR ATLET PENDING */}
+              {item.pesertaList && item.pesertaList.length > 0 && (
+               <div className="mb-4 bg-gray-900/50 p-2 rounded-md border border-gray-700/50">
+                <ul className="grid grid-cols-1 gap-2">
+                 {item.pesertaList.map((p: any, i: number) => (
+                  <li key={i} className="text-[11px] flex flex-col gap-1 border-b border-gray-700/30 pb-2 last:border-0 last:pb-0">
+                   <div className="flex justify-between items-start">
+                    <span className="text-white font-bold leading-tight mr-2" title={p.nama}>{p.nama} <span className="text-gray-500 font-normal">({p.id})</span></span>
+                    <span className="text-blue-400 font-medium whitespace-nowrap text-right">{formatKategori(p.kategori)}</span>
+                   </div>
+                   <div className="grid grid-cols-1 gap-0.5 text-gray-400 mt-1">
+                    <span className="truncate flex items-center gap-1"><span className="text-gray-500 w-16">No. WA:</span> {p.noKontak}</span>
+                    <span className="truncate flex items-center gap-1"><span className="text-gray-500 w-16">Kontingen:</span> {p.kontingen}</span>
+                    <span className="truncate flex items-center gap-1"><span className="text-gray-500 w-16">Sekolah:</span> {p.sekolah}</span>
+                   </div>
+                  </li>
+                 ))}
+                </ul>
+               </div>
               )}
-              {isRevisi && (
-               <span className="bg-orange-900/50 text-orange-400 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-orange-800">
-                Pengajuan Ulang
-               </span>
-              )}
+
+              <div className="flex flex-col gap-2">
+               <a
+                href={item.buktiUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-center w-full bg-gray-700 text-gray-300 hover:bg-gray-600 py-2 rounded-md text-sm font-medium transition-colors">
+                Lihat Bukti Transfer
+               </a>
+               <div className="flex gap-2">
+                <button
+                 onClick={(e) => handleValidate(e, false, item.orderId)}
+                 disabled={isLoading}
+                 className="text-center flex-1 bg-blue-600 text-white hover:bg-blue-700 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50">
+                 Validasi
+                </button>
+                <button
+                 onClick={(e) => confirmReject(e, item.orderId)}
+                 disabled={isLoading}
+                 className="text-center flex-1 bg-red-900/50 text-red-400 hover:bg-red-900 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 border border-red-800">
+                 Tolak Bukti
+                </button>
+               </div>
+              </div>
              </div>
-             <p className="text-xs text-gray-500 font-mono">{item.orderId}</p>
-            </div>
-            <span className="bg-blue-900/50 text-blue-400 text-xs font-bold px-2 py-1 rounded border border-blue-800">
-             {item.jumlahPeserta} Peserta
-            </span>
-           </div>
-           <p className="text-sm text-gray-400 mb-3">
-            Total:{" "}
-            <strong className="text-white">Rp {Number(item.total).toLocaleString("id-ID")}</strong>
-           </p>
+            );
+           })}
+          </div>
+         )}
+        </div>
 
-           <div className="flex flex-col gap-2">
-            <a
-             href={item.buktiUrl}
-             target="_blank"
-             rel="noreferrer"
-             className="text-center w-full bg-gray-700 text-gray-300 hover:bg-gray-600 py-2 rounded-md text-sm font-medium transition-colors">
-             Lihat Bukti Transfer
-            </a>
-            <div className="flex gap-2">
-             <button
-              onClick={(e) => handleValidate(e, false, item.orderId)}
-              disabled={isLoading}
-              className="text-center flex-1 bg-blue-600 text-white hover:bg-blue-700 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50">
-              Validasi
-             </button>
-             <button
-              onClick={(e) => handleReject(e, item.orderId)}
-              disabled={isLoading}
-              className="text-center flex-1 bg-red-900/50 text-red-400 hover:bg-red-900 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 border border-red-800">
-              Tolak Bukti
-             </button>
-            </div>
+        {/* BAGIAN KANAN: MANUAL INPUT */}
+        <div className="bg-gray-800 py-6 px-4 shadow rounded-lg border border-gray-700 h-fit">
+         <h3 className="text-lg font-bold text-white mb-4">
+          Validasi Manual (Bypass)
+         </h3>
+         <p className="text-sm text-gray-400 mb-6">
+          Gunakan form ini jika peserta tidak mengunggah bukti tapi sudah transfer,
+          atau untuk mengirim ulang E-Ticket.
+         </p>
+
+         <form className="space-y-6" onSubmit={(e) => handleValidate(e, false)}>
+          <div>
+           <label htmlFor="orderId" className="block text-sm font-medium text-gray-300">
+            Order ID / ID Peserta
+           </label>
+           <div className="mt-1">
+            <input
+             id="orderId"
+             type="text"
+             required
+             value={orderId}
+             onChange={(e) => setOrderId(e.target.value)}
+             placeholder="Contoh: ORD-12345"
+             className="appearance-none block w-full px-3 py-2 border border-gray-600 rounded-md shadow-sm bg-gray-700 text-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+            />
            </div>
           </div>
-         );
-        })}
-       </div>
-      )}
-     </div>
 
-     {/* BAGIAN KANAN: MANUAL INPUT */}
-     <div className="bg-gray-800 py-6 px-4 shadow rounded-lg border border-gray-700 h-fit">
-      <h3 className="text-lg font-bold text-white mb-4">
-       Validasi Manual (Bypass)
-      </h3>
-      <p className="text-sm text-gray-400 mb-6">
-       Gunakan form ini jika peserta tidak mengunggah bukti tapi sudah transfer,
-       atau untuk mengirim ulang E-Ticket.
-      </p>
+          <div className="flex flex-col gap-3">
+           <button
+            type="submit"
+            disabled={isLoading || !orderId}
+            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none disabled:bg-blue-900 disabled:text-blue-500 disabled:cursor-not-allowed transition-colors">
+            {isLoading && !isResending && orderId ? "Memproses..." : "Setujui Pembayaran & Kirim Tiket"}
+           </button>
 
-      <form className="space-y-6" onSubmit={(e) => handleValidate(e, false)}>
-       <div>
-        <label htmlFor="orderId" className="block text-sm font-medium text-gray-300">
-         Order ID / ID Peserta
-        </label>
-        <div className="mt-1">
-         <input
-          id="orderId"
-          type="text"
-          required
-          value={orderId}
-          onChange={(e) => setOrderId(e.target.value)}
-          placeholder="Contoh: ORD-12345"
-          className="appearance-none block w-full px-3 py-2 border border-gray-600 rounded-md shadow-sm bg-gray-700 text-white placeholder-gray-500 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-         />
+           <button
+            type="button"
+            onClick={(e) => handleValidate(e, true)}
+            disabled={isLoading || !orderId}
+            className="w-full flex justify-center py-2 px-4 border border-blue-700 rounded-md shadow-sm text-sm font-medium text-blue-400 bg-transparent hover:bg-blue-900/30 focus:outline-none disabled:border-gray-700 disabled:text-gray-600 disabled:cursor-not-allowed transition-colors">
+            {isLoading && isResending && orderId ? "Meresend..." : "Kirim Ulang E-Ticket"}
+           </button>
+          </div>
+         </form>
+
+         {status.type !== "idle" && (
+          <div className={`mt-6 p-4 rounded-md border ${status.type === "success" ? "bg-green-900/30 text-green-400 border-green-800" : "bg-red-900/30 text-red-400 border-red-800"}`}>
+           <p className="text-sm font-medium">{status.message}</p>
+          </div>
+         )}
         </div>
        </div>
+      )}
 
-       <div className="flex flex-col gap-3">
-        <button
-         type="submit"
-         disabled={isLoading || !orderId}
-         className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none disabled:bg-blue-900 disabled:text-blue-500 disabled:cursor-not-allowed transition-colors">
-         {isLoading && !isResending && orderId ? "Memproses..." : "Setujui Pembayaran & Kirim Tiket"}
-        </button>
+      {activeTab === "lunas" && (
+       <div className="bg-gray-800 p-6 shadow rounded-lg border border-gray-700">
+        <div className="flex justify-between items-center mb-4">
+         <h3 className="text-lg font-bold text-white">
+          Daftar Pembayaran Lunas <span className="text-sm font-normal text-gray-400 ml-1">({lunasList.length} transaksi)</span>
+         </h3>
+         <button onClick={fetchData} className="text-sm text-blue-400 hover:underline">
+          Refresh
+         </button>
+        </div>
 
-        <button
-         type="button"
-         onClick={(e) => handleValidate(e, true)}
-         disabled={isLoading || !orderId}
-         className="w-full flex justify-center py-2 px-4 border border-blue-700 rounded-md shadow-sm text-sm font-medium text-blue-400 bg-transparent hover:bg-blue-900/30 focus:outline-none disabled:border-gray-700 disabled:text-gray-600 disabled:cursor-not-allowed transition-colors">
-         {isLoading && isResending && orderId ? "Meresend..." : "Kirim Ulang E-Ticket"}
-        </button>
-       </div>
-      </form>
+        <div className="mb-6 bg-green-900/30 border border-green-800/50 p-4 rounded-lg flex items-center justify-between">
+         <span className="text-gray-300 font-medium">Total Dana Diterima:</span>
+         <span className="text-2xl font-bold text-green-400">
+          Rp {lunasList.reduce((acc, curr) => acc + Number(curr.total || 0), 0).toLocaleString("id-ID")}
+         </span>
+        </div>
+        
+        {loadingLunas ? (
+         <div className="text-center text-gray-500 py-8 animate-pulse">Memuat daftar lunas...</div>
+        ) : lunasList.length === 0 ? (
+         <div className="text-center text-gray-500 py-8 bg-gray-900/50 rounded-lg border border-dashed border-gray-700">
+          Belum ada pembayaran lunas.
+         </div>
+        ) : (
+         <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+           <thead>
+            <tr className="bg-gray-900 text-gray-400 text-sm border-b border-gray-700">
+             <th className="p-3 font-medium">Order ID</th>
+             <th className="p-3 font-medium">Koordinator</th>
+             <th className="p-3 font-medium">Peserta</th>
+             <th className="p-3 font-medium">Total Tagihan</th>
+             <th className="p-3 font-medium text-center">Aksi</th>
+            </tr>
+           </thead>
+           <tbody className="text-gray-300 text-sm">
+            {lunasList.map((item) => (
+             <React.Fragment key={item.orderId}>
+              <tr 
+               onClick={() => setExpandedRow(expandedRow === item.orderId ? null : item.orderId)}
+               className="border-b border-gray-700 hover:bg-gray-700/50 cursor-pointer transition-colors"
+              >
+               <td className="p-3 font-mono">{item.orderId}</td>
+               <td className="p-3 font-bold text-white">{item.koordinator}</td>
+               <td className="p-3">{item.jumlahPeserta}</td>
+               <td className="p-3">Rp {Number(item.total).toLocaleString("id-ID")}</td>
+               <td className="p-3 text-center text-gray-500">
+                {expandedRow === item.orderId ? "▲" : "▼"}
+               </td>
+              </tr>
+              {expandedRow === item.orderId && (
+               <tr className="bg-gray-900/60 border-b border-gray-700">
+                <td colSpan={5} className="p-4">
+                 
+                 {/* DAFTAR ATLET LUNAS */}
+                 {item.pesertaList && item.pesertaList.length > 0 && (
+                  <div className="mb-4 bg-gray-800 p-3 rounded-md border border-gray-700">
+                   <h4 className="text-sm font-bold text-gray-300 mb-2">Daftar Atlet:</h4>
+                   <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                     <thead>
+                      <tr className="text-gray-400 border-b border-gray-700">
+                       <th className="pb-2">Nama & ID</th>
+                       <th className="pb-2">Kategori</th>
+                       <th className="pb-2">No. WA</th>
+                       <th className="pb-2">Kontingen</th>
+                       <th className="pb-2">Sekolah</th>
+                      </tr>
+                     </thead>
+                     <tbody className="text-gray-300">
+                      {item.pesertaList.map((p: any, i: number) => (
+                       <tr key={i} className="border-b border-gray-700/50 last:border-0 hover:bg-gray-700/30">
+                        <td className="py-2 pr-2">
+                         <div className="font-bold text-white">{p.nama}</div>
+                         <div className="text-gray-500">{p.id}</div>
+                        </td>
+                        <td className="py-2 pr-2 text-blue-400 font-medium">{formatKategori(p.kategori)}</td>
+                        <td className="py-2 pr-2">{p.noKontak}</td>
+                        <td className="py-2 pr-2">{p.kontingen}</td>
+                        <td className="py-2 pr-2">{p.sekolah}</td>
+                       </tr>
+                      ))}
+                     </tbody>
+                    </table>
+                   </div>
+                  </div>
+                 )}
 
-      {status.type !== "idle" && (
-       <div className={`mt-6 p-4 rounded-md border ${status.type === "success" ? "bg-green-900/30 text-green-400 border-green-800" : "bg-red-900/30 text-red-400 border-red-800"}`}>
-        <p className="text-sm font-medium">{status.message}</p>
+                 <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
+                  <div>
+                   <span className="text-gray-400 text-xs block mb-1">Bukti Transfer:</span>
+                   {item.buktiUrl && item.buktiUrl.startsWith("http") ? (
+                    <a href={item.buktiUrl} target="_blank" rel="noreferrer" className="text-blue-400 hover:underline flex items-center gap-1">
+                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                     Buka File Bukti
+                    </a>
+                   ) : (
+                    <span className="text-gray-500 italic">Tidak ada bukti (Bypass)</span>
+                   )}
+                  </div>
+                  <div className="flex gap-2">
+                   <button 
+                    onClick={(e) => handleValidate(e, true, item.orderId)}
+                    disabled={isLoading}
+                    className="bg-blue-600 text-white px-4 py-2 rounded-md font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 text-xs">
+                    {isLoading && isResending && orderId === item.orderId ? "Memproses..." : "Kirim Ulang E-Tiket"}
+                   </button>
+                   <button 
+                    onClick={(e) => confirmReject(e, item.orderId)}
+                    disabled={isLoading}
+                    className="bg-red-900/40 text-red-400 border border-red-800 px-4 py-2 rounded-md font-medium hover:bg-red-900 transition-colors disabled:opacity-50 text-xs">
+                    Batalkan Validasi (Tolak)
+                   </button>
+                  </div>
+                 </div>
+                </td>
+               </tr>
+              )}
+             </React.Fragment>
+            ))}
+           </tbody>
+          </table>
+         </div>
+        )}
        </div>
       )}
      </div>
+
+     {/* REJECT MODAL */}
+     {rejectTarget && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+       <div className="bg-gray-800 p-6 rounded-xl border border-gray-700 max-w-sm w-full shadow-2xl">
+        <h3 className="text-xl font-bold text-white mb-2">Tolak Bukti Pembayaran?</h3>
+        <p className="text-gray-400 text-sm mb-6">
+         Apakah Anda yakin ingin menolak transaksi dengan Order ID <span className="font-mono text-white">{rejectTarget}</span>? 
+         Sistem akan meminta peserta mengunggah ulang bukti transfer mereka.
+        </p>
+        <div className="flex gap-3 justify-end">
+         <button 
+          onClick={() => setRejectTarget(null)}
+          className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-sm font-medium transition-colors">
+          Batal
+         </button>
+         <button 
+          onClick={executeReject}
+          className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors">
+          Ya, Tolak
+         </button>
+        </div>
+       </div>
+      </div>
+     )}
+
     </div>
-   </div>
-  </div>
- );
+   );
 }

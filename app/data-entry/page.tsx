@@ -1,6 +1,7 @@
 "use client";
 
-import React, {useState, useEffect} from "react";
+import React, {useState, useEffect, useRef} from "react";
+import {formatKategori} from "@/lib/format";
 import { toast } from "sonner";
 
 export default function DataEntryPage() {
@@ -319,7 +320,7 @@ export default function DataEntryPage() {
         </strong>
         <span className="text-xs text-gray-500">{item["Timestamp"]}</span>
        </div>
-       <p className="text-sm text-gray-400">{item["Kategori"]}</p>
+       <p className="text-sm text-gray-400">{formatKategori(item["Kategori"])}</p>
        <p className="text-xs text-blue-400 font-medium">{item["Tahapan"]}</p>
       </div>
      ))}
@@ -359,7 +360,7 @@ export default function DataEntryPage() {
         </div>
         <div>
          <p className="text-sm text-gray-400">Kategori</p>
-         <p className="font-bold text-white">{selectedItem["Kategori"]}</p>
+         <p className="font-bold text-white">{formatKategori(selectedItem["Kategori"])}</p>
         </div>
         <div className="col-span-2">
          <p className="text-sm text-gray-400">Tahapan / Rambahan</p>

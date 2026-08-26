@@ -23,7 +23,7 @@ export async function GET() {
   });
 
   const pendingOrdersMap: Record<string, any> = {};
-  const pendingList: any[] = [];
+  const lunasOrdersMap: Record<string, any> = {};
 
   for (const row of data as any[]) {
    const status = (row["Status Tagihan"] || "").toString().toLowerCase();
@@ -31,12 +31,41 @@ export async function GET() {
    const oid = row["Order ID"];
 
    const koordinator = row["Koordinator"] || "Anonim";
-   const totalRaw =
-    row["Total Tagihan"] || row["Total Price"] || row["Total Harga"] || "0";
+   const totalRaw = row["Total Tagihan"] || row["Total Price"] || row["Total Harga"] || "0";
    const total = parseFloat(totalRaw.toString().replace(/[^0-9]/g, "")) || 0;
 
-   // Cari yang statusnya BUKAN Lunas, tapi sudah punya Bukti Pembayaran
-   if (status !== "lunas" && bukti && bukti.toString().trim() !== "") {
+   const idPeserta = row["ID Peserta"] || "-";
+   const namaPeserta = row["Name"] || row["Nama Lengkap"] || row["Nama Peserta"] || row["Nama"] || "Tanpa Nama";
+   const kategori = row["Kategori"] || "-";
+   const noKontak = row["No WhatsApp"] || row["No WA"] || row["No HP"] || row["No Telepon"] || row["WhatsApp"] || "-";
+   const kontingen = row["Asal Kontingen"] || row["Kontingen"] || row["Club/Komunitas"] || row["Klub"] || "-";
+   const sekolah = row["Asal Sekolah"] || row["Sekolah"] || row["Nama Sekolah"] || "-";
+   
+   const pesertaData = { 
+    id: idPeserta, 
+    nama: namaPeserta, 
+    kategori: kategori,
+    noKontak,
+    kontingen,
+    sekolah
+   };
+
+   // Pisahkan berdasarkan Lunas atau Pending (tapi punya bukti)
+   if (status === "lunas") {
+    if (!lunasOrdersMap[oid]) {
+     lunasOrdersMap[oid] = {
+      orderId: oid,
+      koordinator: koordinator,
+      buktiUrl: bukti || "",
+      total: total,
+      statusTagihan: row["Status Tagihan"] || "",
+      jumlahPeserta: 0,
+      pesertaList: [],
+     };
+    }
+    lunasOrdersMap[oid].jumlahPeserta += 1;
+    lunasOrdersMap[oid].pesertaList.push(pesertaData);
+   } else if (bukti && bukti.toString().trim() !== "") {
     if (!pendingOrdersMap[oid]) {
      pendingOrdersMap[oid] = {
       orderId: oid,
@@ -45,17 +74,18 @@ export async function GET() {
       total: total,
       statusTagihan: row["Status Tagihan"] || "",
       jumlahPeserta: 0,
+      pesertaList: [],
      };
     }
     pendingOrdersMap[oid].jumlahPeserta += 1;
+    pendingOrdersMap[oid].pesertaList.push(pesertaData);
    }
   }
 
-  for (const key in pendingOrdersMap) {
-   pendingList.push(pendingOrdersMap[key]);
-  }
+  const pendingList = Object.values(pendingOrdersMap);
+  const lunasList = Object.values(lunasOrdersMap);
 
-  return NextResponse.json({success: true, data: pendingList});
+  return NextResponse.json({success: true, data: { pending: pendingList, lunas: lunasList }});
  } catch (error: any) {
   return NextResponse.json(
    {success: false, message: error.message},
