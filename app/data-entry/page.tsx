@@ -147,18 +147,24 @@ export default function DataEntryPage() {
    });
   });
 
-  newSocket.on("item_completed", ({ queueId }) => {
-   setActiveLocks(prev => {
-    const newLocks = { ...prev };
+  newSocket.on("item_completed", (data) => {
+   const { queueId, uniqueKey } = data;
+   setActiveLocks((prev) => {
+    const newLocks = {...prev};
     delete newLocks[queueId];
     return newLocks;
    });
    
-   // Track deleted rows locally to prevent stale CSV data from reviving them
-   deletedRowsRef.current.add(queueId.toString());
+   // Track deleted rows locally using uniqueKey to prevent stale CSV data from reviving them
+   if (uniqueKey) {
+    deletedRowsRef.current.add(uniqueKey);
+   }
    
    // Hapus langsung antrean dari layar semua orang tanpa perlu menunggu loading lambat Google Sheet
-   setQueue(prevQueue => prevQueue.filter(q => q.rowIndex.toString() !== queueId.toString()));
+   setQueue(prevQueue => prevQueue.filter(q => {
+    const qUnique = q["Timestamp"] || (q["ID Peserta"] + "_" + q["Tahapan"]);
+    return qUnique !== uniqueKey;
+   }));
   });
 
   newSocket.on("queue_added", (item) => {
@@ -229,8 +235,11 @@ export default function DataEntryPage() {
    if (res.ok) {
     const data = await res.json();
     if (data.success) {
-     const filteredData = data.data.filter((item: any) => !deletedRowsRef.current.has(item.rowIndex.toString()));
-     setQueue(filteredData);
+      const filteredData = data.data.filter((item: any) => {
+       const uniqueKey = item["Timestamp"] || (item["ID Peserta"] + "_" + item["Tahapan"]);
+       return !deletedRowsRef.current.has(uniqueKey);
+      });
+      setQueue(filteredData);
     }
    }
   } catch (err) {
@@ -347,7 +356,8 @@ export default function DataEntryPage() {
 
   // 3. Emit ke socket bahwa item ini komplit
   if (socket) {
-    socket.emit('queue_completed', { queueId, panitiaName });
+   const uniqueKey = submittedItem["Timestamp"] || (submittedItem["ID Peserta"] + "_" + submittedItem["Tahapan"]);
+   socket.emit('queue_completed', { queueId, panitiaName, uniqueKey });
   }
 
   // 4. Cari item selanjutnya yang belum di-lock
@@ -402,7 +412,7 @@ export default function DataEntryPage() {
      </div>
      <h2 className="text-3xl font-bold text-white mb-2">Data Entry</h2>
      <p className="text-gray-400 mb-8">
-      Masukkan PIN untuk mengakses form Data Entry.
+      Masukkan PIN untuk mengakses Data Entry.
      </p>
      <form onSubmit={handleLogin} className="space-y-4">
       <input
@@ -420,7 +430,7 @@ export default function DataEntryPage() {
        type="submit"
        disabled={inputPin.length < 4 || isLoggingIn}
        className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50">
-       {isLoggingIn ? "Memeriksa..." : "Login"}
+       {isLoggingIn ? "Memeriksa..." : "Buka Akses"}
       </button>
      </form>
     </div>

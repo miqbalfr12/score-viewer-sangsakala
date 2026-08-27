@@ -452,41 +452,36 @@ export default function AbsenScannerPage() {
  // === PIN LOCK SCREEN ===
  if (!isAuthenticated) {
   return (
-   <div className="min-h-screen bg-gray-900 flex items-center justify-center px-4">
-    <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-gray-100">
-     <div className="text-center mb-8">
-      <h2 className="text-2xl font-bold text-gray-900">Akses Scanner 📸</h2>
-      <p className="text-gray-500 text-sm mt-2">
-       Masukkan PIN Panitia untuk mengakses Kamera Absensi.
-      </p>
-     </div>
-
-     <form
-      onSubmit={handleLogin}
-      className="space-y-6">
-      <div>
-       <input
-        type="password"
-        inputMode="numeric"
-        pattern="[0-9]*"
-        maxLength={6}
-        value={inputPin}
-        onChange={(e) => setInputPin(e.target.value.replace(/[^0-9]/g, ""))}
-        placeholder="• • • • • •"
-        className="block w-full text-center text-3xl tracking-widest px-4 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500"
-        autoFocus
-       />
-       {pinError && (
-        <p className="text-red-500 text-sm text-center mt-2">
-         PIN salah. Silakan coba lagi.
-        </p>
-       )}
+   <div className="fixed inset-0 bg-gray-900 flex items-center justify-center px-4">
+    <div className="max-w-md w-full bg-gray-800 p-8 rounded-xl shadow-lg text-center border border-gray-700">
+     <div className="mb-6 flex justify-center">
+      <div className="w-20 h-20 bg-blue-900/50 rounded-full flex items-center justify-center border-4 border-blue-600">
+       <svg className="w-10 h-10 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8V7a4 4 0 00-8 0v4h8z"></path>
+       </svg>
       </div>
+     </div>
+     <h2 className="text-3xl font-bold text-white mb-2">Absensi</h2>
+     <p className="text-gray-400 mb-8">
+      Masukkan PIN untuk mengakses Absensi.
+     </p>
+     <form onSubmit={handleLogin} className="space-y-4">
+      <input
+       type="password"
+       inputMode="numeric"
+       pattern="[0-9]*"
+       maxLength={6}
+       value={inputPin}
+       onChange={(e) => setInputPin(e.target.value.replace(/[^0-9]/g, ""))}
+       className={`w-full text-center text-3xl tracking-widest px-4 py-3 border ${pinError ? 'border-red-500' : 'border-gray-600'} rounded-lg bg-gray-700 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none`}
+       autoFocus
+      />
+      {pinError && <p className="text-red-400 text-sm font-medium">PIN salah atau akses ditolak.</p>}
       <button
        type="submit"
-       disabled={inputPin.length < 4}
-       className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
-       Buka Kamera
+       disabled={isAuthChecking || inputPin.length < 4}
+       className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50">
+       {isAuthChecking ? "Memeriksa..." : "Buka Akses"}
       </button>
      </form>
     </div>

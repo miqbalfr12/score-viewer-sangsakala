@@ -1,0 +1,239 @@
+"use client";
+
+import {useState, useEffect} from "react";
+import {useRouter} from "next/navigation";
+import {io, Socket} from "socket.io-client";
+
+export default function ControllerPage() {
+ const [pin, setPin] = useState("");
+ const [pinError, setPinError] = useState(false);
+ const [isAuthChecking, setIsAuthChecking] = useState(true);
+ const [isAuthenticated, setIsAuthenticated] = useState(false);
+ const [socket, setSocket] = useState<Socket | null>(null);
+ const [currentRambahan, setCurrentRambahan] = useState("Memuat...");
+ const [isConnected, setIsConnected] = useState(false);
+ const [panitiaNama, setPanitiaNama] = useState("Komandan");
+
+ const router = useRouter();
+
+ // Check Auth on Load
+ useEffect(() => {
+  const storedPin = sessionStorage.getItem("panitia_pin");
+  if (storedPin) {
+   fetch("/api/verify-pin", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({pin: storedPin, role: "admin"}),
+   })
+    .then((res) => {
+     if (res.ok) {
+      res.json().then((data) => {
+       setPanitiaNama(data.nama || "Komandan");
+       setIsAuthenticated(true);
+      });
+     } else {
+      sessionStorage.removeItem("panitia_pin");
+      sessionStorage.removeItem("panitia_nama");
+     }
+    })
+    .finally(() => setIsAuthChecking(false));
+  } else {
+   setIsAuthChecking(false);
+  }
+ }, []);
+
+ // Handle Login via API
+ const handleLogin = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setIsAuthChecking(true);
+  try {
+   const res = await fetch("/api/verify-pin", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({pin, role: "admin"}),
+   });
+
+   if (res.ok) {
+    const data = await res.json();
+    sessionStorage.setItem("panitia_pin", pin);
+    sessionStorage.setItem("panitia_nama", data.nama || "Komandan");
+    setPanitiaNama(data.nama || "Komandan");
+    setIsAuthenticated(true);
+    setPinError(false);
+   } else {
+    setPinError(true);
+    setPin("");
+   }
+  } catch (err) {
+   setPinError(true);
+  } finally {
+   setIsAuthChecking(false);
+  }
+ };
+
+ useEffect(() => {
+  if (!isAuthenticated) return;
+
+  const SOCKET_URL =
+   process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+  const newSocket = io(SOCKET_URL);
+
+  newSocket.on("connect", () => {
+   setIsConnected(true);
+  });
+
+  newSocket.on("disconnect", () => {
+   setIsConnected(false);
+  });
+
+  newSocket.on("sync_global_state", (state) => {
+   if (state && state.rambahan) {
+    setCurrentRambahan(state.rambahan);
+   }
+  });
+
+  newSocket.on("global_state_changed", (state) => {
+   if (state && state.rambahan) {
+    setCurrentRambahan(state.rambahan);
+   }
+  });
+
+  setSocket(newSocket);
+
+  return () => {
+   newSocket.disconnect();
+  };
+ }, [isAuthenticated]);
+
+ const handleSetRambahan = (rambahanName: string) => {
+  if (!socket) return;
+  socket.emit("set_global_state", {rambahan: rambahanName});
+ };
+
+ const rambahanOptions = [
+  "Rambahan 1",
+  "Rambahan 2",
+  "Rambahan 3",
+  "Rambahan 4",
+  "Rambahan 5",
+  "Rambahan 6",
+ ];
+
+ if (isAuthChecking) {
+  return (
+   <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4 text-white">
+    Memeriksa akses...
+   </div>
+  );
+ }
+
+ if (!isAuthenticated) {
+  return (
+   <div className="fixed inset-0 bg-gray-900 flex items-center justify-center px-4">
+    <div className="max-w-md w-full bg-gray-800 p-8 rounded-xl shadow-lg text-center border border-gray-700">
+     <div className="mb-6 flex justify-center">
+      <div className="w-20 h-20 bg-blue-900/50 rounded-full flex items-center justify-center border-4 border-blue-600">
+       <svg
+        className="w-10 h-10 text-blue-400"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24">
+        <path
+         strokeLinecap="round"
+         strokeLinejoin="round"
+         strokeWidth="2"
+         d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8V7a4 4 0 00-8 0v4h8z"></path>
+       </svg>
+      </div>
+     </div>
+     <h2 className="text-3xl font-bold text-white mb-2">Control Center</h2>
+     <p className="text-gray-400 mb-8">
+      Masukkan PIN untuk mengakses Control Center.
+     </p>
+     <form
+      onSubmit={handleLogin}
+      className="space-y-4">
+      <input
+       type="password"
+       inputMode="numeric"
+       pattern="[0-9]*"
+       maxLength={6}
+       value={pin}
+       onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ""))}
+       className={`w-full text-center text-3xl tracking-widest px-4 py-3 border ${pinError ? "border-red-500" : "border-gray-600"} rounded-lg bg-gray-700 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none`}
+       autoFocus
+      />
+      {pinError && (
+       <p className="text-red-400 text-sm font-medium">
+        PIN salah atau akses ditolak.
+       </p>
+      )}
+      <button
+       type="submit"
+       disabled={isAuthChecking || pin.length < 4}
+       className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50">
+       {isAuthChecking ? "Memeriksa..." : "Buka Akses"}
+      </button>
+     </form>
+    </div>
+   </div>
+  );
+ }
+
+ return (
+  <div className="min-h-screen bg-gray-950 text-white p-4 pb-20">
+   <div className="max-w-2xl mx-auto space-y-8">
+    <div className="text-center mt-8">
+     <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-2">
+      CONTROL CENTER
+     </h1>
+     <p className="text-gray-400">Atur status lapangan secara real-time</p>
+    </div>
+
+    <div className="bg-gray-900 border border-gray-800 rounded-xl shadow-2xl relative overflow-hidden">
+     <div className="absolute top-0 w-full h-1 bg-gradient-to-r from-blue-500 to-purple-500" />
+     <div className="p-8 text-center space-y-4">
+      <div className="flex justify-center items-center gap-2 mb-2">
+       <div
+        className={`w-3 h-3 rounded-full ${
+         isConnected ? "bg-green-500 animate-pulse" : "bg-red-500"
+        }`}
+       />
+       <span className="text-sm text-gray-400">
+        {isConnected ? "Sistem Online & Tersinkronisasi" : "Menghubungkan..."}
+       </span>
+      </div>
+
+      <h2 className="text-gray-400 text-sm font-bold tracking-widest uppercase">
+       STATUS LAPANGAN SAAT INI
+      </h2>
+      <div className="text-5xl md:text-6xl font-black text-white py-6 bg-gray-950 rounded-xl border border-gray-800">
+       {currentRambahan}
+      </div>
+     </div>
+    </div>
+
+    <div className="space-y-4">
+     <h3 className="text-xl font-bold border-b border-gray-800 pb-2">
+      Ganti Status / Rambahan
+     </h3>
+     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+      {rambahanOptions.map((opt) => (
+       <button
+        key={opt}
+        type="button"
+        onClick={() => handleSetRambahan(opt)}
+        className={`h-16 rounded-md text-lg font-bold transition-all border ${
+         currentRambahan === opt
+          ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-500 shadow-[0_0_15px_rgba(37,99,235,0.5)]"
+          : "bg-gray-900 border-gray-700 text-gray-300 hover:bg-gray-800 hover:text-white"
+        }`}>
+        {opt}
+       </button>
+      ))}
+     </div>
+    </div>
+   </div>
+  </div>
+ );
+}

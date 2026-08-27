@@ -1,6 +1,7 @@
 "use client";
 
 import React, {useState, useMemo} from "react";
+import { motion } from "framer-motion";
 
 export type RambahanData = {
  nomor: number;
@@ -170,20 +171,25 @@ export default function ScoreTable({data, title}: Props) {
      </tr>
     </thead>
 
-    <tbody className="text-gray-800 text-sm md:text-base">
-     {sortedData.map((peserta, indexBarisTerurut) => {
-      const isExpanded = expandedRows.has(peserta.originalIndex);
+    {sortedData.map((peserta, indexBarisTerurut) => {
+     const isExpanded = expandedRows.has(peserta.originalIndex);
 
-      return (
-       <React.Fragment key={peserta.originalIndex}>
-        <tr
-         onClick={() => toggleRow(peserta.originalIndex)}
-         className={`cursor-pointer transition-colors ${
-          indexBarisTerurut % 2 === 0 ? "bg-white" : "bg-red-50"
-         } hover:bg-red-100 group`}>
-         <td className="p-3 border border-gray-300 whitespace-nowrap text-center">
-          {peserta.originalIndex}
-         </td>
+     return (
+      <motion.tbody
+       layout
+       initial={{ opacity: 0, y: 20 }}
+       animate={{ opacity: 1, y: 0 }}
+       transition={{ type: "spring", stiffness: 300, damping: 30 }}
+       key={peserta.originalIndex}
+       className="text-gray-800 text-sm md:text-base">
+       <tr
+        onClick={() => toggleRow(peserta.originalIndex)}
+        className={`cursor-pointer transition-colors ${
+         indexBarisTerurut % 2 === 0 ? "bg-white" : "bg-red-50"
+        } hover:bg-red-100 group`}>
+        <td className="p-3 border border-gray-300 whitespace-nowrap text-center">
+         {peserta.originalIndex}
+        </td>
          <td className="p-3 border border-gray-300 whitespace-nowrap font-semibold">
           {peserta.nama || "-"}
          </td>
@@ -279,11 +285,10 @@ export default function ScoreTable({data, title}: Props) {
           </div>
          </td>
         </tr>
-       </React.Fragment>
+       </motion.tbody>
       );
      })}
-    </tbody>
-   </table>
-  </div>
- );
+    </table>
+   </div>
+  );
 }

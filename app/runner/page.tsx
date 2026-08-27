@@ -6,6 +6,7 @@ import Image from "next/image";
 import { toast } from "sonner";
 import { io } from "socket.io-client";
 import {formatKategori} from "@/lib/format";
+import { useRouter } from "next/navigation";
 
 export default function RunnerPage() {
  const playBeep = (type: "scan" | "success" | "error") => {
@@ -67,7 +68,7 @@ export default function RunnerPage() {
  const [kategori, setKategori] = useState("");
  const [tahapan, setTahapan] = useState("KUALIFIKASI");
  const [ssId, setSsId] = useState("");
- const [rambahan, setRambahan] = useState("Rambahan 1");
+ const [rambahan, setRambahan] = useState("Menunggu Pusat...");
 
  const [photoBase64, setPhotoBase64] = useState("");
  const [photoMimeType, setPhotoMimeType] = useState("image/jpeg");
@@ -82,6 +83,51 @@ export default function RunnerPage() {
  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
  const [isLoggingIn, setIsLoggingIn] = useState(false);
+ const [isSocketConnected, setIsSocketConnected] = useState(false);
+ const [socket, setSocket] = useState<any>(null);
+ const router = useRouter();
+
+ // Check PIN
+ useEffect(() => {
+  const savedPin = localStorage.getItem("sangsakala_runner_pin");
+  if (savedPin === "082026") {
+   setIsAuthenticated(true);
+  }
+ }, []);
+
+ // Konek Socket
+ useEffect(() => {
+  if (!isAuthenticated) return;
+
+  const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+  const newSocket = io(SOCKET_URL);
+  
+  newSocket.on("connect", () => {
+   setIsSocketConnected(true);
+  });
+  
+  newSocket.on("disconnect", () => {
+   setIsSocketConnected(false);
+  });
+
+  newSocket.on("sync_global_state", (state) => {
+    if (state && state.rambahan) {
+      setRambahan(state.rambahan);
+    }
+  });
+
+  newSocket.on("global_state_changed", (state) => {
+    if (state && state.rambahan) {
+      setRambahan(state.rambahan);
+    }
+  });
+
+  setSocket(newSocket);
+
+  return () => {
+   newSocket.disconnect();
+  };
+ }, [isAuthenticated]);
 
  useEffect(() => {
   const storedPin = sessionStorage.getItem("panitia_pin");
@@ -460,15 +506,20 @@ export default function RunnerPage() {
 
  if (!isAuthenticated) {
   return (
-   <div className="min-h-screen bg-gray-900 flex items-center justify-center px-4">
-    <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg text-center">
-     <h2 className="text-2xl font-bold text-gray-900 mb-2">
-      Akses Runner Lapangan
-     </h2>
-     <p className="text-gray-500 mb-6">Masukkan PIN untuk mengakses sistem.</p>
-     <form
-      onSubmit={handleLogin}
-      className="space-y-4">
+   <div className="fixed inset-0 bg-gray-900 flex items-center justify-center px-4">
+    <div className="max-w-md w-full bg-gray-800 p-8 rounded-xl shadow-lg text-center border border-gray-700">
+     <div className="mb-6 flex justify-center">
+      <div className="w-20 h-20 bg-blue-900/50 rounded-full flex items-center justify-center border-4 border-blue-600">
+       <svg className="w-10 h-10 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8V7a4 4 0 00-8 0v4h8z"></path>
+       </svg>
+      </div>
+     </div>
+     <h2 className="text-3xl font-bold text-white mb-2">Runner</h2>
+     <p className="text-gray-400 mb-8">
+      Masukkan PIN untuk mengakses Runner.
+     </p>
+     <form onSubmit={handleLogin} className="space-y-4">
       <input
        type="password"
        inputMode="numeric"
@@ -476,15 +527,15 @@ export default function RunnerPage() {
        maxLength={6}
        value={inputPin}
        onChange={(e) => setInputPin(e.target.value.replace(/[^0-9]/g, ""))}
-       className="w-full text-center text-3xl tracking-widest px-4 py-3 border rounded-lg"
+       className={`w-full text-center text-3xl tracking-widest px-4 py-3 border ${pinError ? 'border-red-500' : 'border-gray-600'} rounded-lg bg-gray-700 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none`}
        autoFocus
       />
-      {pinError && <p className="text-red-500 text-sm font-medium">{pinError}</p>}
+      {pinError && <p className="text-red-400 text-sm font-medium">{pinError}</p>}
       <button
        type="submit"
        disabled={inputPin.length < 4 || isLoggingIn}
-       className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700">
-       {isLoggingIn ? "Memproses..." : "Buka Akses"}
+       className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50">
+       {isLoggingIn ? "Memeriksa..." : "Buka Akses"}
       </button>
      </form>
     </div>
@@ -539,61 +590,12 @@ export default function RunnerPage() {
       className="w-full h-full overflow-hidden bg-black relative"
      />
      <div className="absolute top-4 left-4 right-4 z-30 bg-black/80 rounded-xl p-3 border-2 border-blue-500 shadow-lg flex flex-col items-center">
-      <label className="text-blue-300 text-xs font-bold uppercase tracking-wider mb-1">
-       SET RAMBAHAN SEBELUM SCAN:
+      <label className="text-blue-300 text-xs font-bold uppercase tracking-wider mb-1 flex items-center gap-2">
+       STATUS SAAT INI (Diatur Pusat)
+       <div className={`w-2 h-2 rounded-full ${isSocketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
       </label>
-      <select
-       value={rambahan}
-       onChange={(e) => setRambahan(e.target.value)}
-       className="w-full bg-transparent text-white font-bold text-center text-xl focus:outline-none appearance-none cursor-pointer">
-       <option
-        value="Rambahan 1"
-        className="text-black">
-        Rambahan 1
-       </option>
-       <option
-        value="Rambahan 2"
-        className="text-black">
-        Rambahan 2
-       </option>
-       <option
-        value="Rambahan 3"
-        className="text-black">
-        Rambahan 3
-       </option>
-       <option
-        value="Rambahan 4"
-        className="text-black">
-        Rambahan 4
-       </option>
-       <option
-        value="Rambahan 5"
-        className="text-black">
-        Rambahan 5
-       </option>
-       <option
-        value="Rambahan 6"
-        className="text-black">
-        Rambahan 6
-       </option>
-       {/* <option
-        value="Shoot Off"
-        className="text-black">
-        Shoot Off
-       </option> */}
-      </select>
-      <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
-       <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        className="w-5 h-5 text-blue-400">
-        <path
-         fillRule="evenodd"
-         d="M12 3.75a.75.75 0 01.75.75v12.69l3.22-3.22a.75.75 0 111.06 1.06l-4.5 4.5a.75.75 0 01-1.06 0l-4.5-4.5a.75.75 0 111.06-1.06l3.22 3.22V4.5A.75.75 0 0112 3.75z"
-         clipRule="evenodd"
-        />
-       </svg>
+      <div className="w-full bg-transparent text-white font-bold text-center text-xl">
+       {rambahan}
       </div>
      </div>
 

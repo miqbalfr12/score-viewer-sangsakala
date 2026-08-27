@@ -1,5 +1,6 @@
 import Link from "next/link";
 import FadeIn from "./components/FadeIn";
+import LiveScoreSocket from "./components/LiveScoreSocket";
 import {KUMPULAN_SHEET} from "@/lib/constants";
 import ScoreTable, {PesertaData, RambahanData} from "./components/ScoreTable";
 import DaftarPesertaTable, {
@@ -32,7 +33,10 @@ export default async function Home({searchParams}: Props) {
 
  const SHEET_NAME = "Input Skor!A:ZZ";
  const API_KEY = process.env.GOOGLE_API_KEY;
- const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetPilihan.id}/values/${SHEET_NAME}?key=${API_KEY}`;
+ const targetGoogleUrl = `https://sheets.googleapis.com/v4/spreadsheets/${sheetPilihan.id}/values/${SHEET_NAME}?key=${API_KEY}`;
+ 
+ const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+ const proxyUrl = `${SOCKET_URL}/proxy?url=${encodeURIComponent(targetGoogleUrl)}`;
 
  let parsedPesertaData: PesertaData[] = [];
  let parsedPendaftarData: PendaftarData[] = [];
@@ -42,7 +46,7 @@ export default async function Home({searchParams}: Props) {
  let showAduan = false;
 
  try {
-  const res = await fetch(url, {cache: "no-store"});
+  const res = await fetch(proxyUrl, {cache: "no-store"});
   const data = await res.json();
 
   if (data.values && data.values.length > 3) {
@@ -474,8 +478,9 @@ export default async function Home({searchParams}: Props) {
 
    // --- FETCH DATA PENDAFTAR JIKA TAB AKTIF ---
    if (tabAktif === "daftarpeserta") {
-    const urlPendaftar = `https://sheets.googleapis.com/v4/spreadsheets/${sheetPilihan.id}/values/Data Pendaftar!A:Z?key=${API_KEY}`;
-    const resPend = await fetch(urlPendaftar, {cache: "no-store"});
+    const urlPendaftarTarget = `https://sheets.googleapis.com/v4/spreadsheets/${sheetPilihan.id}/values/Data Pendaftar!A:Z?key=${API_KEY}`;
+    const proxyPendaftar = `${SOCKET_URL}/proxy?url=${encodeURIComponent(urlPendaftarTarget)}`;
+    const resPend = await fetch(proxyPendaftar, {cache: "no-store"});
     const dataPend = await resPend.json();
 
     if (dataPend.values && dataPend.values.length > 1) {
@@ -672,6 +677,7 @@ export default async function Home({searchParams}: Props) {
      )}
     </FadeIn>
    </div>
+   <LiveScoreSocket />
   </main>
  );
 }
