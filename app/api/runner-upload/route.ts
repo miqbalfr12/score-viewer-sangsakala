@@ -1,17 +1,16 @@
 import { NextResponse } from 'next/server';
+import { verifyRole } from '@/app/lib/auth';
 
 const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || '';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { pin, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName } = body;
+    const { pin, runnerName, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName } = body;
     
     // VERIFY PIN
-    const MASTER_PIN = process.env.MASTER_PIN || "082026";
-    const PIN_RUNNER = process.env.PIN_RUNNER || "123456";
-
-    if (pin !== MASTER_PIN && pin !== PIN_RUNNER) {
+    const isAuthorized = await verifyRole(pin, "runner");
+    if (!isAuthorized) {
       return NextResponse.json({ success: false, message: "Unauthorized: Invalid PIN" }, { status: 401 });
     }
 
@@ -26,7 +25,7 @@ export async function POST(request: Request) {
         action: 'runner-upload',
         isMaster: true,
         spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
-        idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName
+        runnerName, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName
       })
     });
 

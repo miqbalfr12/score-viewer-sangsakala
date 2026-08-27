@@ -1,17 +1,16 @@
 import { NextResponse } from 'next/server';
+import { verifyRole } from '@/app/lib/auth';
 
 const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || '';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { pin, queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl } = body;
+    const { pin, dataEntryName, queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl } = body;
     
     // VERIFY PIN
-    const MASTER_PIN = process.env.MASTER_PIN || "082026";
-    const PIN_DATA_ENTRY = process.env.PIN_DATA_ENTRY || "123456";
-
-    if (pin !== MASTER_PIN && pin !== PIN_DATA_ENTRY) {
+    const isAuthorized = await verifyRole(pin, "data-entry");
+    if (!isAuthorized) {
       return NextResponse.json({ success: false, message: "Unauthorized: Invalid PIN" }, { status: 401 });
     }
 
@@ -22,7 +21,7 @@ export async function POST(request: Request) {
         action: 'input-score',
         isMaster: true,
         spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
-        queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl
+        dataEntryName, queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl
       })
     });
 

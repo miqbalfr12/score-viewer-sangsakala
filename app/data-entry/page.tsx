@@ -3,6 +3,7 @@
 import React, {useState, useEffect, useRef} from "react";
 import {formatKategori} from "@/lib/format";
 import { toast } from "sonner";
+import { io, Socket } from "socket.io-client";
 
 export default function DataEntryPage() {
  const playBeep = (type: "scan" | "success" | "click" | "error") => {
@@ -21,40 +22,47 @@ export default function DataEntryPage() {
     oscillator.stop(audioCtx.currentTime + 0.1);
    } else if (type === "success") {
     oscillator.type = "triangle";
-    oscillator.frequency.setValueAtTime(1200, audioCtx.currentTime);
-    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+    oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.2);
+    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
     oscillator.start(audioCtx.currentTime);
-    oscillator.stop(audioCtx.currentTime + 0.5);
+    oscillator.stop(audioCtx.currentTime + 0.2);
    } else if (type === "error") {
-    oscillator.type = "square";
-    oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
-    oscillator.frequency.exponentialRampToValueAtTime(150, audioCtx.currentTime + 0.3);
+    oscillator.type = "sawtooth";
+    oscillator.frequency.setValueAtTime(200, audioCtx.currentTime);
+    oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3);
     gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
     gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
     oscillator.start(audioCtx.currentTime);
     oscillator.stop(audioCtx.currentTime + 0.3);
    }
-  } catch (e) {}
+  } catch (e) {
+   // Ignore audio errors
+  }
  };
 
  const speakName = (name: string) => {
-  if ('speechSynthesis' in window) {
-   window.speechSynthesis.cancel();
-   const msg = new SpeechSynthesisUtterance(name);
-   msg.lang = 'id-ID';
-   msg.rate = 1.0;
-   window.speechSynthesis.speak(msg);
-  }
+  if (!("speechSynthesis" in window)) return;
+  const utterance = new SpeechSynthesisUtterance(name);
+  utterance.lang = "id-ID";
+  utterance.rate = 1.1;
+  speechSynthesis.speak(utterance);
  };
 
  const [isAuthenticated, setIsAuthenticated] = useState(false);
  const [inputPin, setInputPin] = useState("");
- const [pinError, setPinError] = useState(false);
+ const [pinError, setPinError] = useState("");
+ const [isLoggingIn, setIsLoggingIn] = useState(false);
 
  const [queue, setQueue] = useState<any[]>([]);
  const [loading, setLoading] = useState(false);
  const [selectedItem, setSelectedItem] = useState<any>(null);
+ const deletedRowsRef = useRef<Set<string>>(new Set());
+
+ // Socket state
+ const [socket, setSocket] = useState<Socket | null>(null);
+ const [activeLocks, setActiveLocks] = useState<Record<string, string>>({});
 
  const [arrowInputs, setArrowInputs] = useState<string[]>([
   "",
@@ -88,12 +96,10 @@ export default function DataEntryPage() {
    return;
   }
 
-  // Input M, 1-6, + (atau karakter spesifik)
   const newInputs = [...arrowInputs];
   newInputs[activeIndex] = key;
   setArrowInputs(newInputs);
 
-  // Auto-advance
   if (activeIndex < 5) {
    setActiveIndex(activeIndex + 1);
   }
@@ -102,7 +108,6 @@ export default function DataEntryPage() {
  useEffect(() => {
   const storedPin = sessionStorage.getItem("panitia_pin");
   if (storedPin) {
-   // Validate pin silently
    fetch("/api/verify-pin", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
@@ -113,32 +118,76 @@ export default function DataEntryPage() {
      fetchQueue(storedPin);
     } else {
      sessionStorage.removeItem("panitia_pin");
+     sessionStorage.removeItem("panitia_nama");
     }
    });
   }
  }, []);
 
- // Auto-refresh antrean setiap 5 detik (Real-time polling)
+ // Socket connection & logic
  useEffect(() => {
   if (!isAuthenticated) return;
-  const interval = setInterval(() => {
-   fetchQueue(undefined, true);
-  }, 5000);
-  return () => clearInterval(interval);
+  
+  const newSocket = io("https://socket.sangsakala.com");
+  setSocket(newSocket);
+
+  newSocket.on("sync_locks", (locks) => {
+   setActiveLocks(locks);
+  });
+
+  newSocket.on("item_locked", ({ queueId, panitiaName }) => {
+   setActiveLocks(prev => ({ ...prev, [queueId]: panitiaName }));
+  });
+
+  newSocket.on("item_unlocked", ({ queueId }) => {
+   setActiveLocks(prev => {
+    const newLocks = { ...prev };
+    delete newLocks[queueId];
+    return newLocks;
+   });
+  });
+
+  newSocket.on("item_completed", ({ queueId }) => {
+   setActiveLocks(prev => {
+    const newLocks = { ...prev };
+    delete newLocks[queueId];
+    return newLocks;
+   });
+   
+   // Track deleted rows locally to prevent stale CSV data from reviving them
+   deletedRowsRef.current.add(queueId.toString());
+   
+   // Hapus langsung antrean dari layar semua orang tanpa perlu menunggu loading lambat Google Sheet
+   setQueue(prevQueue => prevQueue.filter(q => q.rowIndex.toString() !== queueId.toString()));
+  });
+
+  newSocket.on("queue_added", (item) => {
+    // Tarik ulang queue agar dapat data terbaru dari GAS
+    fetchQueue(undefined, true);
+  });
+
+  return () => {
+    newSocket.disconnect();
+  };
  }, [isAuthenticated]);
 
  // Deteksi tabrakan (jika panitia lain sudah menyelesaikan item ini)
  useEffect(() => {
-  if (selectedItem && queue.length > 0 && !isSubmitting) {
-   const stillExists = queue.find(q => q.rowIndex === selectedItem.rowIndex);
-   if (!stillExists) {
-    setSubmitMessage("⚠️ Perhatian: Antrean ini baru saja diselesaikan oleh panitia lain! Anda boleh pindah ke antrean berikutnya.");
+  if (selectedItem && !isSubmitting) {
+   const stillInQueue = queue.find((q) => q.rowIndex === selectedItem.rowIndex);
+   if (!stillInQueue) {
+    setSelectedItem(null);
+    setSubmitMessage(
+     "Data ini baru saja diselesaikan oleh panitia lain. Silakan pilih antrean berikutnya."
+    );
    }
   }
  }, [queue, selectedItem, isSubmitting]);
 
  const handleLogin = async (e: React.FormEvent) => {
   e.preventDefault();
+  setPinError("");
+  setIsLoggingIn(true);
   try {
    const res = await fetch("/api/verify-pin", {
     method: "POST",
@@ -146,18 +195,29 @@ export default function DataEntryPage() {
     body: JSON.stringify({pin: inputPin, role: "data-entry"}),
    });
 
-   if (res.ok) {
+   let data;
+   try {
+     data = await res.json();
+   } catch(e) {
+     throw new Error("Invalid server response");
+   }
+
+   if (res.ok && data.success) {
     sessionStorage.setItem("panitia_pin", inputPin);
+    if (data.nama) sessionStorage.setItem("panitia_nama", data.nama);
+    
     setIsAuthenticated(true);
-    setPinError(false);
+    setPinError("");
     fetchQueue(inputPin);
    } else {
-    setPinError(true);
+    setPinError(data.message || "PIN salah");
     setInputPin("");
    }
   } catch (err) {
    console.error("Gagal koneksi server", err);
-   setPinError(true);
+   setPinError("Gagal terhubung ke server");
+  } finally {
+   setIsLoggingIn(false);
   }
  };
 
@@ -166,11 +226,12 @@ export default function DataEntryPage() {
   const currentPin = pin || sessionStorage.getItem("panitia_pin");
   try {
    const res = await fetch(`/api/get-score-queue?pin=${currentPin}`);
-   const result = await res.json();
-   if (result.success || result.status === "success") {
-    setQueue(result.data);
-   } else {
-    if (res.status === 401) setIsAuthenticated(false);
+   if (res.ok) {
+    const data = await res.json();
+    if (data.success) {
+     const filteredData = data.data.filter((item: any) => !deletedRowsRef.current.has(item.rowIndex.toString()));
+     setQueue(filteredData);
+    }
    }
   } catch (err) {
    console.error(err);
@@ -179,7 +240,7 @@ export default function DataEntryPage() {
   }
  };
 
- // Efek Suara & Panggilan Nama otomatis setiap kali antrean berubah (baik diklik manual maupun auto-next)
+ // Efek Suara & Panggilan Nama otomatis setiap kali antrean berubah
  useEffect(() => {
   if (selectedItem) {
    playBeep("click");
@@ -189,27 +250,46 @@ export default function DataEntryPage() {
  }, [selectedItem?.rowIndex]);
 
  const selectItem = (item: any) => {
+  // Jika antrean sedang dikunci orang lain, blokir.
+  const queueId = item.rowIndex.toString();
+  if (activeLocks[queueId]) {
+    toast.error(`Antrean ini sedang dikerjakan oleh ${activeLocks[queueId]}`);
+    return;
+  }
+
+  // Jika sebelumnya punya pilihan lain, lepaskan kuncinya
+  if (selectedItem && socket) {
+   socket.emit('unlock_item', { 
+     queueId: selectedItem.rowIndex.toString(), 
+     panitiaName: sessionStorage.getItem("panitia_nama") 
+   });
+  }
+
   setSelectedItem(item);
   setArrowInputs(["", "", "", "", "", ""]);
   setActiveIndex(0);
   setSubmitMessage("");
   setIsSubmitting(false);
- };
 
- const handleArrowChange = (index: number, value: string) => {
-  const newInputs = [...arrowInputs];
-  newInputs[index] = value.toUpperCase();
-  setArrowInputs(newInputs);
+  // Kirim sinyal kunci ke VPS
+  if (socket) {
+    socket.emit('lock_item', {
+      queueId: queueId,
+      panitiaName: sessionStorage.getItem("panitia_nama") || "Panitia"
+    });
+  }
  };
 
  const submitScore = () => {
   if (!selectedItem) return;
   
-  // Set flag agar tombol submit tidak bisa dispam klik untuk item ini
   setIsSubmitting(true);
   setSubmitMessage("");
 
   const submittedItem = selectedItem;
+  const queueId = submittedItem.rowIndex.toString();
+  const panitiaName = sessionStorage.getItem("panitia_nama") || "Panitia";
+
   const scores = arrowInputs
    .map((v) => (v.trim() === "" ? "" : v.trim()))
    .filter((v) => v !== "");
@@ -230,6 +310,7 @@ export default function DataEntryPage() {
      headers: {"Content-Type": "application/json"},
      body: JSON.stringify({
       pin: pin,
+      dataEntryName: panitiaName,
       queueRowIndex: submittedItem.rowIndex,
       idPeserta: submittedItem["ID Peserta"],
       kategori: submittedItem["Kategori"],
@@ -239,57 +320,72 @@ export default function DataEntryPage() {
       photoUrl: submittedItem["URL Foto"],
      }),
     });
-    
-    const result = await res.json();
-    
-    if (result.success || result.status === "success") {
-       playBeep("success");
-       toast.success(`Skor ${submittedItem["ID Peserta"]} berhasil masuk!`);
+    const data = await res.json();
+    if (res.ok && data.success) {
+     toast.success("Berhasil submit!");
     } else {
-       playBeep("error");
-       toast.error(`Gagal menyimpan skor ${submittedItem["ID Peserta"]}: ${result.message}`);
+     toast.error(data.message || "Gagal submit");
+     // Rollback: Jika gagal di server, beri tahu semua orang untuk menarik ulang antrean
+     if (socket) {
+       socket.emit('new_queue_item', submittedItem);
+     }
     }
    } catch (err: any) {
-     playBeep("error");
-     toast.error(`Koneksi terputus saat menyimpan skor ${submittedItem["ID Peserta"]}`);
+    toast.error("Network error: " + err.message);
+    // Rollback: Jika gagal koneksi, kembalikan ke antrean
+    if (socket) {
+      socket.emit('new_queue_item', submittedItem);
+    }
    }
   };
 
-  // 1. Eksekusi Upload (Fire and Forget)
+  // 1. Panggil background task
   uploadTask();
 
-  // 2. Langsung Optimistic UI Update (Keluarkan dari Sidebar instan)
-  let nextItemToSelect: any = null;
-  setQueue((prevQueue) => {
-     const filtered = prevQueue.filter(q => q.rowIndex !== submittedItem.rowIndex);
-     if (filtered.length > 0) nextItemToSelect = filtered[0];
-     return filtered;
-  });
+  // 2. Mainkan suara
+  playBeep("success");
 
-  // 3. Notifikasi instan warna hijau, dan otomatis lepas form
-  setSubmitMessage("Skor dikirim ke server...");
-  toast.info(`Mengirim skor ${submittedItem["ID Peserta"]} ke server...`);
-  
-  // 4. Langsung reset UI dalam 300ms agar user pindah dengan cepat tanpa di block
+  // 3. Emit ke socket bahwa item ini komplit
+  if (socket) {
+    socket.emit('queue_completed', { queueId, panitiaName });
+  }
+
+  // 4. Cari item selanjutnya yang belum di-lock
+  let nextItemToSelect = null;
+  const currentIndex = queue.findIndex(
+   (q) => q.rowIndex === submittedItem.rowIndex
+  );
+  if (currentIndex !== -1 && currentIndex + 1 < queue.length) {
+    // Cari antrean berikutnya yang activeLocks-nya kosong
+    for (let i = currentIndex + 1; i < queue.length; i++) {
+      if (!activeLocks[queue[i].rowIndex.toString()]) {
+        nextItemToSelect = queue[i];
+        break;
+      }
+    }
+  }
+
+  // 5. Langsung reset UI dalam 300ms agar user pindah dengan cepat tanpa di block
   setTimeout(() => {
      setSelectedItem((currentSelected: any) => {
-      // JIKA user masih berada di item yang baru saja di-submit
       if (currentSelected?.rowIndex === submittedItem.rowIndex) {
          setArrowInputs(["", "", "", "", "", ""]);
          setActiveIndex(0);
          setSubmitMessage("");
          setIsSubmitting(false); // Lepas kunci
-         return nextItemToSelect; // Lompat ke antrean berikutnya
+         
+         // Jika ada item berikutnya, langsung lock
+         if (nextItemToSelect && socket) {
+           socket.emit('lock_item', {
+            queueId: nextItemToSelect.rowIndex.toString(),
+            panitiaName
+           });
+         }
+         return nextItemToSelect;
       }
-      
-      // Jika user sudah klik antrean lain (saking cepatnya mengetik)
-      // JANGAN rubah data inputan yang sedang dia ketik!
-      setIsSubmitting(false); // Lepas kunci
+      setIsSubmitting(false); 
       return currentSelected;
      });
-     
-     // Silent queue update agar tersinkronisasi
-     fetchQueue(undefined, true);
   }, 300);
  };
 
@@ -297,8 +393,15 @@ export default function DataEntryPage() {
   return (
    <div className="fixed inset-0 bg-gray-900 flex items-center justify-center px-4">
     <div className="max-w-md w-full bg-gray-800 p-8 rounded-xl shadow-lg text-center border border-gray-700">
-     <h2 className="text-2xl font-bold text-white mb-2">Akses Data Entry</h2>
-     <p className="text-gray-400 mb-6">
+     <div className="mb-6 flex justify-center">
+      <div className="w-20 h-20 bg-blue-900/50 rounded-full flex items-center justify-center border-4 border-blue-600">
+       <svg className="w-10 h-10 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8V7a4 4 0 00-8 0v4h8z"></path>
+       </svg>
+      </div>
+     </div>
+     <h2 className="text-3xl font-bold text-white mb-2">Data Entry</h2>
+     <p className="text-gray-400 mb-8">
       Masukkan PIN untuk mengakses form Data Entry.
      </p>
      <form onSubmit={handleLogin} className="space-y-4">
@@ -312,12 +415,12 @@ export default function DataEntryPage() {
        className="w-full text-center text-3xl tracking-widest px-4 py-3 border border-gray-600 rounded-lg bg-gray-700 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
        autoFocus
       />
-      {pinError && <p className="text-red-400 text-sm">PIN salah.</p>}
+      {pinError && <p className="text-red-400 text-sm font-medium">{pinError}</p>}
       <button
        type="submit"
-       disabled={inputPin.length < 4}
+       disabled={inputPin.length < 4 || isLoggingIn}
        className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50">
-       Login
+       {isLoggingIn ? "Memeriksa..." : "Login"}
       </button>
      </form>
     </div>
@@ -342,22 +445,39 @@ export default function DataEntryPage() {
      {!loading && queue.length === 0 && (
       <p className="text-center p-4 text-gray-500">Tidak ada antrean.</p>
      )}
-     {queue.map((item, idx) => (
-      <div
-       key={idx}
-       onClick={() => selectItem(item)}
-       className={`p-3 rounded-lg border cursor-pointer transition-colors ${selectedItem?.rowIndex === item.rowIndex ? "border-blue-500 bg-blue-900/40" : "border-gray-700 hover:bg-gray-700/50"}`}>
-       <div className="flex justify-between items-start">
-        <strong className="text-gray-100">
-         {item["Nama Peserta"] || item["ID Peserta"]}{" "}
-         <span className="text-xs text-gray-400">({item["ID Peserta"]})</span>
-        </strong>
-        <span className="text-xs text-gray-500">{item["Timestamp"]}</span>
-       </div>
-       <p className="text-sm text-gray-400">{formatKategori(item["Kategori"])}</p>
-       <p className="text-xs text-blue-400 font-medium">{item["Tahapan"]}</p>
-      </div>
-     ))}
+     {queue.map((item, idx) => {
+       const qId = item.rowIndex.toString();
+       const isLocked = activeLocks[qId] && activeLocks[qId] !== sessionStorage.getItem("panitia_nama");
+       
+       return (
+        <div
+         key={idx}
+         onClick={() => selectItem(item)}
+         className={`p-3 rounded-lg border transition-colors relative ${
+           isLocked ? "border-red-900/50 bg-red-950/20 cursor-not-allowed opacity-60" 
+           : selectedItem?.rowIndex === item.rowIndex ? "border-blue-500 bg-blue-900/40 cursor-pointer" 
+           : "border-gray-700 hover:bg-gray-700/50 cursor-pointer"
+         }`}>
+         
+         {isLocked && (
+           <div className="absolute top-0 right-0 bg-red-900 text-red-200 text-[10px] font-bold px-2 py-1 rounded-bl-lg rounded-tr-lg flex items-center gap-1">
+             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8V7a4 4 0 00-8 0v4h8z"></path></svg>
+             {activeLocks[qId]}
+           </div>
+         )}
+         
+         <div className="flex justify-between items-start">
+          <strong className="text-gray-100">
+           {item["Nama Peserta"] || item["ID Peserta"]}{" "}
+           <span className="text-xs text-gray-400">({item["ID Peserta"]})</span>
+          </strong>
+          <span className="text-xs text-gray-500">{item["Timestamp"]}</span>
+         </div>
+         <p className="text-sm text-gray-400">{formatKategori(item["Kategori"])}</p>
+         <p className="text-xs text-blue-400 font-medium">{item["Tahapan"]}</p>
+        </div>
+       )
+     })}
     </div>
    </div>
 
@@ -367,7 +487,7 @@ export default function DataEntryPage() {
      <>
       {/* Left: Image Viewer */}
       <div className="w-full lg:w-1/2 p-4 bg-gray-950 flex flex-col">
-       <div className="flex-1 bg-gray-800 border border-gray-700 rounded-lg overflow-auto flex items-center justify-center">
+       <div className="flex-1 bg-gray-800 border border-gray-700 rounded-lg overflow-auto flex items-center justify-center relative">
         <iframe
          src={selectedItem["URL Foto"]}
          width="640"

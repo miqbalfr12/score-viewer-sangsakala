@@ -2,7 +2,9 @@
 
 import React, {useState, useEffect, useRef} from "react";
 import {Html5Qrcode} from "html5-qrcode";
-import {toast} from "sonner";
+import Image from "next/image";
+import { toast } from "sonner";
+import { io } from "socket.io-client";
 import {formatKategori} from "@/lib/format";
 
 export default function RunnerPage() {
@@ -52,7 +54,7 @@ export default function RunnerPage() {
 
  const [isAuthenticated, setIsAuthenticated] = useState(false);
  const [inputPin, setInputPin] = useState("");
- const [pinError, setPinError] = useState(false);
+ const [pinError, setPinError] = useState("");
  const [isAuthChecking, setIsAuthChecking] = useState(true);
 
  const [scanMode, setScanMode] = useState<
@@ -79,6 +81,8 @@ export default function RunnerPage() {
  const streamRef = useRef<MediaStream | null>(null);
  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
+ const [isLoggingIn, setIsLoggingIn] = useState(false);
+
  useEffect(() => {
   const storedPin = sessionStorage.getItem("panitia_pin");
   if (storedPin) {
@@ -88,8 +92,12 @@ export default function RunnerPage() {
     body: JSON.stringify({pin: storedPin, role: "runner"}),
    })
     .then((res) => {
-     if (res.ok) setIsAuthenticated(true);
-     else sessionStorage.removeItem("panitia_pin");
+     if (res.ok) {
+      setIsAuthenticated(true);
+     } else {
+      sessionStorage.removeItem("panitia_pin");
+      sessionStorage.removeItem("panitia_nama");
+     }
     })
     .finally(() => setIsAuthChecking(false));
   } else {
@@ -97,11 +105,10 @@ export default function RunnerPage() {
   }
  }, []);
 
- const [isLoggingIn, setIsLoggingIn] = useState(false);
-
  const handleLogin = async (e: React.FormEvent) => {
   e.preventDefault();
   setIsLoggingIn(true);
+  setPinError("");
   try {
    const res = await fetch("/api/verify-pin", {
     method: "POST",
@@ -109,16 +116,20 @@ export default function RunnerPage() {
     body: JSON.stringify({pin: inputPin, role: "runner"}),
    });
 
-   if (res.ok) {
+   const data = await res.json();
+
+   if (res.ok && data.success) {
     sessionStorage.setItem("panitia_pin", inputPin);
+    if (data.nama) sessionStorage.setItem("panitia_nama", data.nama);
+    
     setIsAuthenticated(true);
-    setPinError(false);
+    setPinError("");
    } else {
-    setPinError(true);
+    setPinError(data.message || "PIN salah");
     setInputPin("");
    }
   } catch (err) {
-   setPinError(true);
+   setPinError("Gagal terhubung ke server");
   } finally {
    setIsLoggingIn(false);
   }
@@ -359,6 +370,7 @@ export default function RunnerPage() {
   // Siapkan data untuk dikirim
   const payload = {
    pin: sessionStorage.getItem("panitia_pin"),
+   runnerName: sessionStorage.getItem("panitia_nama") || "Runner",
    idPeserta: scannedId,
    namaPeserta: scannedName,
    kategori,
@@ -385,6 +397,25 @@ export default function RunnerPage() {
     if (result.success || result.status === "success") {
      playBeep("success");
      toast.success(`Scorecard ${currentName} (${currentId}) berhasil diunggah!`);
+     
+     // Emit to Socket server that new data is available
+     try {
+       const newSocket = io("https://socket.sangsakala.com");
+       newSocket.on("connect", () => {
+         newSocket.emit("new_queue_item", {
+           idPeserta: currentId,
+           namaPeserta: currentName,
+           kategori: kategori,
+           tahapan: tahapan
+         });
+         setTimeout(() => newSocket.disconnect(), 500);
+       });
+       
+       // Fallback disconnect just in case it hangs
+       setTimeout(() => newSocket.disconnect(), 5000);
+     } catch (err) {
+       console.error("Socket error", err);
+     }
     } else {
      playBeep("error");
      setBgUploadError({
@@ -448,7 +479,7 @@ export default function RunnerPage() {
        className="w-full text-center text-3xl tracking-widest px-4 py-3 border rounded-lg"
        autoFocus
       />
-      {pinError && <p className="text-red-500 text-sm">PIN salah.</p>}
+      {pinError && <p className="text-red-500 text-sm font-medium">{pinError}</p>}
       <button
        type="submit"
        disabled={inputPin.length < 4 || isLoggingIn}

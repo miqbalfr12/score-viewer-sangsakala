@@ -1,4 +1,10 @@
 import {NextResponse} from "next/server";
+import Papa from "papaparse";
+import { verifyRole } from '@/app/lib/auth';
+
+const MASTER_SPREADSHEET_ID = '1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8';
+const CSV_URL = `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Scorecard%20Uploads`;
+
 export const revalidate = 0; // Disable cache to always get fresh data
 
 export async function GET(req: Request) {
@@ -7,10 +13,8 @@ export async function GET(req: Request) {
   const pin = searchParams.get("pin");
 
   // VERIFY PIN
-  const MASTER_PIN = process.env.MASTER_PIN || "082026";
-  const PIN_DATA_ENTRY = process.env.PIN_DATA_ENTRY || "123456";
-
-  if (pin !== MASTER_PIN && pin !== PIN_DATA_ENTRY) {
+  const isAuthorized = await verifyRole(pin || "", "data-entry");
+  if (!isAuthorized) {
    return NextResponse.json(
     {success: false, message: "Unauthorized: Invalid PIN"},
     {status: 401},
