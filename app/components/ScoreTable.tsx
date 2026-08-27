@@ -64,21 +64,20 @@ export default function ScoreTable({data, title}: Props) {
      const numA = parseInt(aValue.toString().replace(/\D/g, ""), 10);
      const numB = parseInt(bValue.toString().replace(/\D/g, ""), 10);
 
-     // Jika hasilnya bukan angka, anggap nilainya paling rendah (-9999) agar pindah ke bawah
-     const validA = isNaN(numA) ? -9999 : numA;
-     const validB = isNaN(numB) ? -9999 : numB;
+     // Jika hasilnya bukan angka, anggap nilainya paling besar (999999) agar pindah ke bawah saat asc
+     const validA = isNaN(numA) ? 999999 : numA;
+     const validB = isNaN(numB) ? 999999 : numB;
 
      if (validA < validB) return sortConfig.direction === "asc" ? -1 : 1;
      if (validA > validB) return sortConfig.direction === "asc" ? 1 : -1;
      return 0;
     }
 
-    // Komparasi standar untuk teks (String)
-    const strA = aValue.toString().toLowerCase();
-    const strB = bValue.toString().toLowerCase();
-    if (strA < strB) return sortConfig.direction === "asc" ? -1 : 1;
-    if (strA > strB) return sortConfig.direction === "asc" ? 1 : -1;
-    return 0;
+    // Komparasi natural untuk teks dan angka (membantu sorting Bantalan seperti 1A vs 10A)
+    const strA = (aValue || "").toString().toLowerCase();
+    const strB = (bValue || "").toString().toLowerCase();
+    const cmp = strA.localeCompare(strB, undefined, { numeric: true, sensitivity: 'base' });
+    return sortConfig.direction === "asc" ? cmp : -cmp;
    });
   }
   return sortableItems;
@@ -116,57 +115,31 @@ export default function ScoreTable({data, title}: Props) {
    <table className="min-w-full border-collapse">
     <thead className="bg-red-600 text-white">
      <tr>
-      <th
-       className={headerClass}
-       onClick={() => requestSort("originalIndex")}>
-       No. Urut{" "}
-       <span className="text-red-300 text-xs ml-2">
-        {getSortIcon("originalIndex")}
-       </span>
+      <th className={headerClass} onClick={() => requestSort("rank")}>
+       Rank <span className="text-red-300 text-xs ml-1">{getSortIcon("rank")}</span>
       </th>
-      <th
-       className={headerClass}
-       onClick={() => requestSort("nama")}>
-       Nama Peserta{" "}
-       <span className="text-red-300 text-xs ml-2">{getSortIcon("nama")}</span>
+      <th className={`${headerClass} hidden md:table-cell`} onClick={() => requestSort("originalIndex")}>
+       No. Urut <span className="text-red-300 text-xs ml-1">{getSortIcon("originalIndex")}</span>
       </th>
-      <th
-       className={headerClass}
-       onClick={() => requestSort("kontingen")}>
-       Asal Kontingen{" "}
-       <span className="text-red-300 text-xs ml-2">
-        {getSortIcon("kontingen")}
-       </span>
+      <th className={headerClass} onClick={() => requestSort("nama")}>
+       Nama Peserta <span className="text-red-300 text-xs ml-1">{getSortIcon("nama")}</span>
       </th>
-      <th
-       className={headerClass}
-       onClick={() => requestSort("gelombang")}>
-       Gelombang{" "}
-       <span className="text-red-300 text-xs ml-2">
-        {getSortIcon("gelombang")}
-       </span>
+      <th className={`${headerClass} hidden md:table-cell`} onClick={() => requestSort("kontingen")}>
+       Asal Kontingen <span className="text-red-300 text-xs ml-1">{getSortIcon("kontingen")}</span>
       </th>
-      <th
-       className={headerClass}
-       onClick={() => requestSort("bantalan")}>
-       No. Bantalan{" "}
-       <span className="text-red-300 text-xs ml-2">
-        {getSortIcon("bantalan")}
-       </span>
+      <th className={`${headerClass} md:hidden`} onClick={() => requestSort("bantalan")}>
+       G-BT <span className="text-red-300 text-xs ml-1">{getSortIcon("bantalan")}</span>
       </th>
-      <th
-       className={headerClass}
-       onClick={() => requestSort("totalSkor")}>
-       Total Skor{" "}
-       <span className="text-red-300 text-xs ml-2">
-        {getSortIcon("totalSkor")}
-       </span>
+      <th className={`${headerClass} hidden md:table-cell`} onClick={() => requestSort("gelombang")}>
+       Gel <span className="text-red-300 text-xs ml-1">{getSortIcon("gelombang")}</span>
       </th>
-      <th
-       className={headerClass}
-       onClick={() => requestSort("rank")}>
-       Rank{" "}
-       <span className="text-red-300 text-xs ml-2">{getSortIcon("rank")}</span>
+      <th className={`${headerClass} hidden md:table-cell`} onClick={() => requestSort("bantalan")}>
+       Bantalan <span className="text-red-300 text-xs ml-1">{getSortIcon("bantalan")}</span>
+      </th>
+      <th className={headerClass} onClick={() => requestSort("totalSkor")}>
+       Skor <span className="text-red-300 text-xs ml-1">{getSortIcon("totalSkor")}</span>
+      </th>
+      <th className="p-3 text-center border border-red-700 w-8">
       </th>
      </tr>
     </thead>
@@ -182,38 +155,55 @@ export default function ScoreTable({data, title}: Props) {
        transition={{ type: "spring", stiffness: 300, damping: 30 }}
        key={peserta.originalIndex}
        className="text-gray-800 text-sm md:text-base">
-       <tr
-        onClick={() => toggleRow(peserta.originalIndex)}
-        className={`cursor-pointer transition-colors ${
-         indexBarisTerurut % 2 === 0 ? "bg-white" : "bg-red-50"
-        } hover:bg-red-100 group`}>
-        <td className="p-3 border border-gray-300 whitespace-nowrap text-center">
-         {peserta.originalIndex}
-        </td>
-         <td className="p-3 border border-gray-300 whitespace-nowrap font-semibold">
-          {peserta.nama || "-"}
-         </td>
-         <td className="p-3 border border-gray-300 whitespace-nowrap">
-          {peserta.kontingen || "-"}
-         </td>
-         <td className="p-3 border border-gray-300 whitespace-nowrap text-center">
-          {peserta.gelombang || "-"}
-         </td>
-         <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold">
-          {peserta.bantalan || "-"}
-         </td>
-         <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold text-red-700">
-          {peserta.totalSkor || "0"}
-         </td>
-         <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold">
-          {peserta.rank || "-"}
-         </td>
-        </tr>
+         <tr
+          onClick={() => toggleRow(peserta.originalIndex)}
+          className={`cursor-pointer transition-colors ${
+           indexBarisTerurut % 2 === 0 ? "bg-white" : "bg-red-50"
+          } hover:bg-red-100 group`}>
+          {/* Rank */}
+          <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold text-red-600 bg-red-50/50">
+           {peserta.rank || "-"}
+          </td>
+          {/* No Urut (Desktop) */}
+          <td className="p-3 border border-gray-300 whitespace-nowrap text-center hidden md:table-cell">
+           {peserta.originalIndex}
+          </td>
+          {/* Nama */}
+          <td className="p-3 border border-gray-300 whitespace-nowrap font-semibold">
+           {peserta.nama || "-"}
+          </td>
+          {/* Kontingen (Desktop) */}
+          <td className="p-3 border border-gray-300 whitespace-nowrap hidden md:table-cell">
+           {peserta.kontingen || "-"}
+          </td>
+          {/* G-BT (Mobile) */}
+          <td className="p-3 border border-gray-300 whitespace-nowrap text-center text-xs md:hidden font-mono">
+           {peserta.gelombang || "-"}-{(peserta.bantalan || "").replace(/-/g, "") || "-"}
+          </td>
+          {/* Gelombang (Desktop) */}
+          <td className="p-3 border border-gray-300 whitespace-nowrap text-center hidden md:table-cell">
+           {peserta.gelombang || "-"}
+          </td>
+          {/* Bantalan (Desktop) */}
+          <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold hidden md:table-cell">
+           {peserta.bantalan || "-"}
+          </td>
+          {/* Skor */}
+          <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold text-red-700">
+           {peserta.totalSkor || "0"}
+          </td>
+          {/* Icon Expand */}
+          <td className="p-3 border border-gray-300 text-center text-gray-400 group-hover:text-red-600 transition-colors w-8">
+           <svg className={`w-5 h-5 mx-auto transform transition-transform ${isExpanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
+           </svg>
+          </td>
+         </tr>
 
         {/* EXPANDED ROW (Sub-Table) DENGAN ANIMASI */}
         <tr className="bg-gray-100 shadow-inner">
          <td
-          colSpan={7}
+          colSpan={9}
           className="p-0 border-0">
           {/* Pembungkus Animasi Grid */}
           <div
@@ -225,6 +215,13 @@ export default function ScoreTable({data, title}: Props) {
            <div className="overflow-hidden">
             {/* Konten Asli (Padding dipindah ke sini agar animasi tidak tersendat) */}
             <div className="p-4 border-b border-gray-300">
+             {/* --- EXTRA MOBILE DETAILS --- */}
+             <div className="md:hidden flex flex-col gap-2 mb-4 p-3 bg-white border border-gray-200 rounded-md shadow-sm text-sm">
+               <div><span className="font-semibold text-gray-500">Asal Kontingen:</span> {peserta.kontingen || "-"}</div>
+               <div><span className="font-semibold text-gray-500">Gelombang:</span> {peserta.gelombang || "-"}</div>
+               <div><span className="font-semibold text-gray-500">Bantalan:</span> {peserta.bantalan || "-"}</div>
+             </div>
+             
              <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
               <h3 className="font-bold text-red-600 mb-3 border-b pb-2">
                Detail {title || "Kualifikasi"} - {peserta.nama}

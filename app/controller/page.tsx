@@ -110,6 +110,20 @@ export default function ControllerPage() {
   socket.emit("set_global_state", {rambahan: rambahanName});
  };
 
+ const handleForceRefresh = async () => {
+  try {
+   const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+   const res = await fetch(`${socketUrl}/clear-cache`, { method: "POST" });
+   if(res.ok) {
+    alert("Perintah Refresh Live Score berhasil dikirim!\n\nSeluruh perangkat penonton akan otomatis me-refresh data dalam 3 detik.");
+   } else {
+    alert("Gagal mengirim perintah refresh ke server.");
+   }
+  } catch(err) {
+   alert("Error: " + err);
+  }
+ };
+
  const rambahanOptions = [
   "Rambahan 1",
   "Rambahan 2",
@@ -232,6 +246,25 @@ export default function ControllerPage() {
        </button>
       ))}
      </div>
+    </div>
+
+    <div className="space-y-4 pt-8">
+     <h3 className="text-xl font-bold border-b border-gray-800 pb-2 text-red-400">
+      Live Score Tools
+     </h3>
+     <button
+      type="button"
+      onClick={handleForceRefresh}
+      className="w-full h-16 rounded-md text-lg font-bold transition-all border bg-red-900/50 border-red-700 text-red-200 hover:bg-red-700 hover:text-white shadow-[0_0_15px_rgba(220,38,38,0.3)] flex items-center justify-center gap-3"
+     >
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+      </svg>
+      Paksa Penonton Refresh Live Score
+     </button>
+     <p className="text-sm text-gray-500 text-center px-4">
+      Gunakan tombol ini jika data skor sudah di-input tapi penonton belum melihat perubahannya. Ini akan memaksa HP/Laptop penonton untuk mengambil data terbaru.
+     </p>
     </div>
    </div>
   </div>
