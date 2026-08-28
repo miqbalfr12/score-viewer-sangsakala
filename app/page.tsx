@@ -3,6 +3,8 @@ import FadeIn from "./components/FadeIn";
 import LiveScoreSocket from "./components/LiveScoreSocket";
 import {KUMPULAN_SHEET} from "@/lib/constants";
 import ScoreTable, {PesertaData, RambahanData} from "./components/ScoreTable";
+import TabContainer from "./components/TabContainer";
+import CategorySwitcher from "./components/CategorySwitcher";
 import DaftarPesertaTable, {
  PendaftarData,
 } from "./components/DaftarPesertaTable";
@@ -571,111 +573,19 @@ export default async function Home({searchParams}: Props) {
 
    <div className="max-w-7xl mx-auto px-4 mt-6">
     {/* TOMBOL KATEGORI */}
-    <div className="flex flex-wrap gap-2 justify-center bg-white p-4 rounded-t-lg shadow-sm border border-gray-200 border-b-0">
-     {Object.entries(KUMPULAN_SHEET).map(([kunci, info]) => {
-      const isActive = kategoriAktif === kunci;
-      return (
-       <Link
-        key={kunci}
-        href={`/?kategori=${kunci}&tab=${tabAktif}`}
-        className={`px-4 py-2 rounded-md font-semibold transition-colors text-sm ${
-         isActive
-          ? "bg-red-600 text-white shadow-md"
-          : "bg-gray-100 text-gray-700 hover:bg-red-100 hover:text-red-700"
-        }`}>
-        {info.nama}
-       </Link>
-      );
-     })}
-    </div>
+    <CategorySwitcher activeKategori={kategoriAktif} activeTab={tabAktif || (showKualifikasi ? "kualifikasi" : "daftarpeserta")} />
 
-    {/* MENU TAB */}
-    <div className="flex flex-wrap gap-2 mb-6 justify-center bg-white p-4 rounded-b-lg shadow-sm border border-gray-200 border-t border-gray-100 bg-gray-50">
-     {!showKualifikasi && (
-      <Link
-       href={`/?kategori=${kategoriAktif}&tab=daftarpeserta`}
-       className={`px-6 py-2 rounded-full font-bold transition-all text-sm border-2 ${
-        tabAktif === "daftarpeserta"
-         ? "border-red-600 bg-red-600 text-white shadow-md"
-         : "border-gray-300 bg-white text-gray-600 hover:border-red-400 hover:text-red-600"
-       }`}>
-       Daftar Peserta
-      </Link>
-     )}
-     {showKualifikasi ? (
-      <Link
-       href={`/?kategori=${kategoriAktif}&tab=kualifikasi`}
-       className={`px-6 py-2 rounded-full font-bold transition-all text-sm border-2 ${
-        tabAktif === "kualifikasi"
-         ? "border-red-600 bg-red-600 text-white shadow-md"
-         : "border-gray-300 bg-white text-gray-600 hover:border-red-400 hover:text-red-600"
-       }`}>
-       Kualifikasi
-      </Link>
-     ) : (
-      <span className="px-6 py-2 rounded-full font-bold text-sm border-2 border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed flex items-center gap-1.5 select-none">
-       🔒 Kualifikasi
-      </span>
-     )}
-     {showEliminasi ? (
-      <Link
-       href={`/?kategori=${kategoriAktif}&tab=eliminasi`}
-       className={`px-6 py-2 rounded-full font-bold transition-all text-sm border-2 ${
-        tabAktif === "eliminasi"
-         ? "border-red-600 bg-red-600 text-white shadow-md"
-         : "border-gray-300 bg-white text-gray-600 hover:border-red-400 hover:text-red-600"
-       }`}>
-       Eliminasi
-      </Link>
-     ) : (
-      <span className="px-6 py-2 rounded-full font-bold text-sm border-2 border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed flex items-center gap-1.5 select-none">
-       🔒 Eliminasi
-      </span>
-     )}
-     {showAduan ? (
-      <Link
-       href={`/?kategori=${kategoriAktif}&tab=aduan`}
-       className={`px-6 py-2 rounded-full font-bold transition-all text-sm border-2 ${
-        tabAktif === "aduan"
-         ? "border-red-600 bg-red-600 text-white shadow-md"
-         : "border-gray-300 bg-white text-gray-600 hover:border-red-400 hover:text-red-600"
-       }`}>
-       Aduan (Bagan)
-      </Link>
-     ) : (
-      <span className="px-6 py-2 rounded-full font-bold text-sm border-2 border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed flex items-center gap-1.5 select-none">
-       🔒 Aduan (Bagan)
-      </span>
-     )}
-    </div>
-
-    {/* RENDER KONTEN TAB */}
-    <FadeIn animationKey={`${kategoriAktif}-${tabAktif}`}>
-     {tabAktif === "daftarpeserta" ? (
-      <DaftarPesertaTable data={parsedPendaftarData} />
-     ) : tabAktif === "kualifikasi" && !showKualifikasi ? (
-      <LockedSection label="Kualifikasi" />
-     ) : tabAktif === "aduan" && showAduan ? (
-      <TournamentBracket data={parsedAduanData} />
-     ) : tabAktif === "aduan" && !showAduan ? (
-      <LockedSection label="Aduan (Bagan)" />
-     ) : tabAktif === "eliminasi" && !showEliminasi ? (
-      <LockedSection label="Eliminasi" />
-     ) : tabAktif === "eliminasi" && parsedEliminasiData.length === 0 ? (
-      <div className="p-8 text-center text-gray-500 font-medium bg-white shadow-lg border border-gray-300 rounded-lg">
-       Data Eliminasi belum tersedia atau belum digenerate di Spreadsheet.
-      </div>
-     ) : (
-      <>
-       <ScoreTable
-        data={
-         tabAktif === "eliminasi" ? parsedEliminasiData : parsedPesertaData
-        }
-        title={tabAktif === "eliminasi" ? "Eliminasi" : "Kualifikasi"}
-       />
-      </>
-     )}
-    </FadeIn>
+    <TabContainer
+     kategoriAktif={kategoriAktif}
+     initialTab={tabAktif || (showKualifikasi ? "kualifikasi" : "daftarpeserta")}
+     showKualifikasi={showKualifikasi}
+     showEliminasi={showEliminasi}
+     showAduan={showAduan}
+     parsedPendaftarData={parsedPendaftarData}
+     parsedPesertaData={parsedPesertaData}
+     parsedEliminasiData={parsedEliminasiData}
+     parsedAduanData={parsedAduanData}
+    />
    </div>
    <LiveScoreSocket />
   </main>

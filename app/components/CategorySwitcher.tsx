@@ -1,0 +1,48 @@
+﻿"use client";
+
+import React, { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { KUMPULAN_SHEET } from "@/lib/constants";
+
+export default function CategorySwitcher({ activeKategori, activeTab }: { activeKategori: string, activeTab: string }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const handleCategoryChange = (kunci: string) => {
+    if (kunci === activeKategori) return; // do nothing if same
+    startTransition(() => {
+      router.push(`/?kategori=${kunci}&tab=${activeTab}`);
+    });
+  };
+
+  return (
+    <div className="flex flex-wrap gap-2 justify-center bg-white p-4 rounded-t-lg shadow-sm border border-gray-200 border-b-0 relative">
+      {/* Loading Overlay */}
+      {isPending && (
+        <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] flex items-center justify-center rounded-t-lg z-10">
+          <div className="flex items-center gap-3 bg-white px-4 py-2 rounded-full shadow-lg border border-red-100 text-red-600 font-bold text-sm">
+            <div className="w-5 h-5 border-4 border-red-600 border-t-transparent rounded-full animate-spin"></div>
+            Memuat Kategori...
+          </div>
+        </div>
+      )}
+      
+      {Object.entries(KUMPULAN_SHEET).map(([kunci, info]) => {
+        const isActive = activeKategori === kunci;
+        return (
+          <button
+            key={kunci}
+            onClick={() => handleCategoryChange(kunci)}
+            className={`px-4 py-2 rounded-md font-semibold transition-colors text-sm ${
+              isActive
+                ? "bg-red-600 text-white shadow-md"
+                : "bg-gray-100 text-gray-700 hover:bg-red-100 hover:text-red-700"
+            }`}
+          >
+            {info.nama}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
