@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -11,7 +11,7 @@ export default function CategorySwitcher({ activeKategori, activeTab }: { active
   const handleCategoryChange = (kunci: string) => {
     if (kunci === activeKategori) return; // do nothing if same
     startTransition(() => {
-      router.push(`/?kategori=${kunci}&tab=${activeTab}`);
+      router.push(`/?kategori=${kunci}`);
     });
   };
 

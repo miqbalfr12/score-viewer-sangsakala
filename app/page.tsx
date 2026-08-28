@@ -573,19 +573,26 @@ export default async function Home({searchParams}: Props) {
 
    <div className="max-w-7xl mx-auto px-4 mt-6">
     {/* TOMBOL KATEGORI */}
-    <CategorySwitcher activeKategori={kategoriAktif} activeTab={tabAktif || (showKualifikasi ? "kualifikasi" : "daftarpeserta")} />
-
-    <TabContainer
-     kategoriAktif={kategoriAktif}
-     initialTab={tabAktif || (showKualifikasi ? "kualifikasi" : "daftarpeserta")}
-     showKualifikasi={showKualifikasi}
-     showEliminasi={showEliminasi}
-     showAduan={showAduan}
-     parsedPendaftarData={parsedPendaftarData}
-     parsedPesertaData={parsedPesertaData}
-     parsedEliminasiData={parsedEliminasiData}
-     parsedAduanData={parsedAduanData}
-    />
+    {/* TOMBOL KATEGORI */}
+    {(() => {
+      const rightMostUnlockedTab = showAduan ? "aduan" : (showEliminasi ? "eliminasi" : (showKualifikasi ? "kualifikasi" : "daftarpeserta"));
+      return (
+        <>
+          <CategorySwitcher activeKategori={kategoriAktif} activeTab={tabAktif || rightMostUnlockedTab} />
+          <TabContainer
+           kategoriAktif={kategoriAktif}
+           initialTab={tabAktif || rightMostUnlockedTab}
+           showKualifikasi={showKualifikasi}
+           showEliminasi={showEliminasi}
+           showAduan={showAduan}
+           parsedPendaftarData={parsedPendaftarData}
+           parsedPesertaData={parsedPesertaData}
+           parsedEliminasiData={parsedEliminasiData}
+           parsedAduanData={parsedAduanData}
+          />
+        </>
+      );
+    })()}
    </div>
    <LiveScoreSocket />
   </main>

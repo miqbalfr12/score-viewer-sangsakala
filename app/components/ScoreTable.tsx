@@ -33,7 +33,7 @@ type SortConfig = {
 export default function ScoreTable({data, title}: Props) {
  // Simpan index asli agar row yang di-expand tidak tertukar saat urutan berubah
  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
- const [sortConfig, setSortConfig] = useState<SortConfig>(null);
+ const [sortConfig, setSortConfig] = useState<SortConfig>({ key: "totalSkor", direction: "desc" });
 
  const toggleRow = (originalIndex: number) => {
   const newSet = new Set(expandedRows);
