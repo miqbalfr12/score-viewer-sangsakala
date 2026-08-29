@@ -238,7 +238,7 @@ function AthleteTimeline({steps}: {steps: TimelineStep[]}) {
 
         {/* Text */}
         <h4
-         className={`text-[11px] sm:text-[13px] font-bold text-center mt-4 px-2 leading-tight min-h-[2.5rem]
+         className={`text-[11px] sm:text-[13px] font-bold text-center mt-4 px-2 leading-tight 
                   ${isDone || isLoading ? "text-gray-100" : "text-gray-500"}`}>
          {step.label}
         </h4>
@@ -576,6 +576,7 @@ export default function ParticipantDashboard({id}: {id: string}) {
  const [qrCode, setQrCode] = useState("");
  const [scores, setScores] = useState<CategoryScore[]>([]);
  const [scoresLoading, setScoresLoading] = useState(false);
+ const [isRefreshing, setIsRefreshing] = useState(false);
  const [globalState, setGlobalState] = useState({
   tanding: false,
   upp: false,
@@ -604,19 +605,20 @@ export default function ParticipantDashboard({id}: {id: string}) {
   }
  };
 
- const fetchScores = async () => {
-  setScoresLoading(true);
+ const fetchScores = async (silentRefresh = false) => {
+  if (!silentRefresh) setScoresLoading(true);
   try {
    const res = await fetch("/api/athlete-scores", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({id}),
+    cache: "no-store"
    });
    const result = await res.json();
    if (result.success) setScores(result.data || []);
   } catch (_) {
   } finally {
-   setScoresLoading(false);
+   if (!silentRefresh) setScoresLoading(false);
   }
  };
 
@@ -681,6 +683,11 @@ export default function ParticipantDashboard({id}: {id: string}) {
   });
   socket.on("global_state_changed", (state: any) => {
    if (state) setGlobalState((prev) => ({...prev, ...state}));
+  });
+  socket.on("livescore_updated", async () => {
+   setIsRefreshing(true);
+   await fetchScores(true);
+   setIsRefreshing(false);
   });
   socket.on(
    "push_notification",
@@ -1022,6 +1029,13 @@ export default function ParticipantDashboard({id}: {id: string}) {
       ))
      )}
     </motion.div>
+   )}
+
+   {isRefreshing && (
+    <div className="fixed bottom-4 right-4 bg-red-600 text-white px-4 py-2 rounded-full shadow-lg font-bold text-sm animate-bounce z-50 flex items-center gap-2">
+     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+     Memperbarui Data...
+    </div>
    )}
   </div>
  );
