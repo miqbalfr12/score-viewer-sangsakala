@@ -1,18 +1,586 @@
 "use client";
 
 import React, {useEffect, useState} from "react";
-import { toast } from "sonner";
-import {CheckCircle, XCircle} from "lucide-react";
-import Link from "next/link";
-import QRCode from "qrcode";
+import {io} from "socket.io-client";
+import {motion, AnimatePresence} from "framer-motion";
 
+// --- TYPES ---
+interface RambahanData {
+ nomor: number;
+ arrows: string[];
+ totalRambahan: string;
+}
+interface StageData {
+ gelombang?: string;
+ bantalan?: string;
+ totalSkor: string;
+ rank: string;
+ rambahanData: RambahanData[];
+}
+interface CategoryScore {
+ kategoriKey: string;
+ kategoriNama: string;
+ gbt: string;
+ kualifikasi: StageData;
+ eliminasi: StageData | null;
+ aduanMatches?: any[];
+ showEliminasi: boolean;
+ showAduan: boolean;
+}
+type StepStatus = "done" | "loading" | "pending";
+interface TimelineStep {
+ label: string;
+ status: StepStatus;
+}
+
+// --- COMPONENTS ---
+function StatusPill({
+ icon,
+ label,
+ color,
+}: {
+ icon: string;
+ label: string;
+ color: "green" | "red" | "yellow" | "gray";
+}) {
+ const colors = {
+  green: "bg-green-500/10 text-green-400 border-green-500/20",
+  red: "bg-red-500/10 text-red-400 border-red-500/20",
+  yellow: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
+  gray: "bg-gray-500/20 text-gray-400 border-gray-500/30",
+ };
+ return (
+  <div
+   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border backdrop-blur-md shadow-lg ${colors[color]}`}>
+   <span className="text-xs font-black">{icon}</span>
+   <span className="text-xs font-bold tracking-wide">{label}</span>
+  </div>
+ );
+}
+
+function AthleteTimeline({steps}: {steps: TimelineStep[]}) {
+ const timelineIcons = [
+  // 1. Pendaftaran Online
+  <svg
+   key="1"
+   className="w-8 h-8 sm:w-10 sm:h-10"
+   fill="none"
+   viewBox="0 0 24 24"
+   stroke="currentColor"
+   strokeWidth={1.5}>
+   <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+   />
+  </svg>,
+  // 2. Pembayaran
+  <svg
+   key="2"
+   className="w-8 h-8 sm:w-10 sm:h-10"
+   fill="none"
+   viewBox="0 0 24 24"
+   stroke="currentColor"
+   strokeWidth={1.5}>
+   <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
+   />
+  </svg>,
+  // 3. Validasi
+  <svg
+   key="3"
+   className="w-8 h-8 sm:w-10 sm:h-10"
+   fill="none"
+   viewBox="0 0 24 24"
+   stroke="currentColor"
+   strokeWidth={1.5}>
+   <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+   />
+  </svg>,
+  // 4. Absen
+  <svg
+   key="4"
+   className="w-8 h-8 sm:w-10 sm:h-10"
+   fill="none"
+   viewBox="0 0 24 24"
+   stroke="currentColor"
+   strokeWidth={1.5}>
+   <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018a2 2 0 01.485.06l3.76.94m-7 10v5a2 2 0 002 2h.096c.5 0 .905-.405.905-.904 0-.715.211-1.413.608-2.008L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5"
+   />
+  </svg>,
+  // 5. Tanding
+  <svg
+   key="5"
+   className="w-8 h-8 sm:w-10 sm:h-10"
+   fill="none"
+   viewBox="0 0 24 24"
+   stroke="currentColor"
+   strokeWidth={1.5}>
+   <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="M13 10V3L4 14h7v7l9-11h-7z"
+   />
+  </svg>,
+  // 6. Pengumuman
+  <svg
+   key="6"
+   className="w-8 h-8 sm:w-10 sm:h-10"
+   fill="none"
+   viewBox="0 0 24 24"
+   stroke="currentColor"
+   strokeWidth={1.5}>
+   <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"
+   />
+  </svg>,
+  // 7. Sertifikat
+  <svg
+   key="7"
+   className="w-8 h-8 sm:w-10 sm:h-10"
+   fill="none"
+   viewBox="0 0 24 24"
+   stroke="currentColor"
+   strokeWidth={1.5}>
+   <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+   />
+  </svg>,
+ ];
+
+ return (
+  <div className="bg-gray-900 rounded-[2rem] shadow-sm border border-blue-100 p-6 sm:p-10">
+   <div className="flex flex-wrap justify-center items-start gap-y-12">
+    {steps.map((step, i) => {
+     const isLast = i === steps.length - 1;
+     const isDone = step.status === "done";
+     const isLoading = step.status === "loading";
+
+     return (
+      <React.Fragment key={i}>
+       <div className="flex flex-col items-center w-32 sm:w-44 relative group">
+        {/* Icon Box */}
+        <div
+         className={`relative w-[4.5rem] h-[4.5rem] sm:w-[5.5rem] sm:h-[5.5rem] border-[2px] rounded-[1.25rem] shadow-lg flex items-center justify-center transition-colors
+                  ${
+                   isDone
+                    ? "bg-gray-800 border-green-500/30 text-green-400"
+                    : isLoading
+                      ? "bg-gray-800 border-red-500/50 text-red-500 ring-2 ring-red-500/20 shadow-red-900/50"
+                      : "bg-gray-800/50 border-gray-700 text-gray-500"
+                  }`}>
+         {timelineIcons[i]}
+
+         {/* Status Badge Overlap */}
+         <div
+          className={`absolute -top-3 -right-3 w-7 h-7 sm:w-8 sm:h-8 rounded-full border-[3px] border-gray-900 flex items-center justify-center shadow-md
+                    ${
+                     isDone
+                      ? "bg-green-500 text-gray-900"
+                      : isLoading
+                        ? "bg-red-600 text-white animate-pulse"
+                        : "bg-gray-700 text-gray-400"
+                    }`}>
+          {isDone ? (
+           <svg
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={4}>
+            <path
+             strokeLinecap="round"
+             strokeLinejoin="round"
+             d="M5 13l4 4L19 7"
+            />
+           </svg>
+          ) : isLoading ? (
+           <svg
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={3}>
+            <path
+             strokeLinecap="round"
+             strokeLinejoin="round"
+             d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+            />
+           </svg>
+          ) : (
+           <svg
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={3}>
+            <path
+             strokeLinecap="round"
+             strokeLinejoin="round"
+             d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+           </svg>
+          )}
+         </div>
+        </div>
+
+        {/* Text */}
+        <h4
+         className={`text-[11px] sm:text-[13px] font-bold text-center mt-4 px-2 leading-tight min-h-[2.5rem]
+                  ${isDone || isLoading ? "text-gray-100" : "text-gray-500"}`}>
+         {step.label}
+        </h4>
+        <p
+         className={`text-[10px] sm:text-[11px] text-center font-bold mt-1 uppercase tracking-widest
+                  ${isDone ? "text-green-500" : isLoading ? "text-red-500" : "text-gray-600"}`}>
+         {isDone ? "Selesai" : isLoading ? "Diproses..." : "Menunggu"}
+        </p>
+       </div>
+
+       {/* Arrow Connector */}
+       {!isLast && (
+        <div
+         className={`mt-8 hidden md:block -mx-3 shrink-0 ${isDone ? "text-green-500/50" : "text-gray-700"}`}>
+         <svg
+          className="w-5 h-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={3}>
+          <path
+           strokeLinecap="round"
+           strokeLinejoin="round"
+           d="M9 5l7 7-7 7"
+          />
+         </svg>
+        </div>
+       )}
+      </React.Fragment>
+     );
+    })}
+   </div>
+  </div>
+ );
+}
+
+function CategoryCard({card}: {card: CategoryScore}) {
+ const [expanded, setExpanded] = useState(false);
+ const [activeTab, setActiveTab] = useState<
+  "kualifikasi" | "eliminasi" | "aduan"
+ >("kualifikasi");
+
+ // Determine current stage data
+ let currentGBT = card.gbt;
+ let currentRank = card.kualifikasi.rank;
+ let currentTotal = card.kualifikasi.totalSkor;
+ let currentRambahanData = card.kualifikasi.rambahanData;
+ let stageTitle = "Kualifikasi";
+
+ if (activeTab === "eliminasi" && card.eliminasi) {
+  currentGBT =
+   (card.eliminasi.gelombang || "-") + "-" + (card.eliminasi.bantalan || "-");
+  if (currentGBT === "--" || currentGBT === "-") currentGBT = "-";
+  currentRank = card.eliminasi.rank;
+  currentTotal = card.eliminasi.totalSkor;
+  currentRambahanData = card.eliminasi.rambahanData;
+  stageTitle = "Eliminasi";
+ } else if (activeTab === "aduan") {
+  currentGBT = "-";
+  currentRank = "-";
+  currentTotal = "-";
+  currentRambahanData = [];
+  stageTitle = "Aduan (Bagan)";
+ }
+
+ const rankNum = parseInt(currentRank);
+ const isGold = rankNum === 1;
+ const isSilver = rankNum === 2;
+ const isBronze = rankNum === 3;
+
+ // Rank metallic colors
+ let rankClass = "text-gray-800";
+ if (isGold)
+  rankClass =
+   "bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-yellow-600 bg-clip-text";
+ else if (isSilver)
+  rankClass =
+   "bg-gradient-to-br from-gray-400 via-gray-500 to-gray-600 text-gray-600 bg-clip-text";
+ else if (isBronze)
+  rankClass =
+   "bg-gradient-to-br from-amber-600 via-orange-600 to-amber-800 text-amber-800 bg-clip-text";
+
+ return (
+  <motion.div
+   initial={{opacity: 0, y: 20}}
+   animate={{opacity: 1, y: 0}}
+   className="bg-white rounded-[2rem] shadow-xl shadow-gray-200/40 border border-gray-200 overflow-hidden">
+   {/* Header Solid Dark */}
+   <div className="relative bg-gray-900 p-6 sm:px-8 sm:py-6 flex justify-between items-center border-b-4 border-red-600">
+    <div className="relative z-10">
+     <div className="flex items-center gap-2 mb-3">
+      <span className="text-red-500 text-xl">🏹</span>
+      <h4 className="text-white font-black text-lg sm:text-xl tracking-wide">
+       {card.kategoriNama}
+      </h4>
+     </div>
+     {/* TABS */}
+     <div className="flex flex-wrap gap-2">
+      <button
+       onClick={() => setActiveTab("kualifikasi")}
+       className={`text-[10px] sm:text-xs px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-colors outline-none
+        ${activeTab === "kualifikasi" ? "bg-red-600 text-white shadow-md shadow-red-900/50" : "bg-gray-800 text-gray-400 border border-gray-700 hover:bg-gray-700 hover:text-white"}`}>
+       ✓ Kualifikasi
+      </button>
+      {card.showEliminasi && card.eliminasi && (
+       <button
+        onClick={() => setActiveTab("eliminasi")}
+        className={`text-[10px] sm:text-xs px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-colors outline-none
+         ${activeTab === "eliminasi" ? "bg-red-600 text-white shadow-md shadow-red-900/50" : "bg-gray-800 text-gray-400 border border-gray-700 hover:bg-gray-700 hover:text-white"}`}>
+        ✓ Eliminasi
+       </button>
+      )}
+      {card.showAduan && (
+       <button
+        onClick={() => setActiveTab("aduan")}
+        className={`text-[10px] sm:text-xs px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-colors outline-none
+         ${activeTab === "aduan" ? "bg-red-600 text-white shadow-md shadow-red-900/50" : "bg-gray-800 text-gray-400 border border-gray-700 hover:bg-gray-700 hover:text-white"}`}>
+        ⚔ Aduan
+       </button>
+      )}
+     </div>
+    </div>
+    {activeTab !== "aduan" && (
+     <div className="relative z-10 text-right pl-4">
+      <div className="text-3xl sm:text-4xl font-black text-white font-mono leading-none">
+       {currentGBT}
+      </div>
+      <div className="text-red-400 text-[10px] sm:text-xs font-bold uppercase tracking-widest mt-1">
+       G-BT {stageTitle}
+      </div>
+     </div>
+    )}
+   </div>
+
+   {/* Scores Summary Grid */}
+   {activeTab !== "aduan" && (
+    <div className="p-6 sm:p-8 grid grid-cols-2 gap-4 sm:gap-6 bg-white">
+     {/* Rank */}
+     <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-gray-50 rounded-2xl border border-gray-200 hover:border-gray-300 transition-colors">
+      <span
+       className={`text-4xl sm:text-5xl font-black drop-shadow-sm text-gray-800 ${rankClass}`}>
+       {parseInt(currentTotal) > 0
+        ? isNaN(rankNum)
+          ? currentRank
+          : `#${rankNum}`
+        : "⏳"}
+      </span>
+      <span className="text-[10px] sm:text-xs text-gray-500 font-bold mt-3 uppercase tracking-widest text-center">
+       Rank {stageTitle}
+      </span>
+     </div>
+     {/* Total */}
+     <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-gray-50 rounded-2xl border border-gray-200 hover:border-gray-300 transition-colors">
+      <span className="text-4xl sm:text-5xl font-black text-gray-800">
+       {currentTotal}
+      </span>
+      <span className="text-[10px] sm:text-xs text-gray-500 font-bold mt-3 uppercase tracking-widest text-center">
+       Skor {stageTitle}
+      </span>
+     </div>
+    </div>
+   )}
+
+   {/* Expand Toggle */}
+   {activeTab !== "aduan" && (
+    <button
+     onClick={() => setExpanded(!expanded)}
+     className="w-full bg-gray-50 hover:bg-gray-100 p-4 border-t border-gray-200 flex items-center justify-center gap-2 transition-colors outline-none">
+     <span className="text-sm font-bold text-gray-600">
+      {expanded ? `Tutup Detail ${stageTitle}` : `Lihat Detail ${stageTitle}`}
+     </span>
+     <svg
+      className={`w-4 h-4 text-gray-500 transition-transform duration-300 ${expanded ? "rotate-180" : ""}`}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor">
+      <path
+       strokeLinecap="round"
+       strokeLinejoin="round"
+       strokeWidth={2}
+       d="M19 9l-7 7-7-7"
+      />
+     </svg>
+    </button>
+   )}
+
+   <AnimatePresence>
+    {expanded && activeTab !== "aduan" && (
+     <motion.div
+      initial={{height: 0, opacity: 0}}
+      animate={{height: "auto", opacity: 1}}
+      exit={{height: 0, opacity: 0}}
+      className="overflow-hidden bg-white">
+      <div className="p-4 sm:p-6 space-y-8 border-t border-gray-100">
+       {/* Detail Table */}
+       <div>
+        <h3 className="font-bold text-red-600 mb-3 border-b border-red-600 pb-2 flex items-center gap-2">
+         Detail {stageTitle}
+        </h3>
+        {currentRambahanData.length > 0 ? (
+         <div className="overflow-x-auto">
+          <table className="w-full text-sm border-collapse bg-white">
+           <thead className="bg-[#e9ecef] text-gray-700">
+            <tr>
+             <th className="p-2 border border-gray-300 text-center w-32">
+              Rambahan Ke-
+             </th>
+             {currentRambahanData[0].arrows.map((_, i) => (
+              <th
+               key={i}
+               className="p-2 border border-gray-300 text-center">
+               A{i + 1}
+              </th>
+             ))}
+             <th className="p-2 border border-gray-300 text-center font-bold w-24">
+              Total
+             </th>
+            </tr>
+           </thead>
+           <tbody>
+            {currentRambahanData.map((r) => (
+             <tr
+              key={r.nomor}
+              className="hover:bg-gray-50 transition-colors">
+              <td className="p-2 border border-gray-300 text-center font-semibold text-gray-700">
+               {r.nomor}
+              </td>
+              {r.arrows.map((score, aIdx) => (
+               <td
+                key={aIdx}
+                className="p-2 border border-gray-300 text-center text-gray-600">
+                {score === "" ? "-" : score}
+               </td>
+              ))}
+              <td className="p-2 border border-gray-300 text-center font-bold text-red-600 bg-red-50/50">
+               {r.totalRambahan === "" ? "0" : r.totalRambahan}
+              </td>
+             </tr>
+            ))}
+           </tbody>
+          </table>
+         </div>
+        ) : (
+         <p className="text-gray-500 italic text-sm">
+          Belum ada data rambahan untuk tahap ini.
+         </p>
+        )}
+       </div>
+      </div>
+     </motion.div>
+    )}
+
+    {activeTab === "aduan" && (
+     <motion.div
+      initial={{height: 0, opacity: 0}}
+      animate={{height: "auto", opacity: 1}}
+      exit={{height: 0, opacity: 0}}
+      className="overflow-hidden bg-white">
+      <div className="p-4 sm:p-6 space-y-6 border-t border-gray-100">
+       <h3 className="font-bold text-red-600 mb-3 border-b border-red-600 pb-2 flex items-center gap-2">
+        Perjalanan Aduan
+       </h3>
+
+       {!card.aduanMatches || card.aduanMatches.length === 0 ? (
+        <div className="text-center p-8">
+         <div className="text-5xl mb-4 opacity-50 grayscale">⚔️</div>
+         <h3 className="text-lg font-bold text-gray-800 mb-2">Bagan Aduan</h3>
+         <p className="text-gray-500 font-medium text-sm max-w-sm mx-auto">
+          Belum ada data aduan yang melibatkan peserta ini.
+         </p>
+        </div>
+       ) : (
+        <div className="space-y-4">
+         {card.aduanMatches.map((match: any, idx: number) => (
+          <div
+           key={idx}
+           className={`p-4 rounded-xl border ${match.status === "WIN" ? "bg-green-50 border-green-200" : match.status === "LOSE" ? "bg-red-50 border-red-200" : "bg-gray-50 border-gray-200"}`}>
+           <div className="flex justify-between items-center mb-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
+             {match.round}
+            </span>
+            <span
+             className={`text-[10px] font-bold px-2 py-1 rounded-full ${match.status === "WIN" ? "bg-green-600 text-white" : match.status === "LOSE" ? "bg-red-600 text-white" : "bg-gray-300 text-gray-700"}`}>
+             {match.status === "WIN"
+              ? "MENANG"
+              : match.status === "LOSE"
+                ? "KALAH"
+                : "PENDING"}
+            </span>
+           </div>
+
+           <div className="flex items-center justify-between gap-4">
+            <div className="flex-1 text-right">
+             <p className="font-bold text-sm text-gray-900">{match.me.name}</p>
+             <p className="text-xs text-gray-500">{match.me.kontingen}</p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+             <div
+              className={`w-8 h-8 flex items-center justify-center rounded-lg font-black text-lg ${match.status === "WIN" ? "bg-green-100 text-green-700" : "bg-white border text-gray-700"}`}>
+              {match.me.totalScore}
+             </div>
+             <span className="text-gray-300 font-black text-sm">VS</span>
+             <div
+              className={`w-8 h-8 flex items-center justify-center rounded-lg font-black text-lg ${match.status === "LOSE" ? "bg-red-100 text-red-700" : "bg-white border text-gray-700"}`}>
+              {match.opponent.totalScore}
+             </div>
+            </div>
+            <div className="flex-1 text-left">
+             <p className="font-bold text-sm text-gray-900">
+              {match.opponent.name || "-"}
+             </p>
+             <p className="text-xs text-gray-500">
+              {match.opponent.kontingen || "Bye"}
+             </p>
+            </div>
+           </div>
+          </div>
+         ))}
+        </div>
+       )}
+      </div>
+     </motion.div>
+    )}
+   </AnimatePresence>
+  </motion.div>
+ );
+}
+
+// --- MAIN ---
 export default function ParticipantDashboard({id}: {id: string}) {
  const [data, setData] = useState<any>(null);
  const [loading, setLoading] = useState(true);
  const [uploading, setUploading] = useState(false);
  const [error, setError] = useState("");
  const [qrCode, setQrCode] = useState("");
- const [activeTab, setActiveTab] = useState("kualifikasi");
+ const [scores, setScores] = useState<CategoryScore[]>([]);
+ const [scoresLoading, setScoresLoading] = useState(false);
+ const [globalState, setGlobalState] = useState({
+  tanding: false,
+  upp: false,
+  sertifikat: false,
+ });
 
  const fetchDashboard = async () => {
   try {
@@ -25,6 +593,7 @@ export default function ParticipantDashboard({id}: {id: string}) {
    if (result.success) {
     setData(result.data);
     generateQR(result.data.participants[0]);
+    fetchScores();
    } else {
     setError(result.message);
    }
@@ -35,356 +604,424 @@ export default function ParticipantDashboard({id}: {id: string}) {
   }
  };
 
+ const fetchScores = async () => {
+  setScoresLoading(true);
+  try {
+   const res = await fetch("/api/athlete-scores", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({id}),
+   });
+   const result = await res.json();
+   if (result.success) setScores(result.data || []);
+  } catch (_) {
+  } finally {
+   setScoresLoading(false);
+  }
+ };
+
  const generateQR = async (p: any) => {
   try {
    const payloadObj = {
     id: p["ID Peserta"],
-    nama: p["Nama Atlet"],
-    klub: p["Klub"] || p["Kontingen"],
-    kategori: p["Kategori"],
+    nama: p["Nama Atlet"] || p["Name"] || p["Nama Peserta"] || "-",
+    klub: p["Klub"] || p["Kontingen"] || "-",
+    kategori: p["Kategori"] || "-",
     ssId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
    };
-   
    const res = await fetch("/api/generate-qr-string", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payloadObj)
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payloadObj),
    });
-   const { encryptedStr } = await res.json();
-   
-   if (encryptedStr) {
-    const url = await QRCode.toDataURL(encryptedStr, {
-     errorCorrectionLevel: "M",
+   const result = await res.json();
+   if (result.success && result.encryptedStr) {
+    const QRCode = (await import("qrcode")).default;
+    // Clean dark gray QR code
+    const qr = await QRCode.toDataURL(result.encryptedStr, {
+     width: 340,
      margin: 1,
-     width: 200,
+     color: {dark: "#111827", light: "#ffffff"},
     });
-    setQrCode(url);
+    setQrCode(qr);
    }
-  } catch (e) {
-   console.error(e);
-  }
+  } catch (_) {}
  };
-
- useEffect(() => {
-  fetchDashboard();
- }, [id]);
 
  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
   const file = e.target.files?.[0];
   if (!file) return;
-
   setUploading(true);
-  setError("");
-
   try {
-   // Kompresi gambar di client sebelum kirim
-   const compressImage = (file: File): Promise<string> => {
-     return new Promise((resolve, reject) => {
-       const reader = new FileReader();
-       reader.readAsDataURL(file);
-       reader.onload = (event) => {
-         const img = new Image();
-         img.src = event.target?.result as string;
-         img.onload = () => {
-           const canvas = document.createElement("canvas");
-           const MAX_WIDTH = 800;
-           const MAX_HEIGHT = 800;
-           let width = img.width;
-           let height = img.height;
-
-           if (width > height) {
-             if (width > MAX_WIDTH) {
-               height *= MAX_WIDTH / width;
-               width = MAX_WIDTH;
-             }
-           } else {
-             if (height > MAX_HEIGHT) {
-               width *= MAX_HEIGHT / height;
-               height = MAX_HEIGHT;
-             }
-           }
-
-           canvas.width = width;
-           canvas.height = height;
-           const ctx = canvas.getContext("2d");
-           ctx?.drawImage(img, 0, 0, width, height);
-           // Format to JPEG with 0.7 quality
-           const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
-           resolve(dataUrl);
-         };
-         img.onerror = (err) => reject(err);
-       };
-       reader.onerror = (err) => reject(err);
-     });
-   };
-
-   const base64 = await compressImage(file);
-
+   const formData = new FormData();
+   formData.append("file", file);
+   formData.append("orderId", data?.orderId || id);
    const res = await fetch("/api/upload-bukti", {
     method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-     orderId: data.orderId,
-     fileBase64: base64,
-     mimeType: "image/jpeg",
-     fileName: `Bukti_${data.orderId}_${file.name}.jpg`,
-    }),
+    body: formData,
    });
-   
-   // Handle HTML error responses (like 413 Payload Too Large) gracefully
-   if (!res.ok) {
-     const text = await res.text();
-     if (text.includes("Request Entity Too Large") || res.status === 413) {
-       throw new Error("Ukuran file masih terlalu besar (Maksimal 4MB).");
-     }
-     try {
-       const result = JSON.parse(text);
-       throw new Error(result.message || "Gagal mengunggah bukti.");
-     } catch (e) {
-       throw new Error(`Server Error (${res.status}): ${text.substring(0, 50)}`);
-     }
-   }
-
    const result = await res.json();
    if (result.success) {
-    toast.success("Bukti berhasil diunggah! Menunggu validasi panitia.");
-    fetchDashboard(); // Refresh data
-   } else {
-    setError(result.message);
+    await fetchDashboard();
    }
-  } catch (err: any) {
-   setError("Gagal mengunggah bukti: " + err.message);
+  } catch (_) {
   } finally {
    setUploading(false);
   }
  };
 
+ // Socket connection
+ useEffect(() => {
+  fetchDashboard();
+  const SOCKET_URL =
+   process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+  const socket = io(SOCKET_URL);
+  socket.on("sync_global_state", (state: any) => {
+   if (state) setGlobalState((prev) => ({...prev, ...state}));
+  });
+  socket.on("global_state_changed", (state: any) => {
+   if (state) setGlobalState((prev) => ({...prev, ...state}));
+  });
+  socket.on(
+   "push_notification",
+   ({title, body}: {title: string; body: string}) => {
+    if ("Notification" in window && Notification.permission === "granted") {
+     new Notification(title, {body, icon: "/fespatigarut.png"});
+    }
+   },
+  );
+  return () => {
+   socket.disconnect();
+  };
+ }, [id]);
+
+ useEffect(() => {
+  if ("Notification" in window && Notification.permission === "default") {
+   Notification.requestPermission();
+  }
+ }, []);
+
  if (loading)
-  return <div className="text-center p-8">Memuat data peserta...</div>;
+  return (
+   <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+    <div className="w-12 h-12 border-4 border-red-600 border-t-transparent rounded-full animate-spin" />
+    <p className="text-gray-500 font-bold tracking-widest text-sm animate-pulse">
+     MEMUAT DATA...
+    </p>
+   </div>
+  );
+
  if (error)
-  return <div className="text-center text-red-600 p-8">Error: {error}</div>;
+  return (
+   <div className="min-h-[60vh] flex items-center justify-center p-6">
+    <div className="bg-red-50 border border-red-200 rounded-3xl p-8 max-w-md w-full text-center shadow-xl">
+     <div className="text-5xl mb-4">⚠️</div>
+     <h3 className="text-xl font-bold text-red-800 mb-2">Terjadi Kesalahan</h3>
+     <p className="text-red-600/80 font-medium">{error}</p>
+    </div>
+   </div>
+  );
  if (!data) return null;
 
  const isLunas = data.statusTagihan?.toLowerCase() === "lunas";
  const hasBukti = data.buktiUrl && data.buktiUrl.trim() !== "";
- const p = data.participants[0]; // Info peserta individu
+ const currentStatus = data.statusTagihan?.toLowerCase() || "";
+ const p = data.participants[0];
+ const isHadir = p["Kehadiran"] === "Hadir";
 
  const getDirectImageUrl = (url: string) => {
   if (!url) return "";
   const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
-  if (match && match[1]) {
+  if (match?.[1])
    return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w500`;
-  }
   return url;
  };
 
- const currentStatus = data.statusTagihan?.toLowerCase() || "";
-
- let statusText = "Menunggu Pembayaran";
- let boxClasses = "bg-yellow-50 border-yellow-200";
- let titleClasses = "text-yellow-800";
- let pClasses = "text-yellow-700";
-
- if (currentStatus === "lunas") {
-  statusText = "Lunas";
-  boxClasses = "bg-green-50 border-green-200";
-  titleClasses = "text-green-800";
-  pClasses = "text-green-700";
- } else if (currentStatus === "ditolak") {
-  statusText = "Bukti Pembayaran Ditolak";
-  boxClasses = "bg-red-50 border-red-200";
-  titleClasses = "text-red-800";
-  pClasses = "text-red-700";
- } else if (
+ const getStatus = (done: boolean, loading?: boolean): StepStatus => {
+  if (done) return "done";
+  if (loading) return "loading";
+  return "pending";
+ };
+ const isMenungguValidasi =
   currentStatus === "menunggu validasi" ||
-  currentStatus === "revisi bukti" ||
-  (hasBukti && currentStatus !== "lunas")
- ) {
-  statusText = "Menunggu Validasi";
-  boxClasses = "bg-blue-50 border-blue-200";
-  titleClasses = "text-blue-800";
-  pClasses = "text-blue-700";
- }
+  currentStatus === "menunggu divalidasi" ||
+  (hasBukti && currentStatus !== "lunas" && currentStatus !== "ditolak");
+
+ const timelineSteps: TimelineStep[] = [
+  {label: "Pendaftaran Online", status: "done"},
+  {label: "Pembayaran & Bukti", status: getStatus(hasBukti)},
+  {label: "Validasi Panitia", status: getStatus(isLunas, isMenungguValidasi)},
+  {label: "Daftar Ulang (Absen)", status: getStatus(isHadir)},
+  {label: "Pertandingan Dimulai", status: getStatus(globalState.tanding)},
+  {label: "Pengumuman / UPP", status: getStatus(globalState.upp)},
+  {label: "Sertifikat Elektronik", status: getStatus(globalState.sertifikat)},
+ ];
+
+ const nama = p["Nama Atlet"] || p["Name"] || p["Nama Peserta"] || "-";
+ const kontingen = p["Klub"] || p["Kontingen"] || data.koordinator || "-";
 
  return (
-  <div className="p-6 bg-white rounded-xl shadow-sm border border-gray-100">
-   <div className="flex items-center space-x-4 mb-6">
-    <div className="h-20 w-20 bg-gray-200 rounded-full flex items-center justify-center text-gray-500 font-bold text-xl overflow-hidden shrink-0">
-     {p["Foto"] ? (
-      <img
-       src={getDirectImageUrl(p["Foto"])}
-       alt="Foto"
-       className="w-full h-full object-cover"
-      />
-     ) : (
-      "FOTO"
-     )}
-    </div>
-    <div>
-     <h2 className="text-2xl font-bold text-gray-800">
-      {p["Nama Atlet"] || p["Name"] || p["Nama Peserta"]} ({p["ID Peserta"]})
-     </h2>
-     <p className="text-gray-500">
-      {p["Klub"] || p["Kontingen"] || data.koordinator}
-     </p>
-     <span
-      className={`inline-block mt-2 px-3 py-1 text-xs font-bold rounded-full ${p["Kehadiran"] === "Hadir" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-700"}`}>
-      {p["Kehadiran"] === "Hadir" ? "HADIR" : "BELUM HADIR"}
-     </span>
-    </div>
-   </div>
+  <div className="max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6">
+   {/* ── 1. PREMIUM HERO HEADER ── */}
+   <motion.div
+    initial={{opacity: 0, y: 20}}
+    animate={{opacity: 1, y: 0}}
+    className="relative rounded-[2rem] overflow-hidden shadow-2xl bg-gray-900 border border-gray-800">
+    <div className="absolute -top-32 -right-32 w-96 h-96 bg-red-600 rounded-full blur-[100px] opacity-20 pointer-events-none" />
 
-   {!isLunas ? (
-    <div className={`border p-4 rounded-lg mb-6 ${boxClasses}`}>
-     <h3 className={`text-lg font-bold mb-2 ${titleClasses}`}>
-      Status: {statusText}
-     </h3>
-     <p className={`text-sm mb-2 ${pClasses}`}>
-      Total Tagihan:{" "}
-      <strong>Rp {Number(data.total).toLocaleString("id-ID")}</strong>
-     </p>
-
-     {data.statusTagihan?.toLowerCase() === "ditolak" && (
-      <p className="text-sm text-red-600 mb-4 font-medium">
-       ❌ Bukti pembayaran Anda ditolak oleh panitia. Harap unggah ulang bukti
-       yang valid.
-      </p>
-     )}
-
-     {hasBukti && data.statusTagihan?.toLowerCase() !== "ditolak" && (
-      <div className="mt-4 mb-4">
-       <div className="flex items-center space-x-2 text-sm text-green-700 font-medium mb-3">
+    <div className="relative p-8 sm:p-12 flex flex-col items-center text-center">
+     <div className="relative mb-6">
+      {isHadir && p["Foto"] ? (
+       <img
+        src={getDirectImageUrl(p["Foto"])}
+        alt="Atlet"
+        className="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover ring-4 ring-gray-800 shadow-2xl bg-gray-800"
+       />
+      ) : (
+       <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-gray-800 ring-4 ring-gray-700 flex items-center justify-center text-gray-500 shadow-2xl">
         <svg
-         className="w-5 h-5"
-         fill="none"
-         stroke="currentColor"
-         viewBox="0 0 24 24">
+         className="w-14 h-14 p-4 opacity-80"
+         fill="currentColor"
+         viewBox="0 0 20 20">
          <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-          d="M5 13l4 4L19 7"></path>
-        </svg>
-        <span>
-         Bukti pembayaran telah diterima dan sedang menunggu validasi panitia.
-        </span>
-       </div>
-       <div className="flex items-center gap-3">
-        <a
-         href={data.buktiUrl}
-         target="_blank"
-         rel="noreferrer"
-         className="text-xs px-3 py-1.5 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded font-medium transition-colors">
-         Lihat Bukti Terunggah
-        </a>
-        <label className="text-xs px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded font-medium cursor-pointer transition-colors">
-         Ganti Bukti Transfer
-         <input
-          type="file"
-          accept="image/*"
-          onChange={handleUpload}
-          disabled={uploading}
-          className="hidden"
+          fillRule="evenodd"
+          d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+          clipRule="evenodd"
          />
-        </label>
+        </svg>
+       </div>
+      )}
+      {isHadir && (
+       <div className="absolute bottom-0 right-1  sm:right-2 w-10 h-10 bg-green-500 rounded-full border-4 border-gray-900 flex items-center justify-center shadow-lg transform transition-transform hover:scale-110">
+        <svg
+         className="w-5 h-5 text-white"
+         fill="currentColor"
+         viewBox="0 0 20 20">
+         <path
+          fillRule="evenodd"
+          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+          clipRule="evenodd"
+         />
+        </svg>
+       </div>
+      )}
+     </div>
+
+     <h2 className="text-3xl sm:text-4xl font-black text-white mb-2 tracking-tight">
+      {nama}
+     </h2>
+     <p className="text-red-500 font-bold text-sm sm:text-base tracking-widest uppercase">
+      {kontingen}
+     </p>
+     <div className="inline-block mt-4 px-4 py-1.5 rounded-full bg-gray-800 border border-gray-700 text-gray-400 text-sm font-mono tracking-widest shadow-inner">
+      ID: {p["ID Peserta"]}
+     </div>
+
+     <div className="flex flex-wrap justify-center gap-3 mt-8">
+      <StatusPill
+       icon={isLunas ? "✓" : currentStatus === "ditolak" ? "✗" : "⟳"}
+       label={
+        isLunas
+         ? "PEMBAYARAN LUNAS"
+         : currentStatus === "ditolak"
+           ? "BUKTI DITOLAK"
+           : "MENUNGGU VALIDASI"
+       }
+       color={
+        isLunas ? "green" : currentStatus === "ditolak" ? "red" : "yellow"
+       }
+      />
+      <StatusPill
+       icon={isHadir ? "✓" : "○"}
+       label={isHadir ? "TELAH DAFTAR ULANG" : "BELUM DAFTAR ULANG"}
+       color={isHadir ? "green" : "gray"}
+      />
+     </div>
+    </div>
+   </motion.div>
+
+   {/* ── 2. E-TICKET / VALIDATION CARD ── */}
+   <motion.div
+    initial={{opacity: 0, y: 20}}
+    animate={{opacity: 1, y: 0}}
+    transition={{delay: 0.1}}>
+    {!isLunas ? (
+     <div
+      className={`rounded-[2rem] p-6 sm:p-8 border shadow-xl relative overflow-hidden bg-white ${
+       currentStatus === "ditolak"
+        ? "border-red-200"
+        : isMenungguValidasi
+          ? "border-yellow-200"
+          : "border-gray-200"
+      }`}>
+      <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
+       <div>
+        <h3
+         className={`text-lg sm:text-xl font-black mb-2 flex items-center gap-2 ${
+          currentStatus === "ditolak"
+           ? "text-red-700"
+           : isMenungguValidasi
+             ? "text-yellow-700"
+             : "text-gray-800"
+         }`}>
+         {currentStatus === "ditolak"
+          ? "❌ Bukti Pembayaran Ditolak"
+          : isMenungguValidasi
+            ? "⟳ Sedang Diverifikasi Panitia..."
+            : "⏳ Selesaikan Pembayaran"}
+        </h3>
+        <p className="text-gray-500 mb-4 font-medium">
+         Total Tagihan Kolektif:{" "}
+         <strong className="text-gray-900 text-lg">
+          Rp {Number(data.total).toLocaleString("id-ID")}
+         </strong>
+        </p>
+        {isMenungguValidasi && currentStatus !== "ditolak" && (
+         <p className="text-sm text-gray-700 bg-gray-50 p-4 rounded-xl border border-gray-200">
+          Panitia sedang mengecek mutasi transfer. Harap tunggu, halaman ini
+          akan update otomatis.
+         </p>
+        )}
+       </div>
+       <div className="shrink-0 flex flex-col gap-3 w-full sm:w-auto">
+        {hasBukti && currentStatus !== "ditolak" ? (
+         <a
+          href={data.buktiUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="w-full sm:w-auto text-center px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-xl font-bold shadow-sm hover:bg-gray-50 transition-colors">
+          Lihat Bukti
+         </a>
+        ) : (
+         <label
+          className={`w-full sm:w-auto text-center cursor-pointer px-6 py-3 rounded-xl font-bold text-white shadow-md transition-transform hover:scale-105 active:scale-95 ${
+           currentStatus === "ditolak"
+            ? "bg-red-600 hover:bg-red-700"
+            : "bg-gray-900 hover:bg-gray-800"
+          }`}>
+          {currentStatus === "ditolak"
+           ? "Unggah Ulang Bukti"
+           : "Unggah Bukti Transfer"}
+          <input
+           type="file"
+           accept="image/*"
+           onChange={handleUpload}
+           disabled={uploading}
+           className="hidden"
+          />
+         </label>
+        )}
+        {uploading && (
+         <p className="text-xs text-center text-gray-600 font-bold animate-pulse">
+          Mengunggah...
+         </p>
+        )}
        </div>
       </div>
-     )}
-
-     {(!hasBukti || data.statusTagihan?.toLowerCase() === "ditolak") && (
-      <div className="mt-4">
-       <p className="text-sm text-gray-600 mb-2">
-        {data.statusTagihan?.toLowerCase() === "ditolak"
-         ? "Silakan unggah bukti transfer yang baru:"
-         : "Silakan unggah bukti transfer:"}
-       </p>
-       {!uploading && (
-        <input
-         type="file"
-         accept="image/*"
-         onChange={handleUpload}
-         disabled={uploading}
-         className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-        />
+     </div>
+    ) : (
+     <div className="relative bg-white rounded-[2rem] shadow-xl shadow-gray-200/50 border border-gray-200 overflow-hidden">
+      <div
+       className={`px-6 py-4 text-center ${isHadir ? "bg-green-600" : "bg-gray-900"}`}>
+       <h3 className="text-white font-black tracking-[0.2em] uppercase text-sm drop-shadow-sm">
+        {isHadir ? "✓ AKSES PERTANDINGAN DIBERIKAN" : "E-TICKET REGISTRASI"}
+       </h3>
+      </div>
+      <div className="p-8 sm:p-12 flex flex-col items-center relative">
+       {isHadir ? (
+        <div className="text-center relative z-10">
+         <div className="w-24 h-24 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 ring-8 ring-green-50 shadow-inner border border-green-100">
+          <svg
+           className="w-12 h-12"
+           fill="none"
+           viewBox="0 0 24 24"
+           stroke="currentColor"
+           strokeWidth={3}>
+           <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M5 13l4 4L19 7"
+           />
+          </svg>
+         </div>
+         <h3 className="text-2xl font-black text-gray-900 mb-2">
+          Daftar Ulang / Pengecekan Alat / Absen!
+         </h3>
+         <p className="text-gray-500 font-medium max-w-sm mx-auto">
+          Silakan menuju area pertandingan. Semoga mendapatkan hasil yang
+          terbaik di ajang ini.
+         </p>
+        </div>
+       ) : (
+        <div className="relative z-10 flex flex-col items-center">
+         <div className="bg-white p-4 rounded-3xl shadow-xl shadow-gray-200/50 border border-gray-100 mb-6 group transition-transform hover:scale-105">
+          {qrCode ? (
+           <img
+            src={qrCode}
+            alt="QR Code"
+            className="w-48 h-48 sm:w-56 sm:h-56 rounded-xl"
+           />
+          ) : (
+           <div className="w-48 h-48 sm:w-56 sm:h-56 bg-gray-50 animate-pulse rounded-xl flex items-center justify-center text-gray-400 font-bold text-sm">
+            MEMBUAT QR...
+           </div>
+          )}
+         </div>
+         <p className="text-sm font-bold text-gray-600 bg-gray-50 px-6 py-2 rounded-full border border-gray-200">
+          Scan di meja registrasi untuk absen
+         </p>
+        </div>
        )}
       </div>
-     )}
-     {uploading && (
-      <p className="text-xs text-blue-600 mt-2 font-bold animate-pulse">
-       Mengunggah file, mohon tunggu...
-      </p>
-     )}
-    </div>
-   ) : p["Kehadiran"] === "Hadir" ? (
-    <div className="mb-6 flex flex-col items-center p-4 border border-green-200 bg-green-50 rounded-lg">
-     <h3 className="text-lg font-bold text-green-800">Peserta Telah Hadir</h3>
-     <p className="text-sm text-green-600 mt-1">
-      Absensi berhasil diverifikasi
-     </p>
-    </div>
-   ) : (
-    <div className="mb-6 flex flex-col items-center p-4 border border-blue-200 bg-blue-50 rounded-lg">
-     <h3 className="text-lg font-bold text-blue-800 mb-2">E-Ticket Tersedia</h3>
-     {qrCode ? (
-      <img
-       src={qrCode}
-       alt="QR Code"
-       className="w-40 h-40 border-4 border-white rounded shadow-sm"
-      />
-     ) : (
-      <div className="w-40 h-40 bg-gray-200 animate-pulse rounded"></div>
-     )}
-     <p className="text-xs text-center text-blue-600 mt-2">
-      Tunjukkan QR ini saat daftar ulang
-     </p>
-    </div>
-   )}
+      <div className="absolute top-[3.2rem] -left-4 w-8 h-8 bg-gray-50 rounded-full border-r border-gray-200 shadow-inner" />
+      <div className="absolute top-[3.2rem] -right-4 w-8 h-8 bg-gray-50 rounded-full border-l border-gray-200 shadow-inner" />
+      <div className="absolute top-[4.2rem] left-8 right-8 border-t-2 border-dashed border-gray-200" />
+     </div>
+    )}
+   </motion.div>
 
+   {/* ── 3. TIMELINE PERJALANAN ── */}
+   <motion.div
+    initial={{opacity: 0, y: 20}}
+    animate={{opacity: 1, y: 0}}
+    transition={{delay: 0.2}}>
+    <AthleteTimeline steps={timelineSteps} />
+   </motion.div>
+
+   {/* ── 4. SCORE CARDS PER KATEGORI ── */}
    {isLunas && (
-    <div className="border-b border-gray-200 mb-4 mt-8">
-     <ul className="flex flex-wrap -mb-px text-sm font-medium text-center text-gray-500">
-      <li className="mr-2">
-       <button
-        onClick={() => setActiveTab("kualifikasi")}
-        className={`inline-block p-4 rounded-t-lg ${activeTab === "kualifikasi" ? "text-blue-600 border-b-2 border-blue-600 active" : "border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300"}`}>
-        Kualifikasi
-       </button>
-      </li>
-      <li className="mr-2">
-       <button
-        onClick={() => setActiveTab("eliminasi")}
-        className={`inline-block p-4 rounded-t-lg ${activeTab === "eliminasi" ? "text-blue-600 border-b-2 border-blue-600 active" : "border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300"}`}>
-        Eliminasi
-       </button>
-      </li>
-      <li className="mr-2">
-       <button
-        onClick={() => setActiveTab("aduan")}
-        className={`inline-block p-4 rounded-t-lg ${activeTab === "aduan" ? "text-blue-600 border-b-2 border-blue-600 active" : "border-b-2 border-transparent hover:text-gray-600 hover:border-gray-300"}`}>
-        Aduan (Bagan)
-       </button>
-      </li>
-     </ul>
-    </div>
-   )}
-   {isLunas && (
-    <div className="py-6">
-     {activeTab === "kualifikasi" && (
-      <div className="text-center text-gray-500">
-       <p>Belum ada skor kualifikasi yang tercatat untuk turnamen ini.</p>
+    <motion.div
+     initial={{opacity: 0, y: 20}}
+     animate={{opacity: 1, y: 0}}
+     transition={{delay: 0.3}}
+     className=" space-y-6">
+     {scoresLoading ? (
+      <div className="flex flex-col items-center justify-center py-16 gap-4 bg-white rounded-3xl border border-gray-200 shadow-sm">
+       <div className="w-10 h-10 border-4 border-red-600 border-t-transparent rounded-full animate-spin" />
+       <span className="text-gray-400 font-bold tracking-widest text-sm">
+        MENGAMBIL DATA SKOR...
+       </span>
       </div>
-     )}
-     {activeTab === "eliminasi" && (
-      <div className="text-center text-gray-500">
-       <p>Babak eliminasi belum dimulai atau data belum tersedia.</p>
+     ) : scores.length === 0 ? (
+      <div className="bg-white rounded-3xl border border-gray-200 p-12 text-center shadow-sm">
+       <div className="text-6xl mb-4 opacity-50 grayscale">🏹</div>
+       <h3 className="text-xl font-bold text-gray-800 mb-2">
+        Data Skor Belum Tersedia
+       </h3>
+       <p className="text-gray-500 font-medium">
+        Skor akan muncul di sini secara real-time saat pertandingan Anda
+        dimulai.
+       </p>
       </div>
+     ) : (
+      scores.map((card) => (
+       <CategoryCard
+        key={card.kategoriKey}
+        card={card}
+       />
+      ))
      )}
-     {activeTab === "aduan" && (
-      <div className="text-center text-gray-500">
-       <p>Bagan aduan (head-to-head) belum tersedia untuk saat ini.</p>
-      </div>
-     )}
-    </div>
+    </motion.div>
    )}
   </div>
  );

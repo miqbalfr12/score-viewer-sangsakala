@@ -13,6 +13,11 @@ export default function ControllerPage() {
  const [currentRambahan, setCurrentRambahan] = useState("Memuat...");
  const [isConnected, setIsConnected] = useState(false);
  const [panitiaNama, setPanitiaNama] = useState("Komandan");
+ const [tanding, setTanding] = useState(false);
+ const [upp, setUpp] = useState(false);
+ const [sertifikat, setSertifikat] = useState(false);
+ const [notifTitle, setNotifTitle] = useState("");
+ const [notifBody, setNotifBody] = useState("");
 
  const router = useRouter();
 
@@ -87,14 +92,20 @@ export default function ControllerPage() {
   });
 
   newSocket.on("sync_global_state", (state) => {
-   if (state && state.rambahan) {
-    setCurrentRambahan(state.rambahan);
+   if (state && state.rambahan) setCurrentRambahan(state.rambahan);
+   if (state) {
+    if (typeof state.tanding !== "undefined") setTanding(state.tanding);
+    if (typeof state.upp !== "undefined") setUpp(state.upp);
+    if (typeof state.sertifikat !== "undefined") setSertifikat(state.sertifikat);
    }
   });
 
   newSocket.on("global_state_changed", (state) => {
-   if (state && state.rambahan) {
-    setCurrentRambahan(state.rambahan);
+   if (state && state.rambahan) setCurrentRambahan(state.rambahan);
+   if (state) {
+    if (typeof state.tanding !== "undefined") setTanding(state.tanding);
+    if (typeof state.upp !== "undefined") setUpp(state.upp);
+    if (typeof state.sertifikat !== "undefined") setSertifikat(state.sertifikat);
    }
   });
 
@@ -108,6 +119,19 @@ export default function ControllerPage() {
  const handleSetRambahan = (rambahanName: string) => {
   if (!socket) return;
   socket.emit("set_global_state", {rambahan: rambahanName});
+ };
+
+ const handleToggle = (field: "tanding" | "upp" | "sertifikat", value: boolean) => {
+  if (!socket) return;
+  socket.emit("set_global_state", { [field]: value });
+ };
+
+ const handleSendNotif = () => {
+  if (!socket || !notifTitle.trim()) return;
+  socket.emit("send_push_notification", { title: notifTitle.trim(), body: notifBody.trim() });
+  setNotifTitle("");
+  setNotifBody("");
+  alert(`Notifikasi "${notifTitle.trim()}" berhasil dikirim ke semua peserta!`);
  };
 
  const handleForceRefresh = async () => {
@@ -246,6 +270,72 @@ export default function ControllerPage() {
        </button>
       ))}
      </div>
+    </div>
+
+    {/* ── STATUS ACARA ── */}
+    <div className="space-y-4 pt-8">
+     <h3 className="text-xl font-bold border-b border-gray-800 pb-2 text-yellow-400">
+      🏁 Status Acara (Live ke Dashboard Peserta)
+     </h3>
+     <p className="text-xs text-gray-500">Toggle ini langsung dirasakan di halaman dashboard seluruh peserta secara real-time.</p>
+     {([ 
+      { field: "tanding" as const, label: "⚔️ Tanding Dimulai", desc: "Aktifkan saat pertandingan resmi dimulai" },
+      { field: "upp" as const, label: "🏆 UPP Dimulai", desc: "Aktifkan saat Upacara Penerimaan Piagam dimulai" },
+      { field: "sertifikat" as const, label: "📜 Sertifikat Tersedia", desc: "Aktifkan setelah sertifikat bisa diambil" },
+     ] as const).map(({ field, label, desc }) => {
+      const isOn = field === "tanding" ? tanding : field === "upp" ? upp : sertifikat;
+      return (
+       <div key={field} className={`flex items-center justify-between p-4 rounded-lg border transition-all ${isOn ? "border-yellow-600 bg-yellow-950/40" : "border-gray-700 bg-gray-900"}`}>
+        <div>
+         <div className="font-bold text-white text-sm">{label}</div>
+         <div className="text-xs text-gray-500 mt-0.5">{desc}</div>
+        </div>
+        <button
+         onClick={() => handleToggle(field, !isOn)}
+         className={`w-14 h-7 rounded-full transition-all relative ${isOn ? "bg-yellow-500" : "bg-gray-700"}`}
+        >
+         <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all ${isOn ? "right-0.5" : "left-0.5"}`} />
+        </button>
+       </div>
+      );
+     })}
+    </div>
+
+    {/* ── KIRIM NOTIFIKASI ── */}
+    <div className="space-y-4 pt-8">
+     <h3 className="text-xl font-bold border-b border-gray-800 pb-2 text-blue-400">
+      📣 Kirim Notifikasi ke Peserta
+     </h3>
+     <p className="text-xs text-gray-500">Notifikasi akan muncul di browser peserta yang membuka halaman dashboard dan sudah mengizinkan notifikasi.</p>
+     <div className="flex flex-wrap gap-2 mb-2">
+      {["Persiapan segera dimulai!", "Upacara Penerimaan Piagam segera dimulai!", "Sertifikat sudah bisa diambil!", "Pengumuman penting dari panitia"].map((tmpl) => (
+       <button key={tmpl} onClick={() => setNotifTitle(tmpl)}
+        className="text-xs px-2 py-1 rounded border border-blue-700 text-blue-300 hover:bg-blue-900 transition-colors">
+        {tmpl}
+       </button>
+      ))}
+     </div>
+     <input
+      type="text"
+      placeholder="Judul notifikasi (wajib)"
+      value={notifTitle}
+      onChange={(e) => setNotifTitle(e.target.value)}
+      className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-white text-sm placeholder-gray-500"
+     />
+     <input
+      type="text"
+      placeholder="Pesan tambahan (opsional)"
+      value={notifBody}
+      onChange={(e) => setNotifBody(e.target.value)}
+      className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-white text-sm placeholder-gray-500"
+     />
+     <button
+      onClick={handleSendNotif}
+      disabled={!notifTitle.trim() || !isConnected}
+      className="w-full h-12 rounded-lg font-bold text-white bg-blue-700 hover:bg-blue-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+     >
+      📣 Kirim ke Semua Dashboard Peserta
+     </button>
     </div>
 
     <div className="space-y-4 pt-8">

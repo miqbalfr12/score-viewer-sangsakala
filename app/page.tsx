@@ -5,6 +5,7 @@ import {KUMPULAN_SHEET} from "@/lib/constants";
 import ScoreTable, {PesertaData, RambahanData} from "./components/ScoreTable";
 import TabContainer from "./components/TabContainer";
 import CategorySwitcher from "./components/CategorySwitcher";
+import EventTimeline from "./components/EventTimeline";
 import DaftarPesertaTable, {
  PendaftarData,
 } from "./components/DaftarPesertaTable";
@@ -572,7 +573,11 @@ export default async function Home({searchParams}: Props) {
    </header>
 
    <div className="max-w-7xl mx-auto px-4 mt-6">
-    {/* TOMBOL KATEGORI */}
+    {/* TIMELINE ACARA */}
+    <div className="mb-6">
+     <EventTimeline />
+    </div>
+
     {/* TOMBOL KATEGORI */}
     {(() => {
       const rightMostUnlockedTab = showAduan ? "aduan" : (showEliminasi ? "eliminasi" : (showKualifikasi ? "kualifikasi" : "daftarpeserta"));
