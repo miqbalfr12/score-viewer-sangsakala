@@ -35,4 +35,8 @@ export const KUMPULAN_SHEET: Record<string, {nama: string; id: string}> = {
   nama: "Simulasi Scoring",
   id: "1V2XN00xubViTBSM6Pca71N9m0Leitsxt4G_yRqbNQXg",
  },
+ "demo-template-dua": {
+  nama: "Simulasi Scoring Dua",
+  id: "1OlZyhGcEEfJKK0YfeLdXfRc9Pdi0kxeStl9p7agJSLk",
+ },
 };
