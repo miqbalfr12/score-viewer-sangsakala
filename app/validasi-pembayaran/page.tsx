@@ -186,6 +186,10 @@ export default function ValidasiPembayaranPage() {
 
     playBeep("success");
     toast.success(`Pembayaran ${targetOrderId} berhasil ditolak!`);
+    // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
+    try {
+      fetch("https://socket.sangsakala.com/clear-cache", { method: "POST" });
+    } catch (_) {}
     fetchData(); // Silently refresh real data
    } catch (error: any) {
     playBeep("error");
@@ -239,6 +243,10 @@ export default function ValidasiPembayaranPage() {
       ? `E-Ticket ${idToValidate} berhasil dikirim ulang!`
       : `Pembayaran ${idToValidate} berhasil divalidasi!`,
     );
+    // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
+    try {
+      fetch("https://socket.sangsakala.com/clear-cache", { method: "POST" });
+    } catch (_) {}
     if (!isResend) fetchData();
    } catch (error: any) {
     playBeep("error");
