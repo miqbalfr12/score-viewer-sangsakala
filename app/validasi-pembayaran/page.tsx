@@ -464,13 +464,22 @@ export default function ValidasiPembayaranPage() {
             )}
 
             <div className="flex flex-col gap-2">
-             <a
-              href={item.buktiUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="text-center w-full bg-gray-700 text-gray-300 hover:bg-gray-600 py-2 rounded-md text-sm font-medium transition-colors">
-              Lihat Bukti Transfer
-             </a>
+             {item.buktiUrl.split(",").map((urlItem: string, idx: number) => {
+              const cleanUrl = urlItem.trim();
+              if (!cleanUrl) return null;
+              return (
+               <a
+                key={idx}
+                href={cleanUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="text-center w-full bg-gray-700 text-gray-300 hover:bg-gray-600 py-2 rounded-md text-sm font-medium transition-colors">
+                {item.buktiUrl.split(",").length > 1
+                 ? `Lihat Bukti Transfer #${idx + 1}`
+                 : "Lihat Bukti Transfer"}
+               </a>
+              );
+             })}
              <div className="flex gap-2">
               <button
                onClick={(e) => handleValidate(e, false, item.orderId)}

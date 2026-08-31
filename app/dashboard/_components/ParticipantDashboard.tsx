@@ -594,6 +594,7 @@ export default function ParticipantDashboard({id}: {id: string}) {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({id}),
+    cache: "no-store",
    });
    const result = await res.json();
    if (result.success) {
@@ -617,7 +618,7 @@ export default function ParticipantDashboard({id}: {id: string}) {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({id}),
-    cache: "no-store"
+    cache: "no-store",
    });
    const result = await res.json();
    if (result.success) setScores(result.data || []);
@@ -656,22 +657,49 @@ export default function ParticipantDashboard({id}: {id: string}) {
  };
 
  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
+  const fileList = e.target.files;
+  if (!fileList || fileList.length === 0) return;
   setUploading(true);
   try {
-   const formData = new FormData();
-   formData.append("file", file);
-   formData.append("orderId", data?.orderId || id);
+   const filesPayload: {
+    fileBase64: string;
+    mimeType: string;
+    fileName: string;
+   }[] = [];
+
+   for (let i = 0; i < fileList.length; i++) {
+    const file = fileList[i];
+    const reader = new FileReader();
+    const fileBase64 = await new Promise<string>((resolve, reject) => {
+     reader.onload = () => resolve(reader.result as string);
+     reader.onerror = (error) => reject(error);
+     reader.readAsDataURL(file);
+    });
+
+    filesPayload.push({
+     fileBase64,
+     mimeType: file.type || "image/jpeg",
+     fileName: file.name || `Bukti_${data?.orderId || id}_${i + 1}.jpg`,
+    });
+   }
+
    const res = await fetch("/api/upload-bukti", {
     method: "POST",
-    body: formData,
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+     orderId: data?.orderId || id,
+     files: filesPayload,
+    }),
    });
    const result = await res.json();
    if (result.success) {
     await fetchDashboard();
+   } else {
+    alert(result.message || "Gagal mengunggah bukti pembayaran.");
    }
-  } catch (_) {
+  } catch (err: any) {
+   console.error("Upload error:", err);
+   alert("Terjadi kesalahan saat mengunggah bukti pembayaran.");
   } finally {
    setUploading(false);
   }
@@ -736,8 +764,18 @@ export default function ParticipantDashboard({id}: {id: string}) {
  if (!data) return null;
 
  const isLunas = data.statusTagihan?.toLowerCase() === "lunas";
- const hasBukti = data.buktiUrl && data.buktiUrl.trim() !== "";
+ const hasBukti = Boolean(data.buktiUrl && data.buktiUrl.trim() !== "");
  const currentStatus = data.statusTagihan?.toLowerCase() || "";
+ const isDitolak = currentStatus === "ditolak";
+ const isMenungguValidasi =
+  !isLunas &&
+  !isDitolak &&
+  (hasBukti ||
+   currentStatus === "menunggu validasi" ||
+   currentStatus === "menunggu divalidasi" ||
+   currentStatus === "revisi bukti");
+ const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
+
  const p = data.participants[0];
  const isHadir = p["Kehadiran"] === "Hadir";
 
@@ -754,14 +792,10 @@ export default function ParticipantDashboard({id}: {id: string}) {
   if (loading) return "loading";
   return "pending";
  };
- const isMenungguValidasi =
-  currentStatus === "menunggu validasi" ||
-  currentStatus === "menunggu divalidasi" ||
-  (hasBukti && currentStatus !== "lunas" && currentStatus !== "ditolak");
 
  const timelineSteps: TimelineStep[] = [
   {label: "Pendaftaran Online", status: "done"},
-  {label: "Pembayaran & Bukti", status: getStatus(hasBukti)},
+  {label: "Pembayaran & Bukti", status: getStatus(hasBukti || isLunas)},
   {label: "Validasi Panitia", status: getStatus(isLunas, isMenungguValidasi)},
   {label: "Daftar Ulang (Absen)", status: getStatus(isHadir)},
   {label: "Pertandingan Dimulai", status: getStatus(globalState.tanding)},
@@ -831,16 +865,24 @@ export default function ParticipantDashboard({id}: {id: string}) {
 
      <div className="flex flex-wrap justify-center gap-3 mt-8">
       <StatusPill
-       icon={isLunas ? "✓" : currentStatus === "ditolak" ? "✗" : "⟳"}
+       icon={isLunas ? "✓" : isDitolak ? "✗" : isMenungguValidasi ? "⟳" : "⏳"}
        label={
         isLunas
          ? "PEMBAYARAN LUNAS"
-         : currentStatus === "ditolak"
+         : isDitolak
            ? "BUKTI DITOLAK"
-           : "MENUNGGU VALIDASI"
+           : isMenungguValidasi
+             ? "MENUNGGU VALIDASI"
+             : "MENUNGGU PEMBAYARAN"
        }
        color={
-        isLunas ? "green" : currentStatus === "ditolak" ? "red" : "yellow"
+        isLunas
+         ? "green"
+         : isDitolak
+           ? "red"
+           : isMenungguValidasi
+             ? "yellow"
+             : "gray"
        }
       />
       <StatusPill
@@ -860,73 +902,171 @@ export default function ParticipantDashboard({id}: {id: string}) {
     {!isLunas ? (
      <div
       className={`rounded-[2rem] p-6 sm:p-8 border shadow-xl relative overflow-hidden bg-white ${
-       currentStatus === "ditolak"
+       isDitolak
         ? "border-red-200"
         : isMenungguValidasi
           ? "border-yellow-200"
           : "border-gray-200"
       }`}>
-      <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
-       <div>
-        <h3
-         className={`text-lg sm:text-xl font-black mb-2 flex items-center gap-2 ${
-          currentStatus === "ditolak"
-           ? "text-red-700"
+      <div className="relative z-10 space-y-6">
+       {/* Header Card: Status & Total */}
+       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+        <div>
+         <h3
+          className={`text-lg sm:text-xl font-black flex items-center gap-2 ${
+           isDitolak
+            ? "text-red-700"
+            : isMenungguValidasi
+              ? "text-yellow-700"
+              : "text-gray-800"
+          }`}>
+          {isDitolak
+           ? "❌ Bukti Pembayaran Ditolak"
            : isMenungguValidasi
-             ? "text-yellow-700"
-             : "text-gray-800"
-         }`}>
-         {currentStatus === "ditolak"
-          ? "❌ Bukti Pembayaran Ditolak"
-          : isMenungguValidasi
-            ? "⟳ Sedang Diverifikasi Panitia..."
-            : "⏳ Selesaikan Pembayaran"}
-        </h3>
-        <p className="text-gray-500 mb-4 font-medium">
-         Total Tagihan Kolektif:{" "}
-         <strong className="text-gray-900 text-lg">
-          Rp {Number(data.total).toLocaleString("id-ID")}
-         </strong>
-        </p>
-        {isMenungguValidasi && currentStatus !== "ditolak" && (
-         <p className="text-sm text-gray-700 bg-gray-50 p-4 rounded-xl border border-gray-200">
-          Panitia sedang mengecek mutasi transfer. Harap tunggu, halaman ini
-          akan update otomatis.
+             ? "⟳ Sedang Diverifikasi Panitia..."
+             : "⏳ Menunggu Pembayaran"}
+         </h3>
+         <p className="text-xs sm:text-sm text-gray-500 font-medium mt-0.5">
+          {isMenungguValidasi && !isDitolak
+           ? "Panitia sedang mengecek mutasi transfer. Halaman akan update otomatis."
+           : "Silakan selesaikan pembayaran untuk mendapatkan E-Ticket & QR Code Registrasi."}
          </p>
-        )}
+        </div>
+
+        <div className="sm:text-right bg-gray-50 sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-gray-200">
+         <span className="text-xs text-gray-500 font-semibold block">
+          Total Tagihan:
+         </span>
+         <span className="text-2xl font-black text-gray-900">
+          Rp {Number(data.total).toLocaleString("id-ID")}
+         </span>
+        </div>
        </div>
-       <div className="shrink-0 flex flex-col gap-3 w-full sm:w-auto">
-        {hasBukti && currentStatus !== "ditolak" ? (
-         <a
-          href={data.buktiUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="w-full sm:w-auto text-center px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-xl font-bold shadow-sm hover:bg-gray-50 transition-colors">
-          Lihat Bukti
-         </a>
+
+       {/* Body: Rekening & Instruksi (jika belum bayar) */}
+       {isBelumBayar && (
+        <div className="space-y-4">
+         <div className="p-5 sm:p-6 bg-gradient-to-br from-blue-50/80 to-indigo-50/50 border border-blue-200/80 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="space-y-1">
+           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-100/70 px-2.5 py-0.5 rounded-md">
+            <span>🏦</span> Rekening Resmi Panitia
+           </span>
+           <div className="text-lg font-bold text-gray-800">
+            Bank Central Asia (BCA)
+           </div>
+           <div className="text-2xl sm:text-3xl font-mono font-black text-gray-900 tracking-wider">
+            4460447688
+           </div>
+           <div className="text-sm font-semibold text-gray-600">
+            Atas Nama: <strong className="text-gray-800">Ratih</strong>
+           </div>
+          </div>
+
+          <button
+           type="button"
+           onClick={() => {
+            navigator.clipboard.writeText("4460447688");
+            alert("Nomor rekening BCA 4460447688 berhasil disalin!");
+           }}
+           className="self-start sm:self-center px-4 py-2.5 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold rounded-xl border border-blue-200 shadow-sm transition-all flex items-center gap-2 active:scale-95">
+           <svg
+            className="w-4 h-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor">
+            <path
+             strokeLinecap="round"
+             strokeLinejoin="round"
+             strokeWidth={2}
+             d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+            />
+           </svg>
+           Salin No. Rekening
+          </button>
+         </div>
+
+         <p className="text-xs sm:text-sm text-gray-500 text-center">
+          Setelah transfer berhasil, foto / screenshot bukti transfer lalu klik
+          tombol di bawah ini:
+         </p>
+        </div>
+       )}
+
+       {/* Footer Action Button */}
+       <div>
+        {uploading ? (
+         <div className="w-full flex items-center justify-center gap-3 text-center px-6 py-4 rounded-2xl font-bold text-gray-700 bg-gray-100 border border-gray-200 shadow-inner">
+          <div className="w-5 h-5 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <span>Sedang mengunggah bukti transfer ...</span>
+         </div>
+        ) : hasBukti && !isDitolak ? (
+         <div className="space-y-2">
+          {data.buktiUrl.split(",").map((urlItem: string, idx: number) => {
+           const cleanUrl = urlItem.trim();
+           if (!cleanUrl) return null;
+           return (
+            <a
+             key={idx}
+             href={cleanUrl}
+             target="_blank"
+             rel="noreferrer"
+             className="w-full inline-flex items-center justify-center gap-2 text-center px-6 py-3.5 bg-white border-2 border-gray-200 hover:border-gray-300 text-gray-800 rounded-2xl font-bold shadow-sm hover:bg-gray-50 transition-all text-sm">
+             <svg
+              className="w-4 h-4 text-gray-600"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor">
+              <path
+               strokeLinecap="round"
+               strokeLinejoin="round"
+               strokeWidth={2}
+               d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+              />
+              <path
+               strokeLinecap="round"
+               strokeLinejoin="round"
+               strokeWidth={2}
+               d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+              />
+             </svg>
+             {data.buktiUrl.split(",").length > 1
+              ? `Lihat Foto Bukti #${idx + 1}`
+              : "Lihat Bukti Transfer yang Telah Diunggah"}
+            </a>
+           );
+          })}
+         </div>
         ) : (
          <label
-          className={`w-full sm:w-auto text-center cursor-pointer px-6 py-3 rounded-xl font-bold text-white shadow-md transition-transform hover:scale-105 active:scale-95 ${
-           currentStatus === "ditolak"
-            ? "bg-red-600 hover:bg-red-700"
-            : "bg-gray-900 hover:bg-gray-800"
+          className={`w-full flex items-center justify-center gap-2 text-center cursor-pointer px-6 py-4 rounded-2xl font-bold text-white shadow-lg transition-all hover:scale-[1.01] active:scale-98 ${
+           isDitolak
+            ? "bg-red-600 hover:bg-red-700 shadow-red-500/20"
+            : "bg-gray-900 hover:bg-black shadow-gray-900/20"
           }`}>
-          {currentStatus === "ditolak"
-           ? "Unggah Ulang Bukti"
-           : "Unggah Bukti Transfer"}
+          <svg
+           className="w-5 h-5"
+           fill="none"
+           viewBox="0 0 24 24"
+           stroke="currentColor">
+           <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+           />
+          </svg>
+          {isDitolak
+           ? "Unggah Ulang Bukti Transfer (Bisa >1 Foto)"
+           : "Unggah Bukti Transfer (Bisa >1 Foto)"}
           <input
            type="file"
            accept="image/*"
+           multiple
            onChange={handleUpload}
            disabled={uploading}
            className="hidden"
           />
          </label>
-        )}
-        {uploading && (
-         <p className="text-xs text-center text-gray-600 font-bold animate-pulse">
-          Mengunggah...
-         </p>
         )}
        </div>
       </div>

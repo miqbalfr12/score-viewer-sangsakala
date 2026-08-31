@@ -6,14 +6,19 @@ const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
 export async function POST(request: Request) {
  try {
   const body = await request.json();
-  const {orderId, fileBase64, mimeType, fileName} = body;
+  const {orderId, fileBase64, mimeType, fileName, files} = body;
 
-  if (!orderId || !fileBase64) {
+  if (!orderId || (!fileBase64 && (!files || files.length === 0))) {
    return NextResponse.json(
     {success: false, message: "Data tidak lengkap"},
     {status: 400},
    );
   }
+
+  // Jika mengirim array files
+  const fileList = files && Array.isArray(files) && files.length > 0
+    ? files
+    : [{ fileBase64, mimeType, fileName }];
 
   const response = await fetch(GAS_URL, {
    method: "POST",
@@ -23,14 +28,20 @@ export async function POST(request: Request) {
     spreadsheetId: MASTER_SPREADSHEET_ID,
     isMaster: true,
     orderId,
-    fileBase64,
-    mimeType,
-    fileName,
+    files: fileList,
+    // fallback jika GAS lama
+    fileBase64: fileList[0].fileBase64,
+    mimeType: fileList[0].mimeType || "image/jpeg",
+    fileName: fileList[0].fileName || `Bukti_${orderId}.jpg`,
    }),
   });
 
   const data = await response.json();
-  if (data.status === "success") {
+  if (data.status !== "success") {
+    throw new Error(data.message || "Gagal mengunggah bukti pembayaran.");
+  }
+
+  const finalFileUrl = data.fileUrl || "";
    // Kirim notifikasi WhatsApp ke Admin
    try {
     const wabotUrl =
@@ -43,11 +54,11 @@ export async function POST(request: Request) {
     ];
 
     let adminMessage = `💰 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* 💰\n\n`;
-    adminMessage += `Order ID: *${orderId}* baru saja mengunggah (atau mengganti) bukti pembayaran.\n\n`;
+    adminMessage += `Order ID: *${orderId}* baru saja mengunggah (${uploadedUrls.length} file) bukti pembayaran.\n\n`;
     adminMessage += `Harap segera lakukan validasi melalui dashboard Data Entry:\n`;
     const subdomain = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
     adminMessage += `👉 https://${subdomain}.sangsakala.com/validasi-pembayaran\n\n`;
-    adminMessage += `Link Foto Bukti:\n${data.fileUrl}`;
+    adminMessage += `Link Foto Bukti:\n${finalFileUrl}`;
 
     for (const contact of contacts) {
      await fetch(wabotUrl, {
@@ -68,15 +79,9 @@ export async function POST(request: Request) {
 
    return NextResponse.json({
     success: true,
-    message: data.message,
-    fileUrl: data.fileUrl,
+    message: "Bukti berhasil diupload",
+    fileUrl: finalFileUrl,
    });
-  } else {
-   return NextResponse.json(
-    {success: false, message: data.message},
-    {status: 400},
-   );
-  }
  } catch (error: any) {
   return NextResponse.json(
    {success: false, message: error.message},
