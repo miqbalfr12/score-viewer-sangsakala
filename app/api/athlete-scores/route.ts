@@ -264,27 +264,31 @@ export async function POST(request: Request) {
 
     const scorePromises = kategoriKeys.map(async (key: string) => {
       const sheet = KUMPULAN_SHEET[key as keyof typeof KUMPULAN_SHEET];
-      if (!sheet) return null;
+      if (!sheet) {
+        return { kategoriKey: key, kategoriNama: key.toUpperCase(), gbt: "-", kualifikasi: null, isPending: true, isOfficial: true };
+      }
       try {
         const googleUrl = `https://sheets.googleapis.com/v4/spreadsheets/${sheet.id}/values/Input Skor!A:ZZ?key=${API_KEY}`;
         const sheetData = await fetchViaProxy(googleUrl);
-        if (!sheetData.values) return null;
+        if (!sheetData.values) return { kategoriKey: key, kategoriNama: sheet.nama, gbt: "-", kualifikasi: null, isPending: true };
         
         const athleteScore = parseAthleteScore(sheetData.values, id);
-        if (!athleteScore) return null;
+        if (!athleteScore) return { kategoriKey: key, kategoriNama: sheet.nama, gbt: "-", kualifikasi: null, isPending: true };
         
-        const gelombang = athleteScore.kualifikasi.gelombang;
-        const bantalan = (athleteScore.kualifikasi.bantalan || "").replace(/-/g, "");
+        const gelombang = athleteScore.kualifikasi?.gelombang || "";
+        const bantalan = (athleteScore.kualifikasi?.bantalan || "").replace(/-/g, "");
         const gbt = gelombang && bantalan ? `${gelombang}-${bantalan}` : "-";
         
-        return { kategoriKey: key, kategoriNama: sheet.nama, gbt, ...athleteScore };
+        return { kategoriKey: key, kategoriNama: sheet.nama, gbt, isPending: false, ...athleteScore };
       } catch (err: any) {
         console.error(`[athlete-scores] Gagal fetch kategori ${key}:`, err.message);
-        return null;
+        return { kategoriKey: key, kategoriNama: sheet.nama, gbt: "-", kualifikasi: null, isPending: true };
       }
     });
 
     const results = (await Promise.all(scorePromises)).filter(Boolean);
+    console.log("kategoriKeys:", kategoriKeys);
+    console.log("results count:", results.length);
     return NextResponse.json({ success: true, data: results });
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

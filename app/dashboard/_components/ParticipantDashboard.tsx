@@ -26,6 +26,8 @@ interface CategoryScore {
  aduanMatches?: any[];
  showEliminasi: boolean;
  showAduan: boolean;
+ isPending?: boolean;
+ isOfficial?: boolean;
 }
 type StepStatus = "done" | "loading" | "pending";
 interface TimelineStep {
@@ -280,6 +282,23 @@ function AthleteTimeline({steps}: {steps: TimelineStep[]}) {
  );
 }
 
+function OfficialCard({card}: {card: CategoryScore}) {
+ return (
+  <div className="bg-white rounded-3xl border-2 border-indigo-100 shadow-sm overflow-hidden flex flex-col items-center justify-center py-12 px-6">
+   <div className="w-16 h-16 bg-indigo-50 text-indigo-500 rounded-full flex items-center justify-center text-3xl mb-4">
+    🎫
+   </div>
+   <h3 className="text-xl sm:text-2xl font-black text-gray-800 uppercase tracking-tight text-center mb-2">
+    {card.kategoriNama}
+   </h3>
+   <p className="text-gray-500 font-medium text-center text-sm sm:text-base max-w-sm">
+    Portal / Dashboard ini merupakan E-Tiket pendamping/official, sehingga tidak
+    memiliki jadwal pertandingan (G-BT) ataupun pencatatan skor kualifikasi.
+   </p>
+  </div>
+ );
+}
+
 function CategoryCard({card}: {card: CategoryScore}) {
  const [expanded, setExpanded] = useState(false);
  const [activeTab, setActiveTab] = useState<
@@ -287,10 +306,17 @@ function CategoryCard({card}: {card: CategoryScore}) {
  >("kualifikasi");
 
  // Determine current stage data
- let currentGBT = card.gbt;
- let currentRank = card.kualifikasi.rank;
- let currentTotal = card.kualifikasi.totalSkor;
- let currentRambahanData = card.kualifikasi.rambahanData;
+ let currentGBT = card.gbt || "-";
+ let currentRank = card.kualifikasi?.rank || "-";
+ let currentTotal = card.kualifikasi?.totalSkor || "0";
+ let currentRambahanData = card.kualifikasi?.rambahanData;
+ if (!currentRambahanData || currentRambahanData.length === 0) {
+  currentRambahanData = Array.from({length: 6}, (_, i) => ({
+   nomor: i + 1,
+   arrows: ["", "", "", "", "", ""],
+   totalRambahan: "0",
+  }));
+ }
  let stageTitle = "Kualifikasi";
 
  if (activeTab === "eliminasi" && card.eliminasi) {
@@ -382,23 +408,26 @@ function CategoryCard({card}: {card: CategoryScore}) {
    {activeTab !== "aduan" && (
     <div className="p-6 sm:p-8 grid grid-cols-2 gap-4 sm:gap-6 bg-white">
      {/* Rank */}
-     <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-gray-50 rounded-2xl border border-gray-200 hover:border-gray-300 transition-colors">
+     <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-gray-50 rounded-2xl border border-gray-200 hover:border-gray-300 transition-colors text-center">
       <span
-       className={`text-4xl sm:text-5xl font-black drop-shadow-sm text-gray-800 ${rankClass}`}>
-       {parseInt(currentTotal) > 0
-        ? isNaN(rankNum)
-          ? currentRank
-          : `#${rankNum}`
-        : "⏳"}
+       className={`text-4xl sm:text-5xl font-black drop-shadow-sm ${card.isPending ? "text-gray-400 text-3xl sm:text-4xl" : rankClass}`}>
+       {card.isPending
+        ? "⏳"
+        : parseInt(currentTotal) > 0
+          ? isNaN(rankNum)
+            ? currentRank
+            : `#${rankNum}`
+          : "⏳"}
       </span>
       <span className="text-[10px] sm:text-xs text-gray-500 font-bold mt-3 uppercase tracking-widest text-center">
        Rank {stageTitle}
       </span>
      </div>
      {/* Total */}
-     <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-gray-50 rounded-2xl border border-gray-200 hover:border-gray-300 transition-colors">
-      <span className="text-4xl sm:text-5xl font-black text-gray-800">
-       {currentTotal}
+     <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-gray-50 rounded-2xl border border-gray-200 hover:border-gray-300 transition-colors text-center">
+      <span
+       className={`text-4xl sm:text-5xl font-black ${card.isPending ? "text-gray-400 text-lg sm:text-xl" : "text-gray-800"}`}>
+       {card.isPending ? "Belum Dimulai" : currentTotal}
       </span>
       <span className="text-[10px] sm:text-xs text-gray-500 font-bold mt-3 uppercase tracking-widest text-center">
        Skor {stageTitle}
@@ -1166,12 +1195,19 @@ export default function ParticipantDashboard({id}: {id: string}) {
        </p>
       </div>
      ) : (
-      scores.map((card) => (
-       <CategoryCard
-        key={card.kategoriKey}
-        card={card}
-       />
-      ))
+      scores.map((card) =>
+       card.isOfficial ? (
+        <OfficialCard
+         key={card.kategoriKey}
+         card={card}
+        />
+       ) : (
+        <CategoryCard
+         key={card.kategoriKey}
+         card={card}
+        />
+       ),
+      )
      )}
     </motion.div>
    )}
