@@ -24,6 +24,7 @@ export async function GET() {
 
   const pendingOrdersMap: Record<string, any> = {};
   const lunasOrdersMap: Record<string, any> = {};
+  const belumBayarMap: Record<string, any> = {};
 
   for (const row of data as any[]) {
    const status = (row["Status Tagihan"] || "").toString().toLowerCase();
@@ -33,6 +34,7 @@ export async function GET() {
    const koordinator = row["Koordinator"] || "Anonim";
    const totalRaw = row["Total Tagihan"] || row["Total Price"] || row["Total Harga"] || "0";
    const total = parseFloat(totalRaw.toString().replace(/[^0-9]/g, "")) || 0;
+   const email = row["Email"] || "-";
 
    const idPeserta = row["ID Peserta"] || "-";
    const namaPeserta = row["Name"] || row["Nama Lengkap"] || row["Nama Peserta"] || row["Nama"] || "Tanpa Nama";
@@ -41,13 +43,27 @@ export async function GET() {
    const kontingen = row["Asal Kontingen"] || row["Kontingen"] || row["Club/Komunitas"] || row["Klub"] || "-";
    const sekolah = row["Asal Sekolah"] || row["Sekolah"] || row["Nama Sekolah"] || "-";
    
+   // Hitung jumlah slot (peserta / official) berdasarkan koma
+   const kategoriArray = kategori.split(",").map((k: string) => k.trim().toLowerCase()).filter(Boolean);
+   let slotsPeserta = 0;
+   let slotsOfficial = 0;
+   for (const k of kategoriArray) {
+    if (k.includes("official") || k.includes("pendamping")) {
+     slotsOfficial += 1;
+    } else if (k !== "-" && k !== "") {
+     slotsPeserta += 1;
+    }
+   }
+
    const pesertaData = { 
     id: idPeserta, 
     nama: namaPeserta, 
     kategori: kategori,
     noKontak,
     kontingen,
-    sekolah
+    sekolah,
+    slotsPeserta,
+    slotsOfficial
    };
 
    // Pisahkan berdasarkan Lunas atau Pending (tapi punya bukti)
@@ -60,10 +76,15 @@ export async function GET() {
       total: total,
       statusTagihan: row["Status Tagihan"] || "",
       jumlahPeserta: 0,
+      jumlahSlotsPeserta: 0,
+      jumlahSlotsOfficial: 0,
       pesertaList: [],
+      email
      };
     }
     lunasOrdersMap[oid].jumlahPeserta += 1;
+    lunasOrdersMap[oid].jumlahSlotsPeserta += slotsPeserta;
+    lunasOrdersMap[oid].jumlahSlotsOfficial += slotsOfficial;
     lunasOrdersMap[oid].pesertaList.push(pesertaData);
    } else if (bukti && bukti.toString().trim() !== "") {
     if (!pendingOrdersMap[oid]) {
@@ -74,18 +95,43 @@ export async function GET() {
       total: total,
       statusTagihan: row["Status Tagihan"] || "",
       jumlahPeserta: 0,
+      jumlahSlotsPeserta: 0,
+      jumlahSlotsOfficial: 0,
       pesertaList: [],
+      email
      };
     }
     pendingOrdersMap[oid].jumlahPeserta += 1;
+    pendingOrdersMap[oid].jumlahSlotsPeserta += slotsPeserta;
+    pendingOrdersMap[oid].jumlahSlotsOfficial += slotsOfficial;
     pendingOrdersMap[oid].pesertaList.push(pesertaData);
+   } else {
+    if (!belumBayarMap[oid]) {
+     belumBayarMap[oid] = {
+      orderId: oid,
+      koordinator: koordinator,
+      buktiUrl: "",
+      total: total,
+      statusTagihan: row["Status Tagihan"] || "Belum Pembayaran",
+      jumlahPeserta: 0,
+      jumlahSlotsPeserta: 0,
+      jumlahSlotsOfficial: 0,
+      pesertaList: [],
+      email
+     };
+    }
+    belumBayarMap[oid].jumlahPeserta += 1;
+    belumBayarMap[oid].jumlahSlotsPeserta += slotsPeserta;
+    belumBayarMap[oid].jumlahSlotsOfficial += slotsOfficial;
+    belumBayarMap[oid].pesertaList.push(pesertaData);
    }
   }
 
   const pendingList = Object.values(pendingOrdersMap);
   const lunasList = Object.values(lunasOrdersMap);
+  const belumBayarList = Object.values(belumBayarMap);
 
-  return NextResponse.json({success: true, data: { pending: pendingList, lunas: lunasList }});
+  return NextResponse.json({success: true, data: { pending: pendingList, lunas: lunasList, belumBayar: belumBayarList }});
  } catch (error: any) {
   return NextResponse.json(
    {success: false, message: error.message},

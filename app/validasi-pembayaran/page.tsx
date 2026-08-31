@@ -71,6 +71,8 @@ export default function ValidasiPembayaranPage() {
  const [loadingPending, setLoadingPending] = useState(true);
  const [lunasList, setLunasList] = useState<any[]>([]);
  const [loadingLunas, setLoadingLunas] = useState(true);
+ const [belumBayarList, setBelumBayarList] = useState<any[]>([]);
+ const [loadingBelumBayar, setLoadingBelumBayar] = useState(true);
  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
  const toggleRow = (id: string) => {
@@ -81,7 +83,7 @@ export default function ValidasiPembayaranPage() {
    return next;
   });
  };
- const [activeTab, setActiveTab] = useState<"pending" | "lunas">("pending");
+ const [activeTab, setActiveTab] = useState<"pending" | "lunas" | "belumBayar">("pending");
  const [rejectTarget, setRejectTarget] = useState<string | null>(null);
 
  // === Check Auth on Load ===
@@ -141,18 +143,21 @@ export default function ValidasiPembayaranPage() {
  const fetchData = async () => {
   setLoadingPending(true);
   setLoadingLunas(true);
+  setLoadingBelumBayar(true);
   try {
    const res = await fetch("/api/pending-validations");
    const result = await res.json();
    if (result.success) {
     setPendingList(result.data.pending || []);
     setLunasList(result.data.lunas || []);
+    setBelumBayarList(result.data.belumBayar || []);
    }
   } catch (e) {
    console.error(e);
   } finally {
    setLoadingPending(false);
    setLoadingLunas(false);
+   setLoadingBelumBayar(false);
   }
  };
 
@@ -264,6 +269,33 @@ export default function ValidasiPembayaranPage() {
   }
  };
 
+ const handleSendInvoice = async (item: any) => {
+  playBeep("click");
+  toast.info("Mengirim pemberitahuan pembayaran...");
+  try {
+   const response = await fetch("/api/send-invoice", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+     orderId: item.orderId,
+     koordinator: item.koordinator,
+     total: item.total,
+     email: item.email,
+     participants: item.pesertaList
+    }),
+   });
+   const data = await response.json();
+   if (!response.ok || !data.success) {
+    throw new Error(data.message || "Gagal mengirim pesan WhatsApp");
+   }
+   playBeep("success");
+   toast.success("Pemberitahuan berhasil dikirim!");
+  } catch (error: any) {
+   playBeep("error");
+   toast.error("Error: " + error.message);
+  }
+ };
+
  if (isAuthChecking) {
   return (
    <div className="fixed inset-0 bg-gray-900 flex items-center justify-center text-white">
@@ -354,6 +386,14 @@ export default function ValidasiPembayaranPage() {
       Daftar Lunas
       <span className="bg-gray-800 text-xs px-2 py-0.5 rounded-full border border-gray-700">
        {lunasList.length}
+      </span>
+     </button>
+     <button
+      onClick={() => setActiveTab("belumBayar")}
+      className={`pb-3 px-6 text-sm font-bold flex items-center gap-2 ${activeTab === "belumBayar" ? "text-red-500 border-b-2 border-red-500" : "text-gray-400 hover:text-white transition-colors"}`}>
+      Belum Bayar
+      <span className="bg-gray-800 text-xs px-2 py-0.5 rounded-full border border-gray-700">
+       {belumBayarList.length}
       </span>
      </button>
     </div>
@@ -574,13 +614,133 @@ export default function ValidasiPembayaranPage() {
      </div>
     )}
 
+    {activeTab === "belumBayar" && (
+     <div className="bg-gray-800 p-6 shadow rounded-lg border border-gray-700">
+      <div className="flex justify-between items-center mb-4">
+       <h3 className="text-lg font-bold text-white flex flex-wrap items-center gap-2">
+        Daftar Belum Bayar{" "}
+        <span className="text-sm font-normal text-gray-400">
+         ({belumBayarList.length} transaksi, {belumBayarList.reduce((acc, curr) => acc + (curr.jumlahSlotsPeserta || 0), 0)} peserta, {belumBayarList.reduce((acc, curr) => acc + (curr.jumlahSlotsOfficial || 0), 0)} official)
+        </span>
+       </h3>
+       <button
+        onClick={fetchData}
+        className="text-sm text-blue-400 hover:underline">
+        Refresh
+       </button>
+      </div>
+
+      {loadingBelumBayar ? (
+       <div className="text-center text-gray-500 py-12 animate-pulse">
+        Memuat daftar belum bayar...
+       </div>
+      ) : belumBayarList.length === 0 ? (
+       <div className="text-center text-gray-500 py-12 bg-gray-900/50 rounded-lg border border-dashed border-gray-700">
+        Semua peserta yang terdaftar sudah mengunggah bukti atau lunas.
+       </div>
+      ) : (
+       <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+        {belumBayarList.map((item, idx) => (
+         <div
+          key={idx}
+          className="bg-gray-900/50 border border-gray-700 rounded-lg p-4 hover:border-gray-600 transition-colors">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3">
+           <div>
+            <div className="flex items-center gap-2">
+             <h4 className="font-bold text-white text-lg">
+              {item.koordinator}
+             </h4>
+             <span className="bg-red-900/50 text-red-400 text-xs font-bold px-2 py-1 rounded border border-red-800">
+              Belum Bayar
+             </span>
+            </div>
+            <p className="text-sm text-gray-400 font-mono mt-1">
+             {item.orderId}
+            </p>
+           </div>
+
+           <div className="flex items-center gap-4">
+            <div className="text-right">
+             <p className="text-sm text-gray-400">Total Tagihan</p>
+             <p className="font-bold text-lg text-white">
+              Rp {Number(item.total).toLocaleString("id-ID")}
+             </p>
+            </div>
+           </div>
+          </div>
+
+          <div className="flex flex-col md:flex-row gap-3 mt-4 pt-4 border-t border-gray-700/50">
+           <button
+            onClick={() => toggleRow(item.orderId)}
+            className="text-sm text-blue-400 hover:text-blue-300 font-medium flex-1 text-left flex items-center gap-1">
+            {expandedRows.has(item.orderId) ? "Sembunyikan Peserta ▲" : `Lihat ${item.jumlahPeserta} Peserta ▼`}
+           </button>
+           <div className="flex gap-2 flex-1 justify-end">
+            <button
+             onClick={(e) => handleValidate(e, false, item.orderId)}
+             disabled={isLoading}
+             className="text-center bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
+             Validasi Manual
+            </button>
+            <button
+             onClick={() => handleSendInvoice(item)}
+             disabled={isLoading}
+             className="text-center bg-green-600 text-white hover:bg-green-700 px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+             Kirim Notif WA
+            </button>
+           </div>
+          </div>
+
+          <AnimatePresence>
+           {expandedRows.has(item.orderId) && (
+            <motion.div
+             initial={{height: 0, opacity: 0}}
+             animate={{height: "auto", opacity: 1}}
+             exit={{height: 0, opacity: 0}}
+             className="overflow-hidden mt-4">
+             <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+              <h5 className="text-sm font-bold text-gray-300 mb-3 border-b border-gray-700 pb-2">
+               Daftar Peserta
+              </h5>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+               {item.pesertaList.map((p: any, i: number) => (
+                <div
+                 key={i}
+                 className="bg-gray-900/50 p-3 rounded-md border border-gray-700/50">
+                 <p className="font-bold text-white text-sm">
+                  {p.nama} <span className="text-gray-500 font-normal">({p.id})</span>
+                 </p>
+                 <p className="text-xs text-blue-400 font-medium mt-1">
+                  {p.kategori}
+                 </p>
+                 <p className="text-xs text-gray-400 mt-2 flex flex-col gap-0.5">
+                  <span>Kontingen: {p.kontingen}</span>
+                  <span>Sekolah: {p.sekolah}</span>
+                  <span>WA: {p.noKontak}</span>
+                 </p>
+                </div>
+               ))}
+              </div>
+             </div>
+            </motion.div>
+           )}
+          </AnimatePresence>
+         </div>
+        ))}
+       </div>
+      )}
+     </div>
+    )}
+
     {activeTab === "lunas" && (
      <div className="bg-gray-800 p-6 shadow rounded-lg border border-gray-700">
       <div className="flex justify-between items-center mb-4">
        <h3 className="text-lg font-bold text-white">
         Daftar Pembayaran Lunas{" "}
         <span className="text-sm font-normal text-gray-400 ml-1">
-         ({lunasList.length} transaksi)
+         ({lunasList.length} transaksi, {lunasList.reduce((acc, curr) => acc + (curr.jumlahSlotsPeserta || 0), 0)} peserta, {lunasList.reduce((acc, curr) => acc + (curr.jumlahSlotsOfficial || 0), 0)} official)
         </span>
        </h3>
        <button

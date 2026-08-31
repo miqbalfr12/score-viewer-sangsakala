@@ -616,6 +616,8 @@ export default function ParticipantDashboard({id}: {id: string}) {
   upp: false,
   sertifikat: false,
  });
+ const [modalMsg, setModalMsg] = useState("");
+ const showModal = (msg: string) => setModalMsg(msg);
 
  const fetchDashboard = async () => {
   try {
@@ -724,11 +726,11 @@ export default function ParticipantDashboard({id}: {id: string}) {
    if (result.success) {
     await fetchDashboard();
    } else {
-    alert(result.message || "Gagal mengunggah bukti pembayaran.");
+    showModal(result.message || "Gagal mengunggah bukti pembayaran.");
    }
   } catch (err: any) {
    console.error("Upload error:", err);
-   alert("Terjadi kesalahan saat mengunggah bukti pembayaran.");
+   showModal("Terjadi kesalahan saat mengunggah bukti pembayaran.");
   } finally {
    setUploading(false);
   }
@@ -992,10 +994,9 @@ export default function ParticipantDashboard({id}: {id: string}) {
           </div>
 
           <button
-           type="button"
            onClick={() => {
             navigator.clipboard.writeText("4460447688");
-            alert("Nomor rekening BCA 4460447688 berhasil disalin!");
+            showModal("Nomor rekening BCA 4460447688 berhasil disalin!");
            }}
            className="self-start sm:self-center px-4 py-2.5 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold rounded-xl border border-blue-200 shadow-sm transition-all flex items-center gap-2 active:scale-95">
            <svg
@@ -1218,6 +1219,39 @@ export default function ParticipantDashboard({id}: {id: string}) {
      Memperbarui Data...
     </div>
    )}
+
+   {/* Custom Modal */}
+   <AnimatePresence>
+     {modalMsg && (
+       <motion.div
+         initial={{ opacity: 0 }}
+         animate={{ opacity: 1 }}
+         exit={{ opacity: 0 }}
+         className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+       >
+         <motion.div
+           initial={{ scale: 0.9, y: 20 }}
+           animate={{ scale: 1, y: 0 }}
+           exit={{ scale: 0.9, y: 20 }}
+           className="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center"
+         >
+           <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+             <svg className="w-8 h-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+             </svg>
+           </div>
+           <h3 className="text-xl font-bold text-gray-900 mb-2">Informasi</h3>
+           <p className="text-gray-600 mb-6 font-medium leading-relaxed">{modalMsg}</p>
+           <button
+             onClick={() => setModalMsg("")}
+             className="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-500/30"
+           >
+             Tutup
+           </button>
+         </motion.div>
+       </motion.div>
+     )}
+   </AnimatePresence>
   </div>
  );
 }
