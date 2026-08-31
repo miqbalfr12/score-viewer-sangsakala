@@ -6,6 +6,7 @@ import ScoreTable, {PesertaData, RambahanData} from "./components/ScoreTable";
 import TabContainer from "./components/TabContainer";
 import CategorySwitcher from "./components/CategorySwitcher";
 import EventTimeline from "./components/EventTimeline";
+import SponsorMarquee from "./components/SponsorMarquee";
 import DaftarPesertaTable, {
  PendaftarData,
 } from "./components/DaftarPesertaTable";
@@ -577,6 +578,9 @@ export default async function Home({searchParams}: Props) {
     <div className="mb-6">
      <EventTimeline />
     </div>
+
+    {/* SPONSOR */}
+    <SponsorMarquee />
 
     {/* TOMBOL KATEGORI */}
     {(() => {

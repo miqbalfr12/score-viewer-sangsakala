@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     ];
 
     let adminMessage = `💰 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* 💰\n\n`;
-    adminMessage += `Order ID: *${orderId}* baru saja mengunggah (${uploadedUrls.length} file) bukti pembayaran.\n\n`;
+    adminMessage += `Order ID: *${orderId}* baru saja mengunggah (${fileList.length} file) bukti pembayaran.\n\n`;
     adminMessage += `Harap segera lakukan validasi melalui dashboard Data Entry:\n`;
     const subdomain = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
     adminMessage += `👉 https://${subdomain}.sangsakala.com/validasi-pembayaran\n\n`;
