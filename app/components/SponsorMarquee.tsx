@@ -16,6 +16,7 @@ const sponsors = [
  "Archer Culture.png",
  "Allawn.png",
  "AlHarits.png",
+ "Kormi Garut.png",
  "Ciomy.png",
  "IOD.png",
  "R2Project.png",
