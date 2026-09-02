@@ -23,20 +23,21 @@ export async function POST(request: Request) {
     const maxRetries = 3;
 
     while (attempt <= maxRetries) {
-      const response = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'runner-upload',
-          isMaster: true,
-          spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
-          runnerName, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName
-        })
-      });
-
-      const text = await response.text();
       try {
+        const response = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'upload-runner',
+            isMaster: true,
+            spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
+            runnerName, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName
+          })
+        });
+
+        const text = await response.text();
         const data = JSON.parse(text);
+        
         if (data.status === 'success') {
           const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || 'https://socket.sangsakala.com';
           fetch(`${socketUrl}/clear-cache`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kategori }) }).catch(()=>console.log('socket failed'));
@@ -44,10 +45,9 @@ export async function POST(request: Request) {
         } else {
           return NextResponse.json({ success: false, message: data.message }, { status: 400 });
         }
-      } catch (err: any) {
-        // Gagal parse JSON (biasanya dapat HTML karena 429 atau 500 dari Google)
+      } catch (err) {
         lastErrorMsg = "Server Google sedang sibuk atau menolak permintaan (Rate Limit).";
-        console.warn(`[runner-upload] ⚠️ Gagal parse JSON (Attempt ${attempt}/${maxRetries}). Response Google: ${text.substring(0, 100)}...`);
+        console.warn(`[runner-upload] ⚠️ Gagal fetch/parse (Attempt ${attempt}/${maxRetries}). Error: ${err.message}`);
         
         if (attempt < maxRetries) {
           const delayMs = attempt * 2000;

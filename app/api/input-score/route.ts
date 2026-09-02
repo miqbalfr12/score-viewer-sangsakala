@@ -19,29 +19,30 @@ export async function POST(request: Request) {
     const maxRetries = 3;
 
     while (attempt <= maxRetries) {
-      const response = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'input-score',
-          isMaster: true,
-          spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
-          dataEntryName, queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl
-        })
-      });
-
-      const text = await response.text();
       try {
+        const response = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'input-score',
+            isMaster: true,
+            spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
+            dataEntryName, queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl
+          })
+        });
+
+        const text = await response.text();
         const data = JSON.parse(text);
+        
         if (data.status === 'success') {
+          
           return NextResponse.json({ success: true, message: data.message });
         } else {
           return NextResponse.json({ success: false, message: data.message }, { status: 400 });
         }
-      } catch (err: any) {
-        // Gagal parse JSON (biasanya dapat HTML karena 429 atau 500 dari Google)
+      } catch (err) {
         lastErrorMsg = "Server Google sedang sibuk atau menolak permintaan (Rate Limit).";
-        console.warn(`[input-score] ⚠️ Gagal parse JSON (Attempt ${attempt}/${maxRetries}). Response Google: ${text.substring(0, 100)}...`);
+        console.warn(`[input-score] ⚠️ Gagal fetch/parse (Attempt ${attempt}/${maxRetries}). Error: ${err.message}`);
         
         if (attempt < maxRetries) {
           const delayMs = attempt * 2000;
