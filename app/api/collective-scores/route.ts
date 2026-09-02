@@ -108,7 +108,17 @@ function parseAthleteScore(rawData: string[][], idPesertaTarget: string) {
     for (let r = 0; r < 3; r++) { if (isTrue(rawData[r]?.[gapIdx])) { showAduan = true; break; } }
   }
 
-  const dataRows = rawData.slice(3);
+  
+  let dataStartIndex = 2;
+  for (let r = 1; r < 5; r++) {
+    const rowId = rawData[r] && colIdPeserta !== -1 ? (rawData[r][colIdPeserta] || "").toString().trim() : "";
+    if (rowId.startsWith("P-") || (rowId !== "" && rowId !== "ID Peserta")) {
+      dataStartIndex = r;
+      break;
+    }
+  }
+  const dataRows = rawData.slice(dataStartIndex);
+
   const kualRow = dataRows.find((row) => {
     const rowId = colIdPeserta !== -1 ? (row[colIdPeserta] || "").toString().trim() : "";
     return rowId === idPesertaTarget;
