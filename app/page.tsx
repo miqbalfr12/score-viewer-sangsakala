@@ -18,6 +18,65 @@ import TournamentBracket, {
  ArrowDetail,
 } from "./components/TournamentBracket";
 
+// ── Server-side in-memory cache ──
+// Mencegah ratusan user serentak membanjiri Google Sheets
+const pageCache = new Map<string, {data: any; expiry: number; staleData?: any}>();
+const PAGE_CACHE_TTL = 10 * 1000; // 10 detik
+const MAX_RETRY = 3;
+
+const SOCKET_URL_SERVER = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+
+// Fetch dengan retry + exponential backoff: 1s → 2s → 4s
+async function fetchWithRetry(url: string, cacheKey: string): Promise<any> {
+ // Cek cache segar
+ const now = Date.now();
+ const cached = pageCache.get(cacheKey);
+ if (cached && cached.expiry > now) {
+  console.log(`[page] ✅ Cache HIT "${cacheKey}", sisa ${Math.round((cached.expiry - now) / 1000)}s`);
+  return cached.data;
+ }
+
+ const proxyUrl = `${SOCKET_URL_SERVER}/proxy?url=${encodeURIComponent(url)}`;
+ let lastError: Error | null = null;
+
+ for (let attempt = 1; attempt <= MAX_RETRY; attempt++) {
+  try {
+   const res = await fetch(proxyUrl, {cache: "no-store"});
+   if (res.ok) {
+    const data = await res.json();
+    // Simpan ke cache + simpan sebagai stale fallback
+    pageCache.set(cacheKey, {data, expiry: now + PAGE_CACHE_TTL, staleData: data});
+    console.log(`[page] 💾 Cache DISIMPAN "${cacheKey}", valid ${PAGE_CACHE_TTL / 1000}s`);
+    return data;
+   }
+   const statusText = `HTTP ${res.status} ${res.statusText}`;
+   if (attempt < MAX_RETRY) {
+    const delayMs = Math.pow(2, attempt - 1) * 1000;
+    console.warn(`[page] ⚠️ Google merespons ${statusText}. Percobaan ${attempt}/${MAX_RETRY}, coba lagi dalam ${delayMs / 1000}s...`);
+    await new Promise((r) => setTimeout(r, delayMs));
+   } else {
+    lastError = new Error(`Google gagal merespons setelah ${MAX_RETRY}x (${statusText})`);
+   }
+  } catch (err: any) {
+   lastError = err;
+   if (attempt < MAX_RETRY) {
+    const delayMs = Math.pow(2, attempt - 1) * 1000;
+    console.warn(`[page] ⚠️ Koneksi gagal. Percobaan ${attempt}/${MAX_RETRY}, coba lagi dalam ${delayMs / 1000}s... Error: ${err.message}`);
+    await new Promise((r) => setTimeout(r, delayMs));
+   }
+  }
+ }
+
+ // Semua percobaan gagal — coba kembalikan data stale
+ if (cached?.staleData) {
+  console.warn(`[page] ⚠️ Semua fetch gagal. Mengembalikan data lama (stale) untuk "${cacheKey}". Error: ${lastError?.message}`);
+  return cached.staleData;
+ }
+
+ console.error(`[page] ❌ Fetch gagal total untuk "${cacheKey}": ${lastError?.message}`);
+ return null;
+}
+
 type Props = {
  searchParams: Promise<{[key: string]: string | string[] | undefined}>;
 };
@@ -38,9 +97,6 @@ export default async function Home({searchParams}: Props) {
  const SHEET_NAME = "Input Skor!A:ZZ";
  const API_KEY = process.env.GOOGLE_API_KEY;
  const targetGoogleUrl = `https://sheets.googleapis.com/v4/spreadsheets/${sheetPilihan.id}/values/${SHEET_NAME}?key=${API_KEY}`;
- 
- const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
- const proxyUrl = `${SOCKET_URL}/proxy?url=${encodeURIComponent(targetGoogleUrl)}`;
 
  let parsedPesertaData: PesertaData[] = [];
  let parsedPendaftarData: PendaftarData[] = [];
@@ -50,8 +106,9 @@ export default async function Home({searchParams}: Props) {
  let showAduan = false;
 
  try {
-  const res = await fetch(proxyUrl, {cache: "no-store"});
-  const data = await res.json();
+  const cacheKey = `skor-${kategoriAktif}`;
+  const data = await fetchWithRetry(targetGoogleUrl, cacheKey);
+
 
   if (data.values && data.values.length > 3) {
    const rawData = data.values;
@@ -483,11 +540,10 @@ export default async function Home({searchParams}: Props) {
    // --- FETCH DATA PENDAFTAR JIKA TAB AKTIF ---
    if (tabAktif === "daftarpeserta") {
     const urlPendaftarTarget = `https://sheets.googleapis.com/v4/spreadsheets/${sheetPilihan.id}/values/Data Pendaftar!A:Z?key=${API_KEY}`;
-    const proxyPendaftar = `${SOCKET_URL}/proxy?url=${encodeURIComponent(urlPendaftarTarget)}`;
-    const resPend = await fetch(proxyPendaftar, {cache: "no-store"});
-    const dataPend = await resPend.json();
+    const pendaftarCacheKey = `pendaftar-${kategoriAktif}`;
+    const dataPend = await fetchWithRetry(urlPendaftarTarget, pendaftarCacheKey);
 
-    if (dataPend.values && dataPend.values.length > 1) {
+    if (dataPend && dataPend.values && dataPend.values.length > 1) {
      const rawPend = dataPend.values;
      const headers = rawPend[0] || [];
 
