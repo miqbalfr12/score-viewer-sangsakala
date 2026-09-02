@@ -40,7 +40,7 @@ export async function POST(request: Request) {
         } else {
           return NextResponse.json({ success: false, message: data.message }, { status: 400 });
         }
-      } catch (err) {
+      } catch (err: any) {
         lastErrorMsg = "Server Google sedang sibuk atau menolak permintaan (Rate Limit).";
         console.warn(`[input-score] ⚠️ Gagal fetch/parse (Attempt ${attempt}/${maxRetries}). Error: ${err.message}`);
         
