@@ -38,6 +38,8 @@ export async function POST(request: Request) {
       try {
         const data = JSON.parse(text);
         if (data.status === 'success') {
+          const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || 'https://socket.sangsakala.com';
+          fetch(`${socketUrl}/clear-cache`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kategori }) }).catch(()=>console.log('socket failed'));
           return NextResponse.json({ success: true, message: data.message });
         } else {
           return NextResponse.json({ success: false, message: data.message }, { status: 400 });
