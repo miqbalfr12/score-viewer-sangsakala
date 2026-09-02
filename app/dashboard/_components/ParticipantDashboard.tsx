@@ -746,7 +746,7 @@ export default function ParticipantDashboard({
     showModal(result.message || "Gagal mengunggah bukti pembayaran.");
    }
   } catch (err: any) {
-   console.error("Upload error:", err);
+   console.error("[ParticipantDashboard] ❌ Gagal upload bukti pembayaran:", err);
    showModal("Terjadi kesalahan saat mengunggah bukti pembayaran.");
   } finally {
    setUploading(false);

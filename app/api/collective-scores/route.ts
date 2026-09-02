@@ -1,18 +1,44 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { KUMPULAN_SHEET } from "@/lib/constants";
 
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
 const API_KEY = process.env.GOOGLE_API_KEY;
 
-// In-memory cache: { cacheKey -> { data, expiry } }
-const cache = new Map<string, { data: any; expiry: number }>();
-const CACHE_TTL_MS = 30 * 1000; // 30 detik
+// Cache menyimpan data + waktu kedaluwarsa + data terakhir yang berhasil (stale)
+// { cacheKey -> { data, expiry, staleData } }
+const cache = new Map<string, { data: any; expiry: number; staleData?: any }>();
+const CACHE_TTL_MS = 30 * 1000; // 30 detik cache segar
+const MAX_RETRY = 3;
 
-async function fetchViaProxy(googleUrl: string) {
+// Fetch dengan retry + exponential backoff
+// Jika gagal, delay makin lama: 1s → 2s → 4s
+async function fetchViaProxy(googleUrl: string): Promise<any> {
   const proxyUrl = `${SOCKET_URL}/proxy?url=${encodeURIComponent(googleUrl)}`;
-  const res = await fetch(proxyUrl, { cache: "no-store" });
-  if (!res.ok) throw new Error("Gagal mengambil data dari proxy");
-  return res.json();
+  let lastError: Error | null = null;
+
+  for (let attempt = 1; attempt <= MAX_RETRY; attempt++) {
+    try {
+      const res = await fetch(proxyUrl, { cache: "no-store" });
+      if (res.ok) return res.json();
+
+      const statusText = `HTTP ${res.status} ${res.statusText}`;
+      if (attempt < MAX_RETRY) {
+        const delayMs = Math.pow(2, attempt - 1) * 1000; // 1s, 2s, 4s
+        console.warn(`[collective-scores] ⚠️ Google merespons ${statusText}. Percobaan ${attempt}/${MAX_RETRY}, coba lagi dalam ${delayMs / 1000}s...`);
+        await new Promise((r) => setTimeout(r, delayMs));
+      } else {
+        lastError = new Error(`Google gagal merespons setelah ${MAX_RETRY}x percobaan (${statusText})`);
+      }
+    } catch (err: any) {
+      lastError = err;
+      if (attempt < MAX_RETRY) {
+        const delayMs = Math.pow(2, attempt - 1) * 1000;
+        console.warn(`[collective-scores] ⚠️ Koneksi ke proxy gagal. Percobaan ${attempt}/${MAX_RETRY}, coba lagi dalam ${delayMs / 1000}s... Error: ${err.message}`);
+        await new Promise((r) => setTimeout(r, delayMs));
+      }
+    }
+  }
+  throw lastError ?? new Error("Gagal mengambil data setelah beberapa percobaan");
 }
 
 function parseAthleteScore(rawData: string[][], idPesertaTarget: string) {
@@ -137,27 +163,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "participants diperlukan" }, { status: 400 });
     }
 
-    // Cache key berdasarkan semua participant IDs
     const cacheKey = participants.map((p: any) => p.id).sort().join(",");
     const now = Date.now();
 
-    // Cek cache (skip kalau force=true)
+    // Sajikan cache segar jika masih valid (skip jika force=true)
     if (!force) {
       const cached = cache.get(cacheKey);
       if (cached && cached.expiry > now) {
+        console.log(`[collective-scores] ✅ Cache HIT — ${participants.length} peserta, sisa ${Math.round((cached.expiry - now) / 1000)}s`);
         return NextResponse.json({ success: true, data: cached.data, fromCache: true });
       }
     }
 
-    // Kumpulkan semua kategori UNIK dari semua peserta
+    console.log(`[collective-scores] 🔄 Mulai ambil skor — ${participants.length} peserta, force=${force ?? false}`);
+
+    // Kumpulkan kategori UNIK dari semua peserta
     const uniqueKeys = new Set<string>();
     for (const p of participants) {
       for (const key of (p.kategoriKeys || [])) {
         if (key) uniqueKeys.add(key);
       }
     }
+    console.log(`[collective-scores] 📋 Kategori unik yang akan di-fetch: [${Array.from(uniqueKeys).join(", ")}] (${uniqueKeys.size} sheet)`);
 
-    // Fetch setiap sheet kategori unik SEKALI secara paralel
+    // Fetch setiap sheet kategori UNIK sekali secara paralel
     const sheetDataMap = new Map<string, string[][]>();
     await Promise.all(
       Array.from(uniqueKeys).map(async (key) => {
@@ -166,12 +195,24 @@ export async function POST(request: Request) {
         try {
           const googleUrl = `https://sheets.googleapis.com/v4/spreadsheets/${sheet.id}/values/Input Skor!A:ZZ?key=${API_KEY}`;
           const sheetData = await fetchViaProxy(googleUrl);
-          if (sheetData.values) sheetDataMap.set(key, sheetData.values);
+          if (sheetData.values) {
+            sheetDataMap.set(key, sheetData.values);
+            console.log(`[collective-scores] ✅ Sheet "${sheet.nama}" berhasil diambil (${sheetData.values.length} baris)`);
+          }
         } catch (err: any) {
-          console.error(`[collective-scores] Gagal fetch sheet ${key}:`, err.message);
+          console.error(`[collective-scores] ❌ Gagal ambil sheet "${key}" setelah ${MAX_RETRY}x percobaan: ${err.message}`);
         }
       })
     );
+
+    // Jika semua sheet gagal diambil, kembalikan data stale dari cache
+    if (sheetDataMap.size === 0) {
+      const cached = cache.get(cacheKey);
+      if (cached?.staleData) {
+        console.warn(`[collective-scores] ⚠️ Semua sheet gagal diambil. Mengembalikan data lama (stale) agar halaman tetap tampil.`);
+        return NextResponse.json({ success: true, data: cached.staleData, fromCache: true, isStale: true });
+      }
+    }
 
     // Proses setiap peserta dari data sheet yang sudah ada
     const result: Record<string, any[]> = {};
@@ -201,12 +242,14 @@ export async function POST(request: Request) {
       result[p.id] = scores;
     }
 
-    // Simpan ke cache
-    cache.set(cacheKey, { data: result, expiry: now + CACHE_TTL_MS });
+    // Simpan ke cache (data segar + simpan juga sebagai stale untuk fallback)
+    cache.set(cacheKey, { data: result, expiry: now + CACHE_TTL_MS, staleData: result });
+    console.log(`[collective-scores] 💾 Cache DISIMPAN — ${participants.length} peserta, valid ${CACHE_TTL_MS / 1000}s ke depan`);
 
     return NextResponse.json({ success: true, data: result, fromCache: false });
   } catch (error: any) {
-    console.error("[collective-scores] Error:", error);
+    console.error(`[collective-scores] ❌ Error tidak tertangani:`, error.message);
     return NextResponse.json({ success: false, message: "Terjadi kesalahan internal." }, { status: 500 });
   }
 }
+

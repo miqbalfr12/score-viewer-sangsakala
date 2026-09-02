@@ -4,15 +4,38 @@ import { KUMPULAN_SHEET } from "@/lib/constants";
 const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
 const API_KEY = process.env.GOOGLE_API_KEY;
 const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+const MAX_RETRY = 3;
 
-// Pastikan selalu merevalidate data
 export const revalidate = 0;
 
-async function fetchViaProxy(googleUrl: string) {
+// Fetch dengan retry + exponential backoff: 1s → 2s → 4s
+async function fetchViaProxy(googleUrl: string): Promise<any> {
   const proxyUrl = `${SOCKET_URL}/proxy?url=${encodeURIComponent(googleUrl)}`;
-  const res = await fetch(proxyUrl, { cache: "no-store" });
-  if (!res.ok) throw new Error("Gagal mengambil data dari proxy");
-  return res.json();
+  let lastError: Error | null = null;
+
+  for (let attempt = 1; attempt <= MAX_RETRY; attempt++) {
+    try {
+      const res = await fetch(proxyUrl, { cache: "no-store" });
+      if (res.ok) return res.json();
+
+      const statusText = `HTTP ${res.status} ${res.statusText}`;
+      if (attempt < MAX_RETRY) {
+        const delayMs = Math.pow(2, attempt - 1) * 1000;
+        console.warn(`[athlete-scores] ⚠️ Google merespons ${statusText}. Percobaan ${attempt}/${MAX_RETRY}, coba lagi dalam ${delayMs / 1000}s...`);
+        await new Promise((r) => setTimeout(r, delayMs));
+      } else {
+        lastError = new Error(`Google gagal merespons setelah ${MAX_RETRY}x percobaan (${statusText})`);
+      }
+    } catch (err: any) {
+      lastError = err;
+      if (attempt < MAX_RETRY) {
+        const delayMs = Math.pow(2, attempt - 1) * 1000;
+        console.warn(`[athlete-scores] ⚠️ Koneksi ke proxy gagal. Percobaan ${attempt}/${MAX_RETRY}, coba lagi dalam ${delayMs / 1000}s... Error: ${err.message}`);
+        await new Promise((r) => setTimeout(r, delayMs));
+      }
+    }
+  }
+  throw lastError ?? new Error("Gagal mengambil data setelah beberapa percobaan");
 }
 
 function parseAthleteScore(rawData: string[][], idPesertaTarget: string) {
@@ -287,10 +310,9 @@ export async function POST(request: Request) {
     });
 
     const results = (await Promise.all(scorePromises)).filter(Boolean);
-    console.log("kategoriKeys:", kategoriKeys);
-    console.log("results count:", results.length);
     return NextResponse.json({ success: true, data: results });
   } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    console.error(`[athlete-scores] ❌ Error tidak tertangani:`, error.message);
+    return NextResponse.json({ success: false, message: "Terjadi kesalahan internal." }, { status: 500 });
   }
 }

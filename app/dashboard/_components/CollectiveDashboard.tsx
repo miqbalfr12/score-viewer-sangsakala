@@ -52,7 +52,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
    const result = await res.json();
    if (result.success) setCollectiveScores(result.data || {});
   } catch (err) {
-   console.error("[CollectiveDashboard] fetchCollectiveScores error:", err);
+   console.error(`[CollectiveDashboard] ❌ Gagal ambil skor kolektif:`, err);
   } finally {
    if (!force) setScoresLoading(false);
   }
