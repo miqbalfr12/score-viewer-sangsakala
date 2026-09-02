@@ -58,9 +58,19 @@ export async function POST(request: Request) {
       }
     }
 
-    // Jika sampai sini berarti semua retry gagal
-    return NextResponse.json({ success: false, message: lastErrorMsg || "Gagal menghubungi server Google." }, { status: 500 });
+    // Jika sampai sini berarti semua retry gagal, simpan ke DLQ
+    const payload = { runnerName, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName };
+    const { enqueue } = require('@/app/lib/queueHelper');
+    enqueue('runner-upload', payload, lastErrorMsg || "Gagal menghubungi server Google setelah beberapa percobaan.");
+    
+    console.warn(`[runner-upload] 📦 Data disimpan di antrean lokal karena Google sibuk.`);
+    return NextResponse.json({ 
+      success: true, 
+      message: "Server Google sibuk. Data diamankan di server lokal dan akan diupload ulang oleh Admin.", 
+      queued: true 
+    });
   } catch (error: any) {
+    console.error(`[runner-upload] ❌ Error internal:`, error.message);
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }

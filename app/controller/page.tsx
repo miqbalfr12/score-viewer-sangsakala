@@ -3,6 +3,7 @@
 import {useState, useEffect} from "react";
 import {useRouter} from "next/navigation";
 import {io, Socket} from "socket.io-client";
+import FailedQueueMonitor from "../components/FailedQueueMonitor";
 
 export default function ControllerPage() {
  const [pin, setPin] = useState("");
@@ -300,6 +301,9 @@ export default function ControllerPage() {
       );
      })}
     </div>
+
+    {/* ── ANTREAN DATA NYANGKUT ── */}
+    <FailedQueueMonitor />
 
     {/* ── KIRIM NOTIFIKASI ── */}
     <div className="space-y-4 pt-8">
