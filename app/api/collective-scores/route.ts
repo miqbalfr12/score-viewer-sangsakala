@@ -186,24 +186,22 @@ export async function POST(request: Request) {
     }
     console.log(`[collective-scores] 📋 Kategori unik yang akan di-fetch: [${Array.from(uniqueKeys).join(", ")}] (${uniqueKeys.size} sheet)`);
 
-    // Fetch setiap sheet kategori UNIK sekali secara paralel
+    // Fetch setiap sheet kategori UNIK secara SEKUENSIAL agar tidak memicu 429 dari Google
     const sheetDataMap = new Map<string, string[][]>();
-    await Promise.all(
-      Array.from(uniqueKeys).map(async (key) => {
-        const sheet = KUMPULAN_SHEET[key as keyof typeof KUMPULAN_SHEET];
-        if (!sheet) return;
-        try {
-          const googleUrl = `https://sheets.googleapis.com/v4/spreadsheets/${sheet.id}/values/Input Skor!A:ZZ?key=${API_KEY}`;
-          const sheetData = await fetchViaProxy(googleUrl);
-          if (sheetData.values) {
-            sheetDataMap.set(key, sheetData.values);
-            console.log(`[collective-scores] ✅ Sheet "${sheet.nama}" berhasil diambil (${sheetData.values.length} baris)`);
-          }
-        } catch (err: any) {
-          console.error(`[collective-scores] ❌ Gagal ambil sheet "${key}" setelah ${MAX_RETRY}x percobaan: ${err.message}`);
+    for (const key of Array.from(uniqueKeys)) {
+      const sheet = KUMPULAN_SHEET[key as keyof typeof KUMPULAN_SHEET];
+      if (!sheet) continue;
+      try {
+        const googleUrl = `https://sheets.googleapis.com/v4/spreadsheets/${sheet.id}/values/Input Skor!A:ZZ?key=${API_KEY}`;
+        const sheetData = await fetchViaProxy(googleUrl);
+        if (sheetData.values) {
+          sheetDataMap.set(key, sheetData.values);
+          console.log(`[collective-scores] ✅ Sheet "${sheet.nama}" berhasil diambil (${sheetData.values.length} baris)`);
         }
-      })
-    );
+      } catch (err: any) {
+        console.error(`[collective-scores] ❌ Gagal ambil sheet "${key}" setelah ${MAX_RETRY}x percobaan: ${err.message}`);
+      }
+    }
 
     // Jika semua sheet gagal diambil, kembalikan data stale dari cache
     if (sheetDataMap.size === 0) {

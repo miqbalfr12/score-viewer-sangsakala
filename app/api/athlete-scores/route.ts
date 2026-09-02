@@ -285,31 +285,39 @@ export async function POST(request: Request) {
 
     if (kategoriKeys.length === 0) return NextResponse.json({ success: true, data: [] });
 
-    const scorePromises = kategoriKeys.map(async (key: string) => {
+    // 2. Lakukan FETCH ke Google Sheet untuk setiap kategori secara SEKUENSIAL
+    const results = [];
+    for (const key of kategoriKeys) {
       const sheet = KUMPULAN_SHEET[key as keyof typeof KUMPULAN_SHEET];
       if (!sheet) {
-        return { kategoriKey: key, kategoriNama: key.toUpperCase(), gbt: "-", kualifikasi: null, isPending: true, isOfficial: true };
+        results.push({ kategoriKey: key, kategoriNama: key.toUpperCase(), gbt: "-", kualifikasi: null, isPending: true, isOfficial: true });
+        continue;
       }
       try {
         const googleUrl = `https://sheets.googleapis.com/v4/spreadsheets/${sheet.id}/values/Input Skor!A:ZZ?key=${API_KEY}`;
         const sheetData = await fetchViaProxy(googleUrl);
-        if (!sheetData.values) return { kategoriKey: key, kategoriNama: sheet.nama, gbt: "-", kualifikasi: null, isPending: true };
+        if (!sheetData.values) {
+          results.push({ kategoriKey: key, kategoriNama: sheet.nama, gbt: "-", kualifikasi: null, isPending: true });
+          continue;
+        }
         
         const athleteScore = parseAthleteScore(sheetData.values, id);
-        if (!athleteScore) return { kategoriKey: key, kategoriNama: sheet.nama, gbt: "-", kualifikasi: null, isPending: true };
+        if (!athleteScore) {
+          results.push({ kategoriKey: key, kategoriNama: sheet.nama, gbt: "-", kualifikasi: null, isPending: true });
+          continue;
+        }
         
         const gelombang = athleteScore.kualifikasi?.gelombang || "";
         const bantalan = (athleteScore.kualifikasi?.bantalan || "").replace(/-/g, "");
         const gbt = gelombang && bantalan ? `${gelombang}-${bantalan}` : "-";
         
-        return { kategoriKey: key, kategoriNama: sheet.nama, gbt, isPending: false, ...athleteScore };
+        results.push({ kategoriKey: key, kategoriNama: sheet.nama, gbt, isPending: false, ...athleteScore });
       } catch (err: any) {
         console.error(`[athlete-scores] Gagal fetch kategori ${key}:`, err.message);
-        return { kategoriKey: key, kategoriNama: sheet.nama, gbt: "-", kualifikasi: null, isPending: true };
+        results.push({ kategoriKey: key, kategoriNama: sheet.nama, gbt: "-", kualifikasi: null, isPending: true });
       }
-    });
-
-    const results = (await Promise.all(scorePromises)).filter(Boolean);
+    }
+    
     return NextResponse.json({ success: true, data: results });
   } catch (error: any) {
     console.error(`[athlete-scores] ❌ Error tidak tertangani:`, error.message);
