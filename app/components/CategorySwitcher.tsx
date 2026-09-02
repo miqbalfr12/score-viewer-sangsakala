@@ -11,7 +11,7 @@ export default function CategorySwitcher({ activeKategori, activeTab }: { active
   const handleCategoryChange = (kunci: string) => {
     if (kunci === activeKategori) return; // do nothing if same
     startTransition(() => {
-      router.push(`/?kategori=${kunci}`);
+      router.push(`/?kategori=${kunci}`, { scroll: false });
     });
   };
 
