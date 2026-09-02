@@ -391,7 +391,7 @@ export default function DataEntryPage() {
   // 3. Emit ke socket bahwa item ini komplit
   if (socket) {
    const uniqueKey = submittedItem["Timestamp"] || (submittedItem["ID Peserta"] + "_" + submittedItem["Tahapan"]);
-   socket.emit('queue_completed', { queueId, panitiaName, uniqueKey });
+   socket.emit('queue_completed', { queueId, panitiaName, uniqueKey, kategori: submittedItem['Kategori'] });
   }
 
   // 4. Cari item selanjutnya yang belum di-lock
