@@ -602,13 +602,22 @@ function CategoryCard({card}: {card: CategoryScore}) {
 }
 
 // --- MAIN ---
-export default function ParticipantDashboard({id, isNested = false}: {id: string, isNested?: boolean}) {
+export default function ParticipantDashboard({
+ id,
+ isNested = false,
+ prefetchedScores,
+}: {
+ id: string;
+ isNested?: boolean;
+ prefetchedScores?: CategoryScore[];
+}) {
  const [data, setData] = useState<any>(null);
  const [loading, setLoading] = useState(true);
  const [uploading, setUploading] = useState(false);
  const [error, setError] = useState("");
  const [qrCode, setQrCode] = useState("");
- const [scores, setScores] = useState<CategoryScore[]>([]);
+ // Gunakan prefetchedScores dari parent jika ada, fallback ke fetch sendiri
+ const [scores, setScores] = useState<CategoryScore[]>(prefetchedScores || []);
  const [scoresLoading, setScoresLoading] = useState(false);
  const [isRefreshing, setIsRefreshing] = useState(false);
  const [globalState, setGlobalState] = useState({
@@ -618,6 +627,11 @@ export default function ParticipantDashboard({id, isNested = false}: {id: string
  });
  const [modalMsg, setModalMsg] = useState("");
  const showModal = (msg: string) => setModalMsg(msg);
+
+ // Sync jika prefetchedScores berubah dari parent (saat live refresh)
+ useEffect(() => {
+  if (prefetchedScores) setScores(prefetchedScores);
+ }, [prefetchedScores]);
 
  const fetchDashboard = async () => {
   try {
@@ -631,7 +645,8 @@ export default function ParticipantDashboard({id, isNested = false}: {id: string
    if (result.success) {
     setData(result.data);
     generateQR(result.data.participants[0]);
-    fetchScores();
+    // Hanya fetch scores sendiri jika tidak ada prefetchedScores dari parent
+    if (!prefetchedScores) fetchScores();
    } else {
     setError(result.message);
    }
@@ -643,6 +658,8 @@ export default function ParticipantDashboard({id, isNested = false}: {id: string
  };
 
  const fetchScores = async (silentRefresh = false) => {
+  // Kalau parent sudah provide scores (isNested), skip fetch sendiri
+  if (prefetchedScores !== undefined) return;
   if (!silentRefresh) setScoresLoading(true);
   try {
    const res = await fetch("/api/athlete-scores", {

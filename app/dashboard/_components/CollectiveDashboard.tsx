@@ -16,6 +16,9 @@ export default function CollectiveDashboard({id}: {id: string}) {
  const [loading, setLoading] = useState(true);
  const [uploading, setUploading] = useState(false);
  const [error, setError] = useState("");
+ // Map: { [participantId]: CategoryScore[] }
+ const [collectiveScores, setCollectiveScores] = useState<Record<string, any[]>>({});
+ const [scoresLoading, setScoresLoading] = useState(false);
 
  const [globalState, setGlobalState] = useState({
   tanding: false,
@@ -23,6 +26,37 @@ export default function CollectiveDashboard({id}: {id: string}) {
   sertifikat: false,
  });
  const [isRefreshing, setIsRefreshing] = useState(false);
+
+ // Ambil kategoriKeys per peserta dari raw participants data
+ const buildParticipantPayload = (rawParticipants: any[]) => {
+  return rawParticipants.map((p: any) => {
+   const kategoriRaw = (p["Kategori"] || "").toString().trim();
+   const kategoriKeys = kategoriRaw
+    .split(/[,;\s]+/)
+    .map((k: string) => k.trim())
+    .filter(Boolean);
+   return { id: p["ID Peserta"], kategoriKeys };
+  });
+ };
+
+ const fetchCollectiveScores = async (participants: any[], force = false) => {
+  if (!participants || participants.length === 0) return;
+  if (!force) setScoresLoading(true);
+  try {
+   const payload = buildParticipantPayload(participants);
+   const res = await fetch("/api/collective-scores", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ participants: payload, force }),
+   });
+   const result = await res.json();
+   if (result.success) setCollectiveScores(result.data || {});
+  } catch (err) {
+   console.error("[CollectiveDashboard] fetchCollectiveScores error:", err);
+  } finally {
+   if (!force) setScoresLoading(false);
+  }
+ };
 
  const fetchDashboard = async () => {
   try {
@@ -32,8 +66,11 @@ export default function CollectiveDashboard({id}: {id: string}) {
     body: JSON.stringify({id}),
    });
    const result = await res.json();
-   if (result.success) setData(result.data);
-   else setError(result.message);
+   if (result.success) {
+    setData(result.data);
+    // Setelah data dashboard ada, fetch semua skor sekali
+    fetchCollectiveScores(result.data.participants || []);
+   } else setError(result.message);
   } catch (err: any) {
    setError(err.message);
   } finally {
@@ -53,7 +90,11 @@ export default function CollectiveDashboard({id}: {id: string}) {
   });
   socket.on("livescore_updated", async () => {
    setIsRefreshing(true);
+   // Refresh dashboard data + skor dengan force=true (bypass cache)
    await fetchDashboard();
+   if (data?.participants) {
+    await fetchCollectiveScores(data.participants, true);
+   }
    setIsRefreshing(false);
   });
   socket.on(
@@ -457,9 +498,18 @@ export default function CollectiveDashboard({id}: {id: string}) {
     </div>
     
     <div className="flex flex-col gap-12">
+     {/* Loading indicator saat scores sedang diambil pertama kali */}
+     {scoresLoading && Object.keys(collectiveScores).length === 0 && (
+      <div className="flex items-center justify-center gap-3 py-6 text-blue-600">
+       <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+       <span className="text-sm font-bold">Mengambil data skor semua peserta...</span>
+      </div>
+     )}
      {data.participants.map((p: any, i: number) => {
+      const participantId = p["ID Peserta"];
+      const participantScores = collectiveScores[participantId];
       return (
-       <div key={p["ID Peserta"] || i} className="relative">
+       <div key={participantId || i} className="relative">
         <div className="bg-gray-50/50 rounded-3xl border-2 border-gray-100 p-2 sm:p-4 overflow-hidden relative">
          {/* Tab-like Badge */}
          <div className="absolute top-0 left-0 bg-blue-600 text-white font-black px-6 py-2 text-sm shadow-md z-20 rounded-br-[1.5rem] flex items-center gap-2">
@@ -467,7 +517,11 @@ export default function CollectiveDashboard({id}: {id: string}) {
           PESERTA #{i + 1}
          </div>
          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-100/50 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
-         <ParticipantDashboard id={p["ID Peserta"]} isNested={true} />
+         <ParticipantDashboard
+          id={participantId}
+          isNested={true}
+          prefetchedScores={participantScores}
+         />
         </div>
        </div>
       );
