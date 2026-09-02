@@ -147,7 +147,10 @@ export default function ValidasiPembayaranPage() {
   setLoadingLunas(true);
   setLoadingBelumBayar(true);
   try {
-   const res = await fetch("/api/pending-validations");
+   const storedPin = sessionStorage.getItem("panitia_pin") || "";
+   const res = await fetch("/api/pending-validations", {
+    headers: {"x-pin": storedPin},
+   });
    const result = await res.json();
    if (result.success) {
     setPendingList(result.data.pending || []);
@@ -185,7 +188,7 @@ export default function ValidasiPembayaranPage() {
     const response = await fetch("/api/reject-payment", {
      method: "POST",
      headers: {"Content-Type": "application/json"},
-     body: JSON.stringify({orderId: targetOrderId}),
+     body: JSON.stringify({orderId: targetOrderId, pin: sessionStorage.getItem("panitia_pin") || ""}),
     });
     const data = await response.json();
     if (!response.ok || !data.success)
@@ -238,7 +241,7 @@ export default function ValidasiPembayaranPage() {
     const response = await fetch("/api/validate-payment", {
      method: "POST",
      headers: {"Content-Type": "application/json"},
-     body: JSON.stringify({orderId: idToValidate, isResend}),
+     body: JSON.stringify({orderId: idToValidate, isResend, pin: sessionStorage.getItem("panitia_pin") || ""}),
     });
     const data = await response.json();
     if (!response.ok || !data.success)

@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {verifyRole} from "@/lib/auth";
 
 const WA_BOT_URL =
  process.env.URL_WABOT || "http://localhost:3001/webhook-kirim";
@@ -7,8 +8,17 @@ const BASE_URL = `https://${EVENT_SUBDOMAIN}.sangsakala.com`;
 
 export async function POST(request: Request) {
  try {
-  const {orderId, koordinator, total, tipe, participants} =
+  const {orderId, koordinator, total, tipe, participants, pin} =
    await request.json();
+
+  // ── Auth: hanya role "validasi" atau master PIN ──
+  const authorized = await verifyRole(pin || "", "validasi");
+  if (!authorized) {
+   return NextResponse.json(
+    {success: false, message: "Akses ditolak. PIN tidak valid."},
+    {status: 401},
+   );
+  }
 
   if (!orderId || !koordinator || !total) {
    return NextResponse.json(
@@ -53,8 +63,9 @@ export async function POST(request: Request) {
    message: "Pemberitahuan berhasil dikirim!",
   });
  } catch (error: any) {
+  console.error("send-invoice error:", error);
   return NextResponse.json(
-   {success: false, message: error.message},
+   {success: false, message: "Terjadi kesalahan internal."},
    {status: 500},
   );
  }

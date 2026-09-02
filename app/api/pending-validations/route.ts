@@ -1,12 +1,23 @@
 import {NextResponse} from "next/server";
 import Papa from "papaparse";
+import {verifyRole} from "@/lib/auth";
 
 const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
 const CSV_URL = `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Pendaftaran%20Event`;
 
 export const revalidate = 5;
 
-export async function GET() {
+export async function GET(request: Request) {
+ // ── Auth: PIN dikirim via header x-pin ──
+ const pin = request.headers.get("x-pin") || "";
+ const authorized = await verifyRole(pin, "validasi");
+ if (!authorized) {
+  return NextResponse.json(
+   {success: false, message: "Akses ditolak. PIN tidak valid."},
+   {status: 401},
+  );
+ }
+
  try {
   const response = await fetch(CSV_URL, {cache: "no-store"});
   if (!response.ok) {
@@ -161,8 +172,9 @@ export async function GET() {
    data: {pending: pendingList, lunas: lunasList, belumBayar: belumBayarList},
   });
  } catch (error: any) {
+  console.error("pending-validations error:", error);
   return NextResponse.json(
-   {success: false, message: error.message},
+   {success: false, message: "Terjadi kesalahan internal."},
    {status: 500},
   );
  }

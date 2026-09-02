@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import CryptoJS from "crypto-js";
 import React from "react";
 import {KUMPULAN_SHEET} from "@/lib/constants";
+import {verifyRole} from "@/lib/auth";
 
 const GAS_URL =
  process.env.SCORE_VIEWER_GAS_URL ||
@@ -43,7 +44,16 @@ function getCategorySheetId(kategoriString: string): string | null {
 export async function POST(request: Request) {
  try {
   const body = await request.json();
-  const {orderId, isResend} = body;
+  const {orderId, isResend, pin} = body;
+
+  // ── Auth: hanya role "validasi" atau master PIN ──
+  const authorized = await verifyRole(pin || "", "validasi");
+  if (!authorized) {
+   return NextResponse.json(
+    {success: false, message: "Akses ditolak. PIN tidak valid."},
+    {status: 401},
+   );
+  }
 
   if (!orderId) {
    return NextResponse.json(
@@ -76,6 +86,14 @@ export async function POST(request: Request) {
   }
 
   const participants = gasData.participants;
+
+  // ── Guard: pastikan participants tidak kosong ──
+  if (!participants || participants.length === 0) {
+   return NextResponse.json(
+    {success: false, message: "Tidak ada peserta ditemukan untuk Order ID ini."},
+    {status: 404},
+   );
+  }
 
   // Ambil nomor koordinator dari baris pertama sebagai acuan Order ini
   const p0Base = participants[0];
@@ -200,7 +218,7 @@ export async function POST(request: Request) {
  } catch (error: any) {
   console.error("Validation Error:", error);
   return NextResponse.json(
-   {success: false, message: error.message || "Internal Server Error"},
+   {success: false, message: "Terjadi kesalahan internal. Coba lagi."},
    {status: 500},
   );
  }

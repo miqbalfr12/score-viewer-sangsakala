@@ -1,11 +1,18 @@
 import { NextResponse } from 'next/server';
+import { verifyRole } from '@/lib/auth';
 
 const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || '';
 const MASTER_SPREADSHEET_ID = '1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8';
 
 export async function POST(request: Request) {
   try {
-    const { orderId } = await request.json();
+    const { orderId, pin } = await request.json();
+
+    // ── Auth: hanya role "validasi" atau master PIN ──
+    const authorized = await verifyRole(pin || "", "validasi");
+    if (!authorized) {
+      return NextResponse.json({ success: false, message: 'Akses ditolak. PIN tidak valid.' }, { status: 401 });
+    }
     
     if (!orderId) {
       return NextResponse.json({ success: false, message: 'Order ID tidak valid' }, { status: 400 });
@@ -61,6 +68,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: data.message }, { status: 400 });
     }
   } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+    console.error("Reject payment error:", error);
+    return NextResponse.json({ success: false, message: 'Terjadi kesalahan internal.' }, { status: 500 });
   }
 }
+
