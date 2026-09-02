@@ -7,6 +7,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import {CheckCircle, XCircle} from "lucide-react";
 import {formatKategori} from "@/lib/format";
+import ParticipantDashboard, { AthleteTimeline, TimelineStep, StepStatus } from "./ParticipantDashboard";
+import { io } from "socket.io-client";
 
 export default function CollectiveDashboard({id}: {id: string}) {
  const router = useRouter();
@@ -14,16 +16,13 @@ export default function CollectiveDashboard({id}: {id: string}) {
  const [loading, setLoading] = useState(true);
  const [uploading, setUploading] = useState(false);
  const [error, setError] = useState("");
- const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
- const toggleRow = (id: string) => {
-  setExpandedRows((prev) => {
-   const next = new Set(prev);
-   if (next.has(id)) next.delete(id);
-   else next.add(id);
-   return next;
-  });
- };
+ const [globalState, setGlobalState] = useState({
+  tanding: false,
+  upp: false,
+  sertifikat: false,
+ });
+ const [isRefreshing, setIsRefreshing] = useState(false);
 
  const fetchDashboard = async () => {
   try {
@@ -44,11 +43,42 @@ export default function CollectiveDashboard({id}: {id: string}) {
 
  useEffect(() => {
   fetchDashboard();
+  const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+  const socket = io(SOCKET_URL);
+  socket.on("sync_global_state", (state: any) => {
+   if (state) setGlobalState((prev) => ({...prev, ...state}));
+  });
+  socket.on("global_state_changed", (state: any) => {
+   if (state) setGlobalState((prev) => ({...prev, ...state}));
+  });
+  socket.on("livescore_updated", async () => {
+   setIsRefreshing(true);
+   await fetchDashboard();
+   setIsRefreshing(false);
+  });
+  socket.on(
+   "push_notification",
+   ({title, body}: {title: string; body: string}) => {
+    if ("Notification" in window && Notification.permission === "granted") {
+     new Notification(title, {body, icon: "/fespatigarut.png"});
+    }
+   }
+  );
+  
+  return () => {
+   socket.disconnect();
+  };
  }, [id]);
 
+ useEffect(() => {
+  if ("Notification" in window && Notification.permission === "default") {
+   Notification.requestPermission();
+  }
+ }, []);
+
  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
+  const selectedFiles = Array.from(e.target.files || []);
+  if (selectedFiles.length === 0) return;
 
   setUploading(true);
   setError("");
@@ -95,16 +125,23 @@ export default function CollectiveDashboard({id}: {id: string}) {
      });
    };
 
-   const base64 = await compressImage(file);
+   const compressedFiles = await Promise.all(
+    selectedFiles.map(async (file, idx) => {
+     const base64 = await compressImage(file);
+     return {
+      fileBase64: base64,
+      mimeType: "image/jpeg",
+      fileName: `Bukti_${data.orderId}_Part${idx + 1}.jpg`,
+     };
+    })
+   );
 
    const res = await fetch("/api/upload-bukti", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({
      orderId: data.orderId,
-     fileBase64: base64,
-     mimeType: "image/jpeg",
-     fileName: `Bukti_${data.orderId}_${file.name}.jpg`,
+     files: compressedFiles,
     }),
    });
    
@@ -171,191 +208,279 @@ export default function CollectiveDashboard({id}: {id: string}) {
   pClasses = "text-blue-700";
  }
 
+ const getStatus = (done: boolean, loading?: boolean): StepStatus => {
+  if (done) return "done";
+  if (loading) return "loading";
+  return "pending";
+ };
+
+ const isDitolak = currentStatus === "ditolak";
+ const isMenungguValidasi =
+  !isLunas &&
+  !isDitolak &&
+  (hasBukti || currentStatus === "menunggu validasi" || currentStatus === "revisi bukti");
+ const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
+
+ const timelineSteps: TimelineStep[] = [
+  {label: "Pendaftaran Kolektif", status: "done"},
+  {label: "Pembayaran & Bukti", status: getStatus(hasBukti || isLunas)},
+  {label: "Validasi Panitia", status: getStatus(isLunas, isMenungguValidasi)},
+  {label: "E-Ticket Diterbitkan", status: getStatus(isLunas)},
+  {label: "Pertandingan Dimulai", status: getStatus(globalState.tanding)},
+  {label: "Pengumuman / UPP", status: getStatus(globalState.upp)},
+  {label: "Sertifikat Elektronik", status: getStatus(globalState.sertifikat)},
+ ];
+
  return (
-  <div className="p-6 bg-white rounded-xl shadow-sm border border-gray-100">
-   <div className="mb-6">
-    <h2 className="text-2xl font-bold text-gray-800">Dashboard Kontingen</h2>
-    <p className="text-gray-500">
-     Koordinator: {data.koordinator} | Order ID: {data.orderId}
-    </p>
+  <div className="max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6">
+   {/* ── 1. PREMIUM HERO HEADER ── */}
+   <motion.div
+    initial={{opacity: 0, y: 20}}
+    animate={{opacity: 1, y: 0}}
+    className="relative rounded-[2rem] overflow-hidden shadow-2xl bg-gray-900 border border-gray-800">
+    <div className="absolute -top-32 -right-32 w-96 h-96 bg-blue-600 rounded-full blur-[100px] opacity-20 pointer-events-none" />
 
-    <div className="mt-4">
-     {!isLunas ? (
-      <div className={`border p-4 rounded-lg mb-6 ${boxClasses}`}>
-       <h3 className={`text-lg font-bold mb-2 ${titleClasses}`}>
-        Status: {statusText}
-       </h3>
-       <p className={`text-sm mb-2 ${pClasses}`}>
-        Total Tagihan:{" "}
-        <strong>Rp {Number(data.total).toLocaleString("id-ID")}</strong>
-       </p>
-
-       {data.statusTagihan?.toLowerCase() === "ditolak" && (
-        <p className="text-sm text-red-600 mb-4 font-medium">
-         ⚠️ Bukti pembayaran Anda ditolak oleh panitia. Harap unggah ulang bukti
-         yang valid.
-        </p>
+    <div className="relative p-8 sm:p-12 flex flex-col items-center text-center">
+     <div className="relative mb-6">
+       <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-gray-800 ring-4 ring-gray-700 flex items-center justify-center text-blue-500 shadow-2xl">
+        <svg
+         className="w-12 h-12 p-2 opacity-80"
+         fill="currentColor"
+         viewBox="0 0 20 20">
+         <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z" />
+        </svg>
+       </div>
+       {isLunas && (
+        <div className="absolute bottom-0 right-0 w-10 h-10 bg-green-500 rounded-full border-4 border-gray-900 flex items-center justify-center shadow-lg transform transition-transform hover:scale-110">
+         <svg
+          className="w-5 h-5 text-white"
+          fill="currentColor"
+          viewBox="0 0 20 20">
+          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+         </svg>
+        </div>
        )}
+     </div>
 
-       {hasBukti && data.statusTagihan?.toLowerCase() !== "ditolak" && (
-        <div className="mt-4 mb-4">
-         <div className="flex items-center space-x-2 text-sm text-green-700 font-medium mb-3">
-          <svg
-           className="w-5 h-5"
-           fill="none"
-           stroke="currentColor"
-           viewBox="0 0 24 24">
-           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            d="M5 13l4 4L19 7"></path>
-          </svg>
-          <span>
-           Bukti pembayaran telah diterima dan sedang menunggu validasi panitia.
+     <h2 className="text-3xl sm:text-4xl font-black text-white mb-2 tracking-tight">
+      {data.koordinator}
+     </h2>
+     <p className="text-blue-400 font-bold text-sm sm:text-base tracking-widest uppercase">
+      KONTINGEN / KOLEKTIF
+     </p>
+     <div className="inline-block mt-4 px-4 py-1.5 rounded-full bg-gray-800 border border-gray-700 text-gray-400 text-sm font-mono tracking-widest shadow-inner">
+      ORDER ID: {data.orderId}
+     </div>
+    </div>
+   </motion.div>
+
+   {/* ── 2. TIMELINE PERJALANAN ── */}
+   <motion.div
+    initial={{opacity: 0, y: 20}}
+    animate={{opacity: 1, y: 0}}
+    transition={{delay: 0.1}}>
+    <AthleteTimeline steps={timelineSteps} />
+   </motion.div>
+
+   {/* ── 3. E-TICKET / VALIDATION CARD ── */}
+   <motion.div
+    initial={{opacity: 0, y: 20}}
+    animate={{opacity: 1, y: 0}}
+    transition={{delay: 0.2}}>
+    {!isLunas ? (
+     <div
+      className={`rounded-[2rem] p-6 sm:p-8 border shadow-xl relative overflow-hidden bg-white ${
+       isDitolak
+        ? "border-red-200"
+        : isMenungguValidasi
+          ? "border-yellow-200"
+          : "border-gray-200"
+      }`}>
+      <div className="relative z-10 space-y-6">
+       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+        <div>
+         <h3
+          className={`text-lg sm:text-xl font-black flex items-center gap-2 ${
+           isDitolak
+            ? "text-red-700"
+            : isMenungguValidasi
+              ? "text-yellow-700"
+              : "text-gray-800"
+          }`}>
+          {isDitolak
+           ? "❌ Bukti Pembayaran Ditolak"
+           : isMenungguValidasi
+             ? "⟳ Sedang Diverifikasi Panitia..."
+             : "⏳ Menunggu Pembayaran"}
+         </h3>
+         <p className="text-xs sm:text-sm text-gray-500 font-medium mt-0.5">
+          {isMenungguValidasi && !isDitolak
+           ? "Panitia sedang mengecek mutasi transfer. Halaman akan update otomatis."
+           : "Silakan selesaikan pembayaran untuk mengaktifkan E-Ticket seluruh peserta."}
+         </p>
+        </div>
+
+         <div className="sm:text-right bg-gray-50 sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-gray-200">
+          <span className="text-xs text-gray-500 font-semibold block">
+           Total Tagihan:
+          </span>
+          <span className="text-2xl font-black text-gray-900">
+           Rp {Number(data.total).toLocaleString("id-ID")}
           </span>
          </div>
-         <div className="flex items-center gap-3">
-          <a
-           href={data.buktiUrl}
-           target="_blank"
-           rel="noreferrer"
-           className="text-xs px-3 py-1.5 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded font-medium transition-colors">
-           Lihat Bukti Terunggah
-          </a>
-          <label className="text-xs px-3 py-1.5 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded font-medium cursor-pointer transition-colors">
-           Ganti Bukti Transfer
-           <input
-            type="file"
-            accept="image/*"
-            onChange={handleUpload}
-            disabled={uploading}
-            className="hidden"
-           />
-          </label>
+        </div>
+
+        {/* Rincian Pendaftar */}
+        <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 mt-4">
+         <h4 className="text-xs font-bold text-gray-500 mb-3 uppercase tracking-wider">Rincian Pendaftar ({data.participants.length} Orang)</h4>
+         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {Object.entries(
+           data.participants.reduce((acc: any, p: any) => {
+            const kat = p["Kategori"] || p["Kategori Lomba"] || "Kategori Lain";
+            acc[kat] = (acc[kat] || 0) + 1;
+            return acc;
+           }, {})
+          ).map(([kategori, count]: [string, any], idx) => {
+           const price = kategori.toLowerCase().includes("official") || kategori.toLowerCase().includes("pendamping") ? 65000 : 185000;
+           const subtotal = price * count;
+           return (
+            <div key={idx} className="flex flex-col text-sm bg-white px-3 py-2 rounded-lg border border-gray-100 shadow-sm gap-1.5">
+             <div className="flex justify-between items-center">
+              <span className="text-gray-700 font-bold truncate pr-2">{formatKategori(kategori)}</span>
+              <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded text-xs">{count} Orang</span>
+             </div>
+             <div className="flex justify-between items-center text-xs text-gray-500 border-t border-gray-50 pt-1.5 mt-0.5">
+              <span>{count} x Rp {price.toLocaleString("id-ID")}</span>
+              <span className="font-bold text-gray-800">Rp {subtotal.toLocaleString("id-ID")}</span>
+             </div>
+            </div>
+           );
+          })}
+         </div>
+        </div>
+
+       {isBelumBayar && (
+        <div className="space-y-4">
+         <div className="p-5 sm:p-6 bg-gradient-to-br from-blue-50/80 to-indigo-50/50 border border-blue-200/80 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="space-y-1">
+           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-100/70 px-2.5 py-0.5 rounded-md">
+            <span>🏦</span> Rekening Resmi Panitia
+           </span>
+           <div className="text-lg font-bold text-gray-800">
+            Bank Central Asia (BCA)
+           </div>
+           <div className="text-2xl sm:text-3xl font-mono font-black text-gray-900 tracking-wider">
+            4460447688
+           </div>
+           <div className="text-sm font-semibold text-gray-600">
+            Atas Nama: <strong className="text-gray-800">Ratih</strong>
+           </div>
+          </div>
+          <button
+           onClick={() => {
+            navigator.clipboard.writeText("4460447688");
+            toast.success("Nomor rekening BCA 4460447688 berhasil disalin!");
+           }}
+           className="self-start sm:self-center px-4 py-2.5 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold rounded-xl border border-blue-200 shadow-sm transition-all flex items-center gap-2 active:scale-95">
+           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+           Salin No. Rekening
+          </button>
          </div>
         </div>
        )}
 
-       {(!hasBukti || data.statusTagihan?.toLowerCase() === "ditolak") && (
-        <div className="mt-4">
-         <p className="text-sm font-medium text-gray-700 mb-2">
-          Silakan unggah bukti transfer Anda di sini:
-         </p>
-         {!uploading && (
-          <input
-           type="file"
-           accept="image/*"
-           onChange={handleUpload}
-           disabled={uploading}
-           className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-          />
-         )}
+       {(hasBukti || isDitolak) && (
+        <div className="space-y-4">
+         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-gray-50 p-4 rounded-xl border border-gray-100">
+          <div className="flex items-center gap-3">
+           <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+            <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+           </div>
+           <div>
+            <p className="text-sm font-bold text-gray-800">Bukti Transfer Terunggah</p>
+            <p className="text-xs text-gray-500">Menunggu pengecekan manual oleh tim finance.</p>
+           </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+           {data.buktiUrl?.split(',').map((url: string, idx: number) => (
+            <a
+             key={idx}
+             href={url.trim()}
+             target="_blank"
+             rel="noreferrer"
+             className="text-xs font-bold px-4 py-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg shadow-sm transition-colors">
+             Lihat Foto Bukti {data.buktiUrl.includes(',') ? `#${idx + 1}` : ''}
+            </a>
+           ))}
+          </div>
+         </div>
         </div>
        )}
-       {uploading && (
-        <p className="text-xs text-blue-600 mt-2 font-bold animate-pulse">
-         Mengunggah file, mohon tunggu...
-        </p>
-       )}
+
+       <div className="pt-4 border-t border-gray-100">
+        <label className={`relative block w-full border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-colors ${uploading ? "bg-gray-50 border-gray-300" : isDitolak ? "bg-red-50 border-red-300 hover:bg-red-100" : "bg-gray-50 border-gray-300 hover:bg-gray-100"}`}>
+         <input type="file" multiple accept="image/*" onChange={handleUpload} disabled={uploading} className="hidden" />
+         <div className="space-y-1">
+          <svg className={`mx-auto h-8 w-8 ${isDitolak ? "text-red-400" : "text-gray-400"}`} stroke="currentColor" fill="none" viewBox="0 0 48 48"><path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <div className="text-sm font-bold text-blue-600">
+           {uploading ? "Mengunggah..." : isDitolak ? "Unggah Ulang Bukti Transfer" : hasBukti ? "Tambah/Ganti Bukti Transfer" : "Klik untuk unggah Bukti Transfer"}
+          </div>
+          <p className="text-xs text-gray-500">Maks. 4MB per foto (Bisa pilih beberapa foto sekaligus)</p>
+         </div>
+        </label>
+       </div>
       </div>
-     ) : (
-      <span className="inline-block mt-2 px-3 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full">
-       PEMBAYARAN LUNAS
-      </span>
-     )}
+     </div>
+    ) : (
+     <div className="rounded-[2rem] p-6 sm:p-8 bg-gradient-to-br from-green-400 to-emerald-600 text-white shadow-xl relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-6">
+      <div className="absolute -right-20 -top-20 w-64 h-64 bg-white opacity-10 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative z-10 flex items-center gap-4">
+       <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+        <CheckCircle className="w-8 h-8 text-white" />
+       </div>
+       <div>
+        <h3 className="text-xl font-black mb-1">Pembayaran Selesai!</h3>
+        <p className="text-green-100 text-sm font-medium">
+         Seluruh peserta dalam kolektif ini telah mendapatkan E-Ticket masing-masing.
+        </p>
+       </div>
+      </div>
+     </div>
+    )}
+   </motion.div>
+
+   <div className="pt-8">
+    <div className="flex items-center justify-between mb-6">
+     <h3 className="text-xl font-black text-gray-800 tracking-tight">
+      Daftar Peserta Kolektif ({data.participants.length})
+     </h3>
+    </div>
+    
+    <div className="flex flex-col gap-12">
+     {data.participants.map((p: any, i: number) => {
+      return (
+       <div key={p["ID Peserta"] || i} className="relative">
+        <div className="bg-gray-50/50 rounded-3xl border-2 border-gray-100 p-2 sm:p-4 overflow-hidden relative">
+         {/* Tab-like Badge */}
+         <div className="absolute top-0 left-0 bg-blue-600 text-white font-black px-6 py-2 text-sm shadow-md z-20 rounded-br-[1.5rem] flex items-center gap-2">
+          <svg className="w-4 h-4 text-blue-200" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" /></svg>
+          PESERTA #{i + 1}
+         </div>
+         <div className="absolute top-0 right-0 w-32 h-32 bg-blue-100/50 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+         <ParticipantDashboard id={p["ID Peserta"]} isNested={true} />
+        </div>
+       </div>
+      );
+     })}
     </div>
    </div>
 
-   <div className="overflow-x-auto mt-6">
-    <h3 className="font-bold text-gray-800 mb-3">
-     Daftar Atlet ({data.participants.length})
-    </h3>
-    <table className="w-full text-xs text-left text-gray-500">
-     <thead className="text-xs text-gray-700 uppercase bg-gray-50">
-      <tr>
-       <th className="px-4 py-3 whitespace-nowrap">Nama & ID</th>
-       <th className="px-4 py-3 whitespace-nowrap">Kategori</th>
-       <th className="px-4 py-3 whitespace-nowrap">No. WA</th>
-       <th className="px-4 py-3 whitespace-nowrap">Kontingen</th>
-       <th className="px-4 py-3 whitespace-nowrap">Sekolah</th>
-       <th className="px-4 py-3 text-center">Aksi</th>
-      </tr>
-     </thead>
-     <tbody className="divide-y divide-gray-100">
-       {data.participants.map((p: any, i: number) => {
-        const isExpanded = expandedRows.has(p["ID Peserta"]);
-        const nama = p["Nama Atlet"] || p["Name"] || p["Nama Peserta"] || "Tanpa Nama";
-        const noWA = p["No WhatsApp"] || p["No WA"] || p["No HP"] || p["No Telepon"] || p["WhatsApp"] || "-";
-        const kontingen = p["Asal Kontingen"] || p["Kontingen"] || p["Club/Komunitas"] || p["Klub"] || "-";
-        const sekolah = p["Asal Sekolah"] || p["Sekolah"] || p["Nama Sekolah"] || "-";
-        
-        return (
-         <React.Fragment key={p["ID Peserta"] || i}>
-          <tr
-           onClick={() => toggleRow(p["ID Peserta"])}
-           className="bg-white hover:bg-gray-50 cursor-pointer transition-colors relative z-10">
-           <td className="px-4 py-3">
-            <div className="font-bold text-gray-900 text-sm">{nama}</div>
-            <div className="text-gray-500 text-[11px]">{p["ID Peserta"]}</div>
-           </td>
-           <td className="px-4 py-3 text-blue-600 font-medium whitespace-nowrap">{formatKategori(p["Kategori"])}</td>
-           <td className="px-4 py-3">{noWA}</td>
-           <td className="px-4 py-3">{kontingen}</td>
-           <td className="px-4 py-3">{sekolah}</td>
-           <td className="px-4 py-3 text-center text-gray-400">
-            <span className={`inline-block transition-transform duration-300 ${isExpanded ? "rotate-180" : "rotate-0"}`}>
-             ▼
-            </span>
-           </td>
-          </tr>
-          <tr className="bg-blue-50/50">
-           <td colSpan={6} className="p-0 border-0">
-            <div
-             className={`grid transition-all duration-300 ease-in-out ${
-              isExpanded
-               ? "grid-rows-[1fr] opacity-100"
-               : "grid-rows-[0fr] opacity-0"
-             }`}
-            >
-             <div className="overflow-hidden">
-              <div className="px-4 py-4 border-t border-blue-100/50">
-               <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-                <div>
-                 <p className="text-xs text-gray-500 mb-1">Status Kehadiran:</p>
-                 {p["Kehadiran"] === "Hadir" ? (
-                  <span className="px-2 py-1 bg-green-100 text-green-700 rounded-md text-xs font-bold inline-block border border-green-200 shadow-sm">
-                   HADIR
-                  </span>
-                 ) : (
-                  <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded-md text-xs font-bold inline-block border border-gray-200 shadow-sm">
-                   BELUM HADIR
-                  </span>
-                 )}
-                </div>
-                {isLunas && (
-                 <button
-                  onClick={(e) => {
-                   e.stopPropagation();
-                   router.push(`/dashboard?peserta=${p["ID Peserta"]}`);
-                  }}
-                  className="bg-blue-600 text-white px-4 py-2 rounded-md font-medium hover:bg-blue-700 transition-colors text-xs shadow-md flex items-center gap-2 transform hover:scale-[1.02] active:scale-95">
-                  Lihat Dasbor Peserta
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-                 </button>
-                )}
-               </div>
-              </div>
-             </div>
-            </div>
-           </td>
-          </tr>
-         </React.Fragment>
-        );
-       })}
-     </tbody>
-    </table>
-   </div>
+   {isRefreshing && (
+    <div className="fixed bottom-4 right-4 bg-red-600 text-white px-4 py-2 rounded-full shadow-lg font-bold text-sm animate-bounce z-[100] flex items-center gap-2">
+     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+     Memperbarui Data...
+    </div>
+   )}
   </div>
  );
 }

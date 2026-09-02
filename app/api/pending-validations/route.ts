@@ -30,21 +30,43 @@ export async function GET() {
    const status = (row["Status Tagihan"] || "").toString().toLowerCase();
    const bukti = row["Bukti Pembayaran"];
    const oid = row["Order ID"];
+   const tipe = row["Tipe"];
 
    const koordinator = row["Koordinator"] || "Anonim";
-   const totalRaw = row["Total Tagihan"] || row["Total Price"] || row["Total Harga"] || "0";
+   const totalRaw =
+    row["Total Tagihan"] || row["Total Price"] || row["Total Harga"] || "0";
    const total = parseFloat(totalRaw.toString().replace(/[^0-9]/g, "")) || 0;
    const email = row["Email"] || "-";
 
    const idPeserta = row["ID Peserta"] || "-";
-   const namaPeserta = row["Name"] || row["Nama Lengkap"] || row["Nama Peserta"] || row["Nama"] || "Tanpa Nama";
+   const namaPeserta =
+    row["Name"] ||
+    row["Nama Lengkap"] ||
+    row["Nama Peserta"] ||
+    row["Nama"] ||
+    "Tanpa Nama";
    const kategori = row["Kategori"] || "-";
-   const noKontak = row["No WhatsApp"] || row["No WA"] || row["No HP"] || row["No Telepon"] || row["WhatsApp"] || "-";
-   const kontingen = row["Asal Kontingen"] || row["Kontingen"] || row["Club/Komunitas"] || row["Klub"] || "-";
-   const sekolah = row["Asal Sekolah"] || row["Sekolah"] || row["Nama Sekolah"] || "-";
-   
+   const noKontak =
+    row["No WhatsApp"] ||
+    row["No WA"] ||
+    row["No HP"] ||
+    row["No Telepon"] ||
+    row["WhatsApp"] ||
+    "-";
+   const kontingen =
+    row["Asal Kontingen"] ||
+    row["Kontingen"] ||
+    row["Club/Komunitas"] ||
+    row["Klub"] ||
+    "-";
+   const sekolah =
+    row["Asal Sekolah"] || row["Sekolah"] || row["Nama Sekolah"] || "-";
+
    // Hitung jumlah slot (peserta / official) berdasarkan koma
-   const kategoriArray = kategori.split(",").map((k: string) => k.trim().toLowerCase()).filter(Boolean);
+   const kategoriArray = kategori
+    .split(",")
+    .map((k: string) => k.trim().toLowerCase())
+    .filter(Boolean);
    let slotsPeserta = 0;
    let slotsOfficial = 0;
    for (const k of kategoriArray) {
@@ -55,15 +77,15 @@ export async function GET() {
     }
    }
 
-   const pesertaData = { 
-    id: idPeserta, 
-    nama: namaPeserta, 
+   const pesertaData = {
+    id: idPeserta,
+    nama: namaPeserta,
     kategori: kategori,
     noKontak,
     kontingen,
     sekolah,
     slotsPeserta,
-    slotsOfficial
+    slotsOfficial,
    };
 
    // Pisahkan berdasarkan Lunas atau Pending (tapi punya bukti)
@@ -71,6 +93,7 @@ export async function GET() {
     if (!lunasOrdersMap[oid]) {
      lunasOrdersMap[oid] = {
       orderId: oid,
+      tipe: tipe,
       koordinator: koordinator,
       buktiUrl: bukti || "",
       total: total,
@@ -79,7 +102,7 @@ export async function GET() {
       jumlahSlotsPeserta: 0,
       jumlahSlotsOfficial: 0,
       pesertaList: [],
-      email
+      email,
      };
     }
     lunasOrdersMap[oid].jumlahPeserta += 1;
@@ -90,6 +113,7 @@ export async function GET() {
     if (!pendingOrdersMap[oid]) {
      pendingOrdersMap[oid] = {
       orderId: oid,
+      tipe: tipe,
       koordinator: koordinator,
       buktiUrl: bukti,
       total: total,
@@ -98,7 +122,7 @@ export async function GET() {
       jumlahSlotsPeserta: 0,
       jumlahSlotsOfficial: 0,
       pesertaList: [],
-      email
+      email,
      };
     }
     pendingOrdersMap[oid].jumlahPeserta += 1;
@@ -109,6 +133,7 @@ export async function GET() {
     if (!belumBayarMap[oid]) {
      belumBayarMap[oid] = {
       orderId: oid,
+      tipe: tipe,
       koordinator: koordinator,
       buktiUrl: "",
       total: total,
@@ -117,7 +142,7 @@ export async function GET() {
       jumlahSlotsPeserta: 0,
       jumlahSlotsOfficial: 0,
       pesertaList: [],
-      email
+      email,
      };
     }
     belumBayarMap[oid].jumlahPeserta += 1;
@@ -131,7 +156,10 @@ export async function GET() {
   const lunasList = Object.values(lunasOrdersMap);
   const belumBayarList = Object.values(belumBayarMap);
 
-  return NextResponse.json({success: true, data: { pending: pendingList, lunas: lunasList, belumBayar: belumBayarList }});
+  return NextResponse.json({
+   success: true,
+   data: {pending: pendingList, lunas: lunasList, belumBayar: belumBayarList},
+  });
  } catch (error: any) {
   return NextResponse.json(
    {success: false, message: error.message},

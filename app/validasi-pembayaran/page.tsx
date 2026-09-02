@@ -83,7 +83,9 @@ export default function ValidasiPembayaranPage() {
    return next;
   });
  };
- const [activeTab, setActiveTab] = useState<"pending" | "lunas" | "belumBayar">("pending");
+ const [activeTab, setActiveTab] = useState<"pending" | "lunas" | "belumBayar">(
+  "pending",
+ );
  const [rejectTarget, setRejectTarget] = useState<string | null>(null);
 
  // === Check Auth on Load ===
@@ -193,7 +195,7 @@ export default function ValidasiPembayaranPage() {
     toast.success(`Pembayaran ${targetOrderId} berhasil ditolak!`);
     // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
     try {
-      fetch("https://socket.sangsakala.com/clear-cache", { method: "POST" });
+     fetch("https://socket.sangsakala.com/clear-cache", {method: "POST"});
     } catch (_) {}
     fetchData(); // Silently refresh real data
    } catch (error: any) {
@@ -250,7 +252,7 @@ export default function ValidasiPembayaranPage() {
     );
     // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
     try {
-      fetch("https://socket.sangsakala.com/clear-cache", { method: "POST" });
+     fetch("https://socket.sangsakala.com/clear-cache", {method: "POST"});
     } catch (_) {}
     if (!isResend) fetchData();
    } catch (error: any) {
@@ -270,30 +272,31 @@ export default function ValidasiPembayaranPage() {
  };
 
  const handleSendInvoice = async (item: any) => {
+  console.log(item);
   playBeep("click");
   toast.info("Mengirim pemberitahuan pembayaran...");
-  try {
-   const response = await fetch("/api/send-invoice", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-     orderId: item.orderId,
-     koordinator: item.koordinator,
-     total: item.total,
-     email: item.email,
-     participants: item.pesertaList
-    }),
-   });
-   const data = await response.json();
-   if (!response.ok || !data.success) {
-    throw new Error(data.message || "Gagal mengirim pesan WhatsApp");
-   }
-   playBeep("success");
-   toast.success("Pemberitahuan berhasil dikirim!");
-  } catch (error: any) {
-   playBeep("error");
-   toast.error("Error: " + error.message);
-  }
+  // try {
+  //  const response = await fetch("/api/send-invoice", {
+  //   method: "POST",
+  //   headers: {"Content-Type": "application/json"},
+  //   body: JSON.stringify({
+  //    orderId: item.orderId,
+  //    koordinator: item.koordinator,
+  //    total: item.total,
+  //    email: item.email,
+  //    participants: item.pesertaList
+  //   }),
+  //  });
+  //  const data = await response.json();
+  //  if (!response.ok || !data.success) {
+  //   throw new Error(data.message || "Gagal mengirim pesan WhatsApp");
+  //  }
+  //  playBeep("success");
+  //  toast.success("Pemberitahuan berhasil dikirim!");
+  // } catch (error: any) {
+  //  playBeep("error");
+  //  toast.error("Error: " + error.message);
+  // }
  };
 
  if (isAuthChecking) {
@@ -620,7 +623,17 @@ export default function ValidasiPembayaranPage() {
        <h3 className="text-lg font-bold text-white flex flex-wrap items-center gap-2">
         Daftar Belum Bayar{" "}
         <span className="text-sm font-normal text-gray-400">
-         ({belumBayarList.length} transaksi, {belumBayarList.reduce((acc, curr) => acc + (curr.jumlahSlotsPeserta || 0), 0)} peserta, {belumBayarList.reduce((acc, curr) => acc + (curr.jumlahSlotsOfficial || 0), 0)} official)
+         ({belumBayarList.length} transaksi,{" "}
+         {belumBayarList.reduce(
+          (acc, curr) => acc + (curr.jumlahSlotsPeserta || 0),
+          0,
+         )}{" "}
+         peserta,{" "}
+         {belumBayarList.reduce(
+          (acc, curr) => acc + (curr.jumlahSlotsOfficial || 0),
+          0,
+         )}{" "}
+         official)
         </span>
        </h3>
        <button
@@ -657,6 +670,7 @@ export default function ValidasiPembayaranPage() {
             <p className="text-sm text-gray-400 font-mono mt-1">
              {item.orderId}
             </p>
+            <p className="text-sm text-gray-400 font-mono mt-1">{item.tipe}</p>
            </div>
 
            <div className="flex items-center gap-4">
@@ -673,21 +687,43 @@ export default function ValidasiPembayaranPage() {
            <button
             onClick={() => toggleRow(item.orderId)}
             className="text-sm text-blue-400 hover:text-blue-300 font-medium flex-1 text-left flex items-center gap-1">
-            {expandedRows.has(item.orderId) ? "Sembunyikan Peserta ▲" : `Lihat ${item.jumlahPeserta} Peserta ▼`}
+            {expandedRows.has(item.orderId)
+             ? "Sembunyikan Peserta ▲"
+             : `Lihat ${item.jumlahPeserta} Peserta ▼`}
            </button>
            <div className="flex gap-2 flex-1 justify-end">
             <button
              onClick={(e) => handleValidate(e, false, item.orderId)}
              disabled={isLoading}
              className="text-center bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
-             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
+             <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24">
+              <path
+               strokeLinecap="round"
+               strokeLinejoin="round"
+               strokeWidth="2"
+               d="M5 13l4 4L19 7"></path>
+             </svg>
              Validasi Manual
             </button>
             <button
              onClick={() => handleSendInvoice(item)}
              disabled={isLoading}
              className="text-center bg-green-600 text-white hover:bg-green-700 px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
-             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+             <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24">
+              <path
+               strokeLinecap="round"
+               strokeLinejoin="round"
+               strokeWidth="2"
+               d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+             </svg>
              Kirim Notif WA
             </button>
            </div>
@@ -710,7 +746,8 @@ export default function ValidasiPembayaranPage() {
                  key={i}
                  className="bg-gray-900/50 p-3 rounded-md border border-gray-700/50">
                  <p className="font-bold text-white text-sm">
-                  {p.nama} <span className="text-gray-500 font-normal">({p.id})</span>
+                  {p.nama}{" "}
+                  <span className="text-gray-500 font-normal">({p.id})</span>
                  </p>
                  <p className="text-xs text-blue-400 font-medium mt-1">
                   {p.kategori}
@@ -740,7 +777,17 @@ export default function ValidasiPembayaranPage() {
        <h3 className="text-lg font-bold text-white">
         Daftar Pembayaran Lunas{" "}
         <span className="text-sm font-normal text-gray-400 ml-1">
-         ({lunasList.length} transaksi, {lunasList.reduce((acc, curr) => acc + (curr.jumlahSlotsPeserta || 0), 0)} peserta, {lunasList.reduce((acc, curr) => acc + (curr.jumlahSlotsOfficial || 0), 0)} official)
+         ({lunasList.length} transaksi,{" "}
+         {lunasList.reduce(
+          (acc, curr) => acc + (curr.jumlahSlotsPeserta || 0),
+          0,
+         )}{" "}
+         peserta,{" "}
+         {lunasList.reduce(
+          (acc, curr) => acc + (curr.jumlahSlotsOfficial || 0),
+          0,
+         )}{" "}
+         official)
         </span>
        </h3>
        <button

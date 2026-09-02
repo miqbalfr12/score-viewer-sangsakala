@@ -29,8 +29,8 @@ interface CategoryScore {
  isPending?: boolean;
  isOfficial?: boolean;
 }
-type StepStatus = "done" | "loading" | "pending";
-interface TimelineStep {
+export type StepStatus = "done" | "loading" | "pending";
+export interface TimelineStep {
  label: string;
  status: StepStatus;
 }
@@ -60,7 +60,7 @@ function StatusPill({
  );
 }
 
-function AthleteTimeline({steps}: {steps: TimelineStep[]}) {
+export function AthleteTimeline({steps}: {steps: TimelineStep[]}) {
  const timelineIcons = [
   // 1. Pendaftaran Online
   <svg
@@ -602,7 +602,7 @@ function CategoryCard({card}: {card: CategoryScore}) {
 }
 
 // --- MAIN ---
-export default function ParticipantDashboard({id}: {id: string}) {
+export default function ParticipantDashboard({id, isNested = false}: {id: string, isNested?: boolean}) {
  const [data, setData] = useState<any>(null);
  const [loading, setLoading] = useState(true);
  const [uploading, setUploading] = useState(false);
@@ -838,7 +838,7 @@ export default function ParticipantDashboard({id}: {id: string}) {
  const kontingen = p["Klub"] || p["Kontingen"] || data.koordinator || "-";
 
  return (
-  <div className="max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6">
+  <div className={isNested ? "space-y-6" : "max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6"}>
    {/* ── 1. PREMIUM HERO HEADER ── */}
    <motion.div
     initial={{opacity: 0, y: 20}}
@@ -846,7 +846,7 @@ export default function ParticipantDashboard({id}: {id: string}) {
     className="relative rounded-[2rem] overflow-hidden shadow-2xl bg-gray-900 border border-gray-800">
     <div className="absolute -top-32 -right-32 w-96 h-96 bg-red-600 rounded-full blur-[100px] opacity-20 pointer-events-none" />
 
-    <div className="relative p-8 sm:p-12 flex flex-col items-center text-center">
+    <div className={`relative flex flex-col items-center text-center ${isNested ? "p-6 sm:p-8" : "p-8 sm:p-12"}`}>
      <div className="relative mb-6">
       {isHadir && p["Foto"] ? (
        <img
@@ -926,10 +926,11 @@ export default function ParticipantDashboard({id}: {id: string}) {
    </motion.div>
 
    {/* ── 2. E-TICKET / VALIDATION CARD ── */}
-   <motion.div
-    initial={{opacity: 0, y: 20}}
-    animate={{opacity: 1, y: 0}}
-    transition={{delay: 0.1}}>
+   {(!isNested || isLunas) && (
+    <motion.div
+     initial={{opacity: 0, y: 20}}
+     animate={{opacity: 1, y: 0}}
+     transition={{delay: 0.1}}>
     {!isLunas ? (
      <div
       className={`rounded-[2rem] p-6 sm:p-8 border shadow-xl relative overflow-hidden bg-white ${
@@ -1161,14 +1162,17 @@ export default function ParticipantDashboard({id}: {id: string}) {
      </div>
     )}
    </motion.div>
+   )}
 
    {/* ── 3. TIMELINE PERJALANAN ── */}
-   <motion.div
-    initial={{opacity: 0, y: 20}}
-    animate={{opacity: 1, y: 0}}
-    transition={{delay: 0.2}}>
-    <AthleteTimeline steps={timelineSteps} />
-   </motion.div>
+   {!isNested && (
+    <motion.div
+     initial={{opacity: 0, y: 20}}
+     animate={{opacity: 1, y: 0}}
+     transition={{delay: 0.2}}>
+     <AthleteTimeline steps={timelineSteps} />
+    </motion.div>
+   )}
 
    {/* ── 4. SCORE CARDS PER KATEGORI ── */}
    {isLunas && (
@@ -1213,9 +1217,9 @@ export default function ParticipantDashboard({id}: {id: string}) {
     </motion.div>
    )}
 
+
    {isRefreshing && (
     <div className="fixed bottom-4 right-4 bg-red-600 text-white px-4 py-2 rounded-full shadow-lg font-bold text-sm animate-bounce z-50 flex items-center gap-2">
-     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
      Memperbarui Data...
     </div>
    )}

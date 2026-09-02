@@ -18,6 +18,7 @@ const sponsors = [
  "AlHarits.png",
  "Kormi Garut.png",
  "Ciomy.png",
+ "dna-ciamis.png",
  "IOD.png",
  "R2Project.png",
 ];
