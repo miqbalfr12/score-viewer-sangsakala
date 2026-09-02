@@ -188,7 +188,10 @@ export default function ValidasiPembayaranPage() {
     const response = await fetch("/api/reject-payment", {
      method: "POST",
      headers: {"Content-Type": "application/json"},
-     body: JSON.stringify({orderId: targetOrderId, pin: sessionStorage.getItem("panitia_pin") || ""}),
+     body: JSON.stringify({
+      orderId: targetOrderId,
+      pin: sessionStorage.getItem("panitia_pin") || "",
+     }),
     });
     const data = await response.json();
     if (!response.ok || !data.success)
@@ -241,7 +244,11 @@ export default function ValidasiPembayaranPage() {
     const response = await fetch("/api/validate-payment", {
      method: "POST",
      headers: {"Content-Type": "application/json"},
-     body: JSON.stringify({orderId: idToValidate, isResend, pin: sessionStorage.getItem("panitia_pin") || ""}),
+     body: JSON.stringify({
+      orderId: idToValidate,
+      isResend,
+      pin: sessionStorage.getItem("panitia_pin") || "",
+     }),
     });
     const data = await response.json();
     if (!response.ok || !data.success)
@@ -275,31 +282,31 @@ export default function ValidasiPembayaranPage() {
  };
 
  const handleSendInvoice = async (item: any) => {
-  console.log(item);
   playBeep("click");
   toast.info("Mengirim pemberitahuan pembayaran...");
-  // try {
-  //  const response = await fetch("/api/send-invoice", {
-  //   method: "POST",
-  //   headers: {"Content-Type": "application/json"},
-  //   body: JSON.stringify({
-  //    orderId: item.orderId,
-  //    koordinator: item.koordinator,
-  //    total: item.total,
-  //    email: item.email,
-  //    participants: item.pesertaList
-  //   }),
-  //  });
-  //  const data = await response.json();
-  //  if (!response.ok || !data.success) {
-  //   throw new Error(data.message || "Gagal mengirim pesan WhatsApp");
-  //  }
-  //  playBeep("success");
-  //  toast.success("Pemberitahuan berhasil dikirim!");
-  // } catch (error: any) {
-  //  playBeep("error");
-  //  toast.error("Error: " + error.message);
-  // }
+  try {
+   const response = await fetch("/api/send-invoice", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+     orderId: item.orderId,
+     koordinator: item.koordinator,
+     total: item.total,
+     email: item.email,
+     participants: item.pesertaList,
+     pin: sessionStorage.getItem("panitia_pin") || "",
+    }),
+   });
+   const data = await response.json();
+   if (!response.ok || !data.success) {
+    throw new Error(data.message || "Gagal mengirim pesan WhatsApp");
+   }
+   playBeep("success");
+   toast.success("Pemberitahuan berhasil dikirim!");
+  } catch (error: any) {
+   playBeep("error");
+   toast.error("Error: " + error.message);
+  }
  };
 
  if (isAuthChecking) {
