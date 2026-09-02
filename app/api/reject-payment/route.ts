@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { verifyRole } from '@/lib/auth';
+import { verifyRole } from '@/app/lib/auth';
 
 const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || '';
 const MASTER_SPREADSHEET_ID = '1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8';

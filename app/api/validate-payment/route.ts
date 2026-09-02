@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import CryptoJS from "crypto-js";
 import React from "react";
 import {KUMPULAN_SHEET} from "@/lib/constants";
-import {verifyRole} from "@/lib/auth";
+import {verifyRole} from "@/app/lib/auth";
 
 const GAS_URL =
  process.env.SCORE_VIEWER_GAS_URL ||

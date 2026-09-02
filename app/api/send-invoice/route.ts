@@ -1,5 +1,5 @@
 import {NextResponse} from "next/server";
-import {verifyRole} from "@/lib/auth";
+import {verifyRole} from "@/app/lib/auth";
 
 const WA_BOT_URL =
  process.env.URL_WABOT || "http://localhost:3001/webhook-kirim";

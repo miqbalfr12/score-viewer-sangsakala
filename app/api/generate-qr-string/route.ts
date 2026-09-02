@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import CryptoJS from "crypto-js";
-import { verifyRole } from "@/lib/auth";
+import { verifyRole } from "@/app/lib/auth";
 
 export async function POST(req: Request) {
   try {

@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import Papa from "papaparse";
-import {verifyRole} from "@/lib/auth";
+import {verifyRole} from "@/app/lib/auth";
 
 const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
 const CSV_URL = `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Pendaftaran%20Event`;
