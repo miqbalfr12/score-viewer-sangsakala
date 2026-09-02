@@ -54,13 +54,17 @@ export async function POST(request: Request) {
       }
     }
 
-    // Jika sampai sini berarti semua retry gagal, kita simpan di antrean lokal
+    // Jika sampai sini berarti semua retry gagal, kita simpan di antrean proxy server
     const payload = { dataEntryName, queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl };
-    // Import helper (dynamic import supaya tidak error kalau pathnya beda)
-    const { enqueue } = require('@/app/lib/queueHelper');
-    enqueue('input-score', payload, lastErrorMsg || "Gagal menghubungi server Google setelah beberapa percobaan.");
     
-    console.warn(`[input-score] 📦 Data disimpan di antrean lokal karena Google sibuk.`);
+    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+    await fetch(`${socketUrl}/dlq`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: 'input-score', payload, errorMsg: lastErrorMsg || "Google Sibuk" })
+    }).catch(e => console.error("Gagal nyimpan ke DLQ Proxy:", e));
+
+    console.warn(`[input-score] 📦 Data disimpan di antrean Proxy Server karena Google sibuk.`);
     return NextResponse.json({ 
       success: true, 
       message: "Server Google sibuk. Data diamankan di server lokal dan akan diupload ulang oleh Admin.", 

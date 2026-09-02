@@ -1,8 +1,8 @@
-﻿import { NextResponse } from 'next/server';
-import { getQueue, dequeue, QueueItem } from '@/app/lib/queueHelper';
+import { NextResponse } from 'next/server';
 import { verifyRole } from '@/app/lib/auth';
 
 const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || '';
+const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
 
 export async function GET(request: Request) {
   try {
@@ -15,9 +15,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
 
-    const queue = getQueue();
+    const res = await fetch(`${SOCKET_URL}/dlq`);
+    const json = await res.json();
+    const queue = json.data || [];
+
     // Supaya aman, jangan kirim base64 ke frontend karena berat
-    const safeQueue = queue.map((item: QueueItem) => {
+    const safeQueue = queue.map((item: any) => {
       const safePayload = { ...item.payload };
       if (safePayload.fileBase64) {
         safePayload.fileBase64 = "[BASE64_IMAGE_OMITTED]";
@@ -41,13 +44,16 @@ export async function POST(request: Request) {
     }
 
     if (action === 'delete') {
-      dequeue(id);
+      await fetch(`${SOCKET_URL}/dlq/${id}`, { method: 'DELETE' });
       return NextResponse.json({ success: true, message: "Item dihapus dari antrean" });
     }
 
     if (action === 'retry') {
-      const queue = getQueue();
-      const item = queue.find(q => q.id === id);
+      const resQ = await fetch(`${SOCKET_URL}/dlq`);
+      const jsonQ = await resQ.json();
+      const queue = jsonQ.data || [];
+      const item = queue.find((q: any) => q.id === id);
+      
       if (!item) {
         return NextResponse.json({ success: false, message: "Item tidak ditemukan" }, { status: 404 });
       }
@@ -71,8 +77,8 @@ export async function POST(request: Request) {
       try {
         const data = JSON.parse(text);
         if (data.status === 'success') {
-          // Berhasil! Hapus dari queue
-          dequeue(id);
+          // Berhasil! Hapus dari queue proxy
+          await fetch(`${SOCKET_URL}/dlq/${id}`, { method: 'DELETE' });
           return NextResponse.json({ success: true, message: data.message });
         } else {
           return NextResponse.json({ success: false, message: data.message }, { status: 400 });
