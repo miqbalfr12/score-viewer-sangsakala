@@ -3,7 +3,7 @@ import { KUMPULAN_SHEET } from "@/lib/constants";
 
 const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
 const API_KEY = process.env.GOOGLE_API_KEY;
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+const SOCKET_URL = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
 const MAX_RETRY = 3;
 
 export const revalidate = 0;

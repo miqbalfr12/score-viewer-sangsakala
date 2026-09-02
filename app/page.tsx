@@ -24,7 +24,7 @@ const pageCache = new Map<string, {data: any; expiry: number; staleData?: any}>(
 const PAGE_CACHE_TTL = 10 * 1000; // 10 detik
 const MAX_RETRY = 3;
 
-const SOCKET_URL_SERVER = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+const SOCKET_URL_SERVER = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
 
 // Fetch dengan retry + exponential backoff: 1s → 2s → 4s
 async function fetchWithRetry(url: string, cacheKey: string): Promise<any> {

@@ -60,7 +60,7 @@ export async function POST(request: Request) {
 
     // Jika sampai sini berarti semua retry gagal, simpan ke DLQ Proxy
     const payload = { runnerName, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName };
-    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+    const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
     await fetch(`${socketUrl}/dlq`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

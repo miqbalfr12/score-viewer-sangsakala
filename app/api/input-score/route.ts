@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     // Jika sampai sini berarti semua retry gagal, kita simpan di antrean proxy server
     const payload = { dataEntryName, queueRowIndex, idPeserta, kategori, tahapan, rambahan, scores, photoUrl };
     
-    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+    const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
     await fetch(`${socketUrl}/dlq`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

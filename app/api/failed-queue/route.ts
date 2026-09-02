@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { verifyRole } from '@/app/lib/auth';
 
 const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || '';
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+const SOCKET_URL = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
 
 export async function GET(request: Request) {
   try {

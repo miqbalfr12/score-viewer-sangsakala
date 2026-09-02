@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { KUMPULAN_SHEET } from "@/lib/constants";
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+const SOCKET_URL = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
 const API_KEY = process.env.GOOGLE_API_KEY;
 
 // Cache menyimpan data + waktu kedaluwarsa + data terakhir yang berhasil (stale)
