@@ -14,7 +14,38 @@ export default function CollectiveDashboard({id}: {id: string}) {
  const router = useRouter();
  const [data, setData] = useState<any>(null);
  const [loading, setLoading] = useState(true);
- const [uploading, setUploading] = useState(false);
+ 
+  const [uploading, setUploading] = useState(false);
+  const [formProvinsi, setFormProvinsi] = useState("");
+  const [formKabupaten, setFormKabupaten] = useState("");
+  const [isSubmittingWilayah, setIsSubmittingWilayah] = useState(false);
+
+  const handleUpdateWilayah = async () => {
+    if (!formProvinsi || !formKabupaten) {
+       showModal("Mohon isi Provinsi dan Kabupaten/Kota terlebih dahulu.");
+       return;
+    }
+    setIsSubmittingWilayah(true);
+    try {
+      const res = await fetch("/api/update-wilayah", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: id, provinsi: formProvinsi, kabupatenKota: formKabupaten })
+      });
+      const result = await res.json();
+      if (result.success) {
+         showModal("Data wilayah berhasil diperbarui!");
+         await fetchDashboard();
+      } else {
+         showModal(result.message || "Gagal memperbarui data.");
+      }
+    } catch (e: any) {
+      showModal("Terjadi kesalahan sistem: " + e.message);
+    } finally {
+      setIsSubmittingWilayah(false);
+    }
+  };
+     
  const [error, setError] = useState("");
  // Map: { [participantId]: CategoryScore[] }
  const [collectiveScores, setCollectiveScores] = useState<Record<string, any[]>>({});

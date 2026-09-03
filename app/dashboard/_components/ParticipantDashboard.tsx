@@ -613,7 +613,38 @@ export default function ParticipantDashboard({
 }) {
  const [data, setData] = useState<any>(null);
  const [loading, setLoading] = useState(true);
- const [uploading, setUploading] = useState(false);
+ 
+  const [uploading, setUploading] = useState(false);
+  const [formProvinsi, setFormProvinsi] = useState("");
+  const [formKabupaten, setFormKabupaten] = useState("");
+  const [isSubmittingWilayah, setIsSubmittingWilayah] = useState(false);
+
+  const handleUpdateWilayah = async () => {
+    if (!formProvinsi || !formKabupaten) {
+       showModal("Mohon isi Provinsi dan Kabupaten/Kota terlebih dahulu.");
+       return;
+    }
+    setIsSubmittingWilayah(true);
+    try {
+      const res = await fetch("/api/update-wilayah", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: id, provinsi: formProvinsi, kabupatenKota: formKabupaten })
+      });
+      const result = await res.json();
+      if (result.success) {
+         showModal("Data wilayah berhasil diperbarui!");
+         await fetchDashboard();
+      } else {
+         showModal(result.message || "Gagal memperbarui data.");
+      }
+    } catch (e: any) {
+      showModal("Terjadi kesalahan sistem: " + e.message);
+    } finally {
+      setIsSubmittingWilayah(false);
+    }
+  };
+     
  const [error, setError] = useState("");
  const [qrCode, setQrCode] = useState("");
  // Gunakan prefetchedScores dari parent jika ada, fallback ke fetch sendiri
@@ -863,20 +894,32 @@ export default function ParticipantDashboard({
   <div className={isNested ? "space-y-6" : "max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6"}>
 
      {isProfileIncomplete && (
-       <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 mb-6 rounded-r-lg shadow-sm">
-         <div className="flex">
-           <div className="flex-shrink-0">
-             <svg className="h-5 w-5 text-yellow-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-               <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-             </svg>
+       <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-400 p-5 sm:p-6 mb-6 rounded-2xl shadow-sm">
+         <h3 className="text-lg font-bold text-yellow-900 mb-2 flex items-center gap-2">
+           <svg className="w-6 h-6 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+           Lengkapi Data Wilayah Anda
+         </h3>
+         <p className="text-sm text-yellow-800 mb-4 font-medium">
+           Kebijakan baru: Anda wajib mengisi <strong>Provinsi</strong> dan <strong>Kabupaten/Kota</strong> agar E-Sertifikat dan pencatatan ranking berjalan lancar. Silakan isi form di bawah ini sekarang:
+         </p>
+         
+         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+           <div>
+             <label className="block text-xs font-bold text-yellow-900 mb-1">PROVINSI</label>
+             <input type="text" value={formProvinsi} onChange={e => setFormProvinsi(e.target.value)} placeholder="Contoh: Jawa Barat" className="w-full px-4 py-2.5 rounded-xl border border-yellow-300 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none transition-all" />
            </div>
-           <div className="ml-3">
-             <h3 className="text-sm font-bold text-yellow-800">Lengkapi Data Anda!</h3>
-             <div className="mt-2 text-sm text-yellow-700">
-               <p>Halo kak, <strong>Provinsi</strong> dan/atau <strong>Kabupaten/Kota</strong> Anda belum tercatat di sistem kami (kebijakan data baru). Mohon WA Panitia untuk melengkapinya agar Sertifikat & Piagam dapat dicetak dengan benar.</p>
-             </div>
+           <div>
+             <label className="block text-xs font-bold text-yellow-900 mb-1">KABUPATEN / KOTA</label>
+             <input type="text" value={formKabupaten} onChange={e => setFormKabupaten(e.target.value)} placeholder="Contoh: Kota Bandung" className="w-full px-4 py-2.5 rounded-xl border border-yellow-300 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none transition-all" />
            </div>
          </div>
+         
+         <button 
+           onClick={handleUpdateWilayah} 
+           disabled={isSubmittingWilayah || !formProvinsi || !formKabupaten}
+           className="mt-4 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all w-full sm:w-auto flex items-center justify-center gap-2">
+           {isSubmittingWilayah ? "Menyimpan..." : "Simpan Data Wilayah"}
+         </button>
        </div>
      )}
   
