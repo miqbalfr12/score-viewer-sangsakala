@@ -256,7 +256,13 @@ export default function CollectiveDashboard({id}: {id: string}) {
  };
 
  const isDitolak = currentStatus === "ditolak";
- const isMenungguValidasi =
+ 
+   const p = data.participants[0] || {};
+   const isProvinsiMissing = !p["Provinsi"] || p["Provinsi"] === "-" || p["Provinsi"].trim() === "";
+   const isKabupatenMissing = !p["Kabupaten/Kota"] || p["Kabupaten/Kota"] === "-" || p["Kabupaten/Kota"].trim() === "";
+   const isProfileIncomplete = isProvinsiMissing || isKabupatenMissing;
+    
+   const isMenungguValidasi =
   !isLunas &&
   !isDitolak &&
   (hasBukti || currentStatus === "menunggu validasi" || currentStatus === "revisi bukti");
