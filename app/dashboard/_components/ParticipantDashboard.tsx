@@ -888,38 +888,71 @@ export default function ParticipantDashboard({
   
 
  return (
-  <div className={isNested ? "space-y-6" : "max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6"}>
+  <div
+   className={
+    isNested
+     ? "space-y-6"
+     : "max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6"
+   }>
+   {isProfileIncomplete && (
+    <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-400 p-5 sm:p-6 mb-6 rounded-2xl shadow-sm">
+     <h3 className="text-lg font-bold text-yellow-900 mb-2 flex items-center gap-2">
+      <svg
+       className="w-6 h-6 text-yellow-500"
+       fill="none"
+       viewBox="0 0 24 24"
+       stroke="currentColor">
+       <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+       />
+      </svg>
+      Lengkapi Data Wilayah Anda
+     </h3>
+     <p className="text-sm text-yellow-800 mb-4 font-medium">
+      Kebijakan baru: Anda wajib mengisi <strong>Provinsi</strong> dan{" "}
+      <strong>Kabupaten/Kota</strong> agar E-Sertifikat dan pencatatan ranking
+      berjalan lancar. Silakan isi form di bawah ini sekarang:
+     </p>
 
-     {isProfileIncomplete && (
-       <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-400 p-5 sm:p-6 mb-6 rounded-2xl shadow-sm">
-         <h3 className="text-lg font-bold text-yellow-900 mb-2 flex items-center gap-2">
-           <svg className="w-6 h-6 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-           Lengkapi Data Wilayah Anda
-         </h3>
-         <p className="text-sm text-yellow-800 mb-4 font-medium">
-           Kebijakan baru: Anda wajib mengisi <strong>Provinsi</strong> dan <strong>Kabupaten/Kota</strong> agar E-Sertifikat dan pencatatan ranking berjalan lancar. Silakan isi form di bawah ini sekarang:
-         </p>
-         
-         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-           <div>
-             <label className="block text-xs font-bold text-yellow-900 mb-1">PROVINSI</label>
-             <input type="text" value={formProvinsi} onChange={e => setFormProvinsi(e.target.value)} placeholder="Contoh: Jawa Barat" className="w-full px-4 py-2.5 rounded-xl border border-yellow-300 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none transition-all" />
-           </div>
-           <div>
-             <label className="block text-xs font-bold text-yellow-900 mb-1">KABUPATEN / KOTA</label>
-             <input type="text" value={formKabupaten} onChange={e => setFormKabupaten(e.target.value)} placeholder="Contoh: Kota Bandung" className="w-full px-4 py-2.5 rounded-xl border border-yellow-300 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none transition-all" />
-           </div>
-         </div>
-         
-         <button 
-           onClick={handleUpdateWilayah} 
-           disabled={isSubmittingWilayah || !formProvinsi || !formKabupaten}
-           className="mt-4 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all w-full sm:w-auto flex items-center justify-center gap-2">
-           {isSubmittingWilayah ? "Menyimpan..." : "Simpan Data Wilayah"}
-         </button>
-       </div>
-     )}
-  
+     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+       <label className="block text-xs font-bold text-yellow-900 mb-1">
+        PROVINSI
+       </label>
+       <input
+        type="text"
+        value={formProvinsi}
+        onChange={(e) => setFormProvinsi(e.target.value)}
+        placeholder="Contoh: Jawa Barat"
+        className="w-full px-4 py-2.5 rounded-xl border border-yellow-300 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none text-black transition-all"
+       />
+      </div>
+      <div>
+       <label className="block text-xs font-bold text-yellow-900 mb-1">
+        KABUPATEN / KOTA
+       </label>
+       <input
+        type="text"
+        value={formKabupaten}
+        onChange={(e) => setFormKabupaten(e.target.value)}
+        placeholder="Contoh: Kota Bandung"
+        className="w-full px-4 py-2.5 rounded-xl border border-yellow-300 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none text-black transition-all"
+       />
+      </div>
+     </div>
+
+     <button
+      onClick={handleUpdateWilayah}
+      disabled={isSubmittingWilayah || !formProvinsi || !formKabupaten}
+      className="mt-4 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all w-full sm:w-auto flex items-center justify-center gap-2">
+      {isSubmittingWilayah ? "Menyimpan..." : "Simpan Data Wilayah"}
+     </button>
+    </div>
+   )}
+
    {/* ── 1. PREMIUM HERO HEADER ── */}
    <motion.div
     initial={{opacity: 0, y: 20}}
@@ -927,7 +960,8 @@ export default function ParticipantDashboard({
     className="relative rounded-[2rem] overflow-hidden shadow-2xl bg-gray-900 border border-gray-800">
     <div className="absolute -top-32 -right-32 w-96 h-96 bg-red-600 rounded-full blur-[100px] opacity-20 pointer-events-none" />
 
-    <div className={`relative flex flex-col items-center text-center ${isNested ? "p-6 sm:p-8" : "p-8 sm:p-12"}`}>
+    <div
+     className={`relative flex flex-col items-center text-center ${isNested ? "p-6 sm:p-8" : "p-8 sm:p-12"}`}>
      <div className="relative mb-6">
       {isHadir && p["Foto"] ? (
        <img
@@ -1012,77 +1046,151 @@ export default function ParticipantDashboard({
      initial={{opacity: 0, y: 20}}
      animate={{opacity: 1, y: 0}}
      transition={{delay: 0.1}}>
-    {!isLunas ? (
-     <div
-      className={`rounded-[2rem] p-6 sm:p-8 border shadow-xl relative overflow-hidden bg-white ${
-       isDitolak
-        ? "border-red-200"
-        : isMenungguValidasi
-          ? "border-yellow-200"
-          : "border-gray-200"
-      }`}>
-      <div className="relative z-10 space-y-6">
-       {/* Header Card: Status & Total */}
-       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
-        <div>
-         <h3
-          className={`text-lg sm:text-xl font-black flex items-center gap-2 ${
-           isDitolak
-            ? "text-red-700"
+     {!isLunas ? (
+      <div
+       className={`rounded-[2rem] p-6 sm:p-8 border shadow-xl relative overflow-hidden bg-white ${
+        isDitolak
+         ? "border-red-200"
+         : isMenungguValidasi
+           ? "border-yellow-200"
+           : "border-gray-200"
+       }`}>
+       <div className="relative z-10 space-y-6">
+        {/* Header Card: Status & Total */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+         <div>
+          <h3
+           className={`text-lg sm:text-xl font-black flex items-center gap-2 ${
+            isDitolak
+             ? "text-red-700"
+             : isMenungguValidasi
+               ? "text-yellow-700"
+               : "text-gray-800"
+           }`}>
+           {isDitolak
+            ? "❌ Bukti Pembayaran Ditolak"
             : isMenungguValidasi
-              ? "text-yellow-700"
-              : "text-gray-800"
-          }`}>
-          {isDitolak
-           ? "❌ Bukti Pembayaran Ditolak"
-           : isMenungguValidasi
-             ? "⟳ Sedang Diverifikasi Panitia..."
-             : "⏳ Menunggu Pembayaran"}
-         </h3>
-         <p className="text-xs sm:text-sm text-gray-500 font-medium mt-0.5">
-          {isMenungguValidasi && !isDitolak
-           ? "Panitia sedang mengecek mutasi transfer. Halaman akan update otomatis."
-           : "Silakan selesaikan pembayaran untuk mendapatkan E-Ticket & QR Code Registrasi."}
-         </p>
+              ? "⟳ Sedang Diverifikasi Panitia..."
+              : "⏳ Menunggu Pembayaran"}
+          </h3>
+          <p className="text-xs sm:text-sm text-gray-500 font-medium mt-0.5">
+           {isMenungguValidasi && !isDitolak
+            ? "Panitia sedang mengecek mutasi transfer. Halaman akan update otomatis."
+            : "Silakan selesaikan pembayaran untuk mendapatkan E-Ticket & QR Code Registrasi."}
+          </p>
+         </div>
+
+         <div className="sm:text-right bg-gray-50 sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-gray-200">
+          <span className="text-xs text-gray-500 font-semibold block">
+           Total Tagihan:
+          </span>
+          <span className="text-2xl font-black text-gray-900">
+           Rp {Number(data.total).toLocaleString("id-ID")}
+          </span>
+         </div>
         </div>
 
-        <div className="sm:text-right bg-gray-50 sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-gray-200">
-         <span className="text-xs text-gray-500 font-semibold block">
-          Total Tagihan:
-         </span>
-         <span className="text-2xl font-black text-gray-900">
-          Rp {Number(data.total).toLocaleString("id-ID")}
-         </span>
-        </div>
-       </div>
+        {/* Body: Rekening & Instruksi (jika belum bayar) */}
+        {isBelumBayar && (
+         <div className="space-y-4">
+          <div className="p-5 sm:p-6 bg-gradient-to-br from-blue-50/80 to-indigo-50/50 border border-blue-200/80 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+           <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-100/70 px-2.5 py-0.5 rounded-md">
+             <span>🏦</span> Rekening Resmi Panitia
+            </span>
+            <div className="text-lg font-bold text-gray-800">
+             Bank Central Asia (BCA)
+            </div>
+            <div className="text-2xl sm:text-3xl font-mono font-black text-gray-900 tracking-wider">
+             4460447688
+            </div>
+            <div className="text-sm font-semibold text-gray-600">
+             Atas Nama: <strong className="text-gray-800">Ratih</strong>
+            </div>
+           </div>
 
-       {/* Body: Rekening & Instruksi (jika belum bayar) */}
-       {isBelumBayar && (
-        <div className="space-y-4">
-         <div className="p-5 sm:p-6 bg-gradient-to-br from-blue-50/80 to-indigo-50/50 border border-blue-200/80 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-          <div className="space-y-1">
-           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-100/70 px-2.5 py-0.5 rounded-md">
-            <span>🏦</span> Rekening Resmi Panitia
-           </span>
-           <div className="text-lg font-bold text-gray-800">
-            Bank Central Asia (BCA)
-           </div>
-           <div className="text-2xl sm:text-3xl font-mono font-black text-gray-900 tracking-wider">
-            4460447688
-           </div>
-           <div className="text-sm font-semibold text-gray-600">
-            Atas Nama: <strong className="text-gray-800">Ratih</strong>
-           </div>
+           <button
+            onClick={() => {
+             navigator.clipboard.writeText("4460447688");
+             showModal("Nomor rekening BCA 4460447688 berhasil disalin!");
+            }}
+            className="self-start sm:self-center px-4 py-2.5 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold rounded-xl border border-blue-200 shadow-sm transition-all flex items-center gap-2 active:scale-95">
+            <svg
+             className="w-4 h-4"
+             fill="none"
+             viewBox="0 0 24 24"
+             stroke="currentColor">
+             <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+             />
+            </svg>
+            Salin No. Rekening
+           </button>
           </div>
 
-          <button
-           onClick={() => {
-            navigator.clipboard.writeText("4460447688");
-            showModal("Nomor rekening BCA 4460447688 berhasil disalin!");
-           }}
-           className="self-start sm:self-center px-4 py-2.5 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold rounded-xl border border-blue-200 shadow-sm transition-all flex items-center gap-2 active:scale-95">
+          <p className="text-xs sm:text-sm text-gray-500 text-center">
+           Setelah transfer berhasil, foto / screenshot bukti transfer lalu klik
+           tombol di bawah ini:
+          </p>
+         </div>
+        )}
+
+        {/* Footer Action Button */}
+        <div>
+         {uploading ? (
+          <div className="w-full flex items-center justify-center gap-3 text-center px-6 py-4 rounded-2xl font-bold text-gray-700 bg-gray-100 border border-gray-200 shadow-inner">
+           <div className="w-5 h-5 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
+           <span>Sedang mengunggah bukti transfer ...</span>
+          </div>
+         ) : hasBukti && !isDitolak ? (
+          <div className="space-y-2">
+           {data.buktiUrl.split(",").map((urlItem: string, idx: number) => {
+            const cleanUrl = urlItem.trim();
+            if (!cleanUrl) return null;
+            return (
+             <a
+              key={idx}
+              href={cleanUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 text-center px-6 py-3.5 bg-white border-2 border-gray-200 hover:border-gray-300 text-gray-800 rounded-2xl font-bold shadow-sm hover:bg-gray-50 transition-all text-sm">
+              <svg
+               className="w-4 h-4 text-gray-600"
+               fill="none"
+               viewBox="0 0 24 24"
+               stroke="currentColor">
+               <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+               />
+               <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+               />
+              </svg>
+              {data.buktiUrl.split(",").length > 1
+               ? `Lihat Foto Bukti #${idx + 1}`
+               : "Lihat Bukti Transfer yang Telah Diunggah"}
+             </a>
+            );
+           })}
+          </div>
+         ) : (
+          <label
+           className={`w-full flex items-center justify-center gap-2 text-center cursor-pointer px-6 py-4 rounded-2xl font-bold text-white shadow-lg transition-all hover:scale-[1.01] active:scale-98 ${
+            isDitolak
+             ? "bg-red-600 hover:bg-red-700 shadow-red-500/20"
+             : "bg-gray-900 hover:bg-black shadow-gray-900/20"
+           }`}>
            <svg
-            className="w-4 h-4"
+            className="w-5 h-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor">
@@ -1090,159 +1198,85 @@ export default function ParticipantDashboard({
              strokeLinecap="round"
              strokeLinejoin="round"
              strokeWidth={2}
-             d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+             d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
             />
            </svg>
-           Salin No. Rekening
-          </button>
-         </div>
-
-         <p className="text-xs sm:text-sm text-gray-500 text-center">
-          Setelah transfer berhasil, foto / screenshot bukti transfer lalu klik
-          tombol di bawah ini:
-         </p>
-        </div>
-       )}
-
-       {/* Footer Action Button */}
-       <div>
-        {uploading ? (
-         <div className="w-full flex items-center justify-center gap-3 text-center px-6 py-4 rounded-2xl font-bold text-gray-700 bg-gray-100 border border-gray-200 shadow-inner">
-          <div className="w-5 h-5 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          <span>Sedang mengunggah bukti transfer ...</span>
-         </div>
-        ) : hasBukti && !isDitolak ? (
-         <div className="space-y-2">
-          {data.buktiUrl.split(",").map((urlItem: string, idx: number) => {
-           const cleanUrl = urlItem.trim();
-           if (!cleanUrl) return null;
-           return (
-            <a
-             key={idx}
-             href={cleanUrl}
-             target="_blank"
-             rel="noreferrer"
-             className="w-full inline-flex items-center justify-center gap-2 text-center px-6 py-3.5 bg-white border-2 border-gray-200 hover:border-gray-300 text-gray-800 rounded-2xl font-bold shadow-sm hover:bg-gray-50 transition-all text-sm">
-             <svg
-              className="w-4 h-4 text-gray-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor">
-              <path
-               strokeLinecap="round"
-               strokeLinejoin="round"
-               strokeWidth={2}
-               d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-              />
-              <path
-               strokeLinecap="round"
-               strokeLinejoin="round"
-               strokeWidth={2}
-               d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-              />
-             </svg>
-             {data.buktiUrl.split(",").length > 1
-              ? `Lihat Foto Bukti #${idx + 1}`
-              : "Lihat Bukti Transfer yang Telah Diunggah"}
-            </a>
-           );
-          })}
-         </div>
-        ) : (
-         <label
-          className={`w-full flex items-center justify-center gap-2 text-center cursor-pointer px-6 py-4 rounded-2xl font-bold text-white shadow-lg transition-all hover:scale-[1.01] active:scale-98 ${
-           isDitolak
-            ? "bg-red-600 hover:bg-red-700 shadow-red-500/20"
-            : "bg-gray-900 hover:bg-black shadow-gray-900/20"
-          }`}>
-          <svg
-           className="w-5 h-5"
-           fill="none"
-           viewBox="0 0 24 24"
-           stroke="currentColor">
-           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+           {isDitolak
+            ? "Unggah Ulang Bukti Transfer (Bisa >1 Foto)"
+            : "Unggah Bukti Transfer (Bisa >1 Foto)"}
+           <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handleUpload}
+            disabled={uploading}
+            className="hidden"
            />
-          </svg>
-          {isDitolak
-           ? "Unggah Ulang Bukti Transfer (Bisa >1 Foto)"
-           : "Unggah Bukti Transfer (Bisa >1 Foto)"}
-          <input
-           type="file"
-           accept="image/*"
-           multiple
-           onChange={handleUpload}
-           disabled={uploading}
-           className="hidden"
-          />
-         </label>
-        )}
+          </label>
+         )}
+        </div>
        </div>
       </div>
-     </div>
-    ) : (
-     <div className="relative bg-white rounded-[2rem] shadow-xl shadow-gray-200/50 border border-gray-200 overflow-hidden">
-      <div
-       className={`px-6 py-4 text-center ${isHadir ? "bg-green-600" : "bg-gray-900"}`}>
-       <h3 className="text-white font-black tracking-[0.2em] uppercase text-sm drop-shadow-sm">
-        {isHadir ? "✓ AKSES PERTANDINGAN DIBERIKAN" : "E-TICKET REGISTRASI"}
-       </h3>
-      </div>
-      <div className="p-8 sm:p-12 flex flex-col items-center relative">
-       {isHadir ? (
-        <div className="text-center relative z-10">
-         <div className="w-24 h-24 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 ring-8 ring-green-50 shadow-inner border border-green-100">
-          <svg
-           className="w-12 h-12"
-           fill="none"
-           viewBox="0 0 24 24"
-           stroke="currentColor"
-           strokeWidth={3}>
-           <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M5 13l4 4L19 7"
-           />
-          </svg>
+     ) : (
+      <div className="relative bg-white rounded-[2rem] shadow-xl shadow-gray-200/50 border border-gray-200 overflow-hidden">
+       <div
+        className={`px-6 py-4 text-center ${isHadir ? "bg-green-600" : "bg-gray-900"}`}>
+        <h3 className="text-white font-black tracking-[0.2em] uppercase text-sm drop-shadow-sm">
+         {isHadir ? "✓ AKSES PERTANDINGAN DIBERIKAN" : "E-TICKET REGISTRASI"}
+        </h3>
+       </div>
+       <div className="p-8 sm:p-12 flex flex-col items-center relative">
+        {isHadir ? (
+         <div className="text-center relative z-10">
+          <div className="w-24 h-24 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6 ring-8 ring-green-50 shadow-inner border border-green-100">
+           <svg
+            className="w-12 h-12"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={3}>
+            <path
+             strokeLinecap="round"
+             strokeLinejoin="round"
+             d="M5 13l4 4L19 7"
+            />
+           </svg>
+          </div>
+          <h3 className="text-2xl font-black text-gray-900 mb-2">
+           Daftar Ulang / Pengecekan Alat / Absen!
+          </h3>
+          <p className="text-gray-500 font-medium max-w-sm mx-auto">
+           Silakan menuju area pertandingan. Semoga mendapatkan hasil yang
+           terbaik di ajang ini.
+          </p>
          </div>
-         <h3 className="text-2xl font-black text-gray-900 mb-2">
-          Daftar Ulang / Pengecekan Alat / Absen!
-         </h3>
-         <p className="text-gray-500 font-medium max-w-sm mx-auto">
-          Silakan menuju area pertandingan. Semoga mendapatkan hasil yang
-          terbaik di ajang ini.
-         </p>
-        </div>
-       ) : (
-        <div className="relative z-10 flex flex-col items-center">
-         <div className="bg-white p-4 rounded-3xl shadow-xl shadow-gray-200/50 border border-gray-100 mb-6 group transition-transform hover:scale-105">
-          {qrCode ? (
-           <img
-            src={qrCode}
-            alt="QR Code"
-            className="w-48 h-48 sm:w-56 sm:h-56 rounded-xl"
-           />
-          ) : (
-           <div className="w-48 h-48 sm:w-56 sm:h-56 bg-gray-50 animate-pulse rounded-xl flex items-center justify-center text-gray-400 font-bold text-sm">
-            MEMBUAT QR...
-           </div>
-          )}
+        ) : (
+         <div className="relative z-10 flex flex-col items-center">
+          <div className="bg-white p-4 rounded-3xl shadow-xl shadow-gray-200/50 border border-gray-100 mb-6 group transition-transform hover:scale-105">
+           {qrCode ? (
+            <img
+             src={qrCode}
+             alt="QR Code"
+             className="w-48 h-48 sm:w-56 sm:h-56 rounded-xl"
+            />
+           ) : (
+            <div className="w-48 h-48 sm:w-56 sm:h-56 bg-gray-50 animate-pulse rounded-xl flex items-center justify-center text-gray-400 font-bold text-sm">
+             MEMBUAT QR...
+            </div>
+           )}
+          </div>
+          <p className="text-sm font-bold text-gray-600 bg-gray-50 px-6 py-2 rounded-full border border-gray-200">
+           Scan di meja registrasi untuk absen
+          </p>
          </div>
-         <p className="text-sm font-bold text-gray-600 bg-gray-50 px-6 py-2 rounded-full border border-gray-200">
-          Scan di meja registrasi untuk absen
-         </p>
-        </div>
-       )}
+        )}
+       </div>
+       <div className="absolute top-[3.2rem] -left-4 w-8 h-8 bg-gray-50 rounded-full border-r border-gray-200 shadow-inner" />
+       <div className="absolute top-[3.2rem] -right-4 w-8 h-8 bg-gray-50 rounded-full border-l border-gray-200 shadow-inner" />
+       <div className="absolute top-[4.2rem] left-8 right-8 border-t-2 border-dashed border-gray-200" />
       </div>
-      <div className="absolute top-[3.2rem] -left-4 w-8 h-8 bg-gray-50 rounded-full border-r border-gray-200 shadow-inner" />
-      <div className="absolute top-[3.2rem] -right-4 w-8 h-8 bg-gray-50 rounded-full border-l border-gray-200 shadow-inner" />
-      <div className="absolute top-[4.2rem] left-8 right-8 border-t-2 border-dashed border-gray-200" />
-     </div>
-    )}
-   </motion.div>
+     )}
+    </motion.div>
    )}
 
    {/* ── 3. TIMELINE PERJALANAN ── */}
@@ -1298,7 +1332,6 @@ export default function ParticipantDashboard({
     </motion.div>
    )}
 
-
    {isRefreshing && (
     <div className="fixed bottom-4 right-4 bg-red-600 text-white px-4 py-2 rounded-full shadow-lg font-bold text-sm animate-bounce z-50 flex items-center gap-2">
      Memperbarui Data...
@@ -1307,35 +1340,43 @@ export default function ParticipantDashboard({
 
    {/* Custom Modal */}
    <AnimatePresence>
-     {modalMsg && (
-       <motion.div
-         initial={{ opacity: 0 }}
-         animate={{ opacity: 1 }}
-         exit={{ opacity: 0 }}
-         className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-       >
-         <motion.div
-           initial={{ scale: 0.9, y: 20 }}
-           animate={{ scale: 1, y: 0 }}
-           exit={{ scale: 0.9, y: 20 }}
-           className="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center"
-         >
-           <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-             <svg className="w-8 h-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-             </svg>
-           </div>
-           <h3 className="text-xl font-bold text-gray-900 mb-2">Informasi</h3>
-           <p className="text-gray-600 mb-6 font-medium leading-relaxed">{modalMsg}</p>
-           <button
-             onClick={() => setModalMsg("")}
-             className="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-500/30"
-           >
-             Tutup
-           </button>
-         </motion.div>
-       </motion.div>
-     )}
+    {modalMsg && (
+     <motion.div
+      initial={{opacity: 0}}
+      animate={{opacity: 1}}
+      exit={{opacity: 0}}
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <motion.div
+       initial={{scale: 0.9, y: 20}}
+       animate={{scale: 1, y: 0}}
+       exit={{scale: 0.9, y: 20}}
+       className="bg-white rounded-2xl p-6 shadow-2xl max-w-sm w-full text-center">
+       <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg
+         className="w-8 h-8 text-blue-600"
+         fill="none"
+         viewBox="0 0 24 24"
+         stroke="currentColor">
+         <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+         />
+        </svg>
+       </div>
+       <h3 className="text-xl font-bold text-gray-900 mb-2">Informasi</h3>
+       <p className="text-gray-600 mb-6 font-medium leading-relaxed">
+        {modalMsg}
+       </p>
+       <button
+        onClick={() => setModalMsg("")}
+        className="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-blue-700 active:scale-95 transition-all shadow-md shadow-blue-500/30">
+        Tutup
+       </button>
+      </motion.div>
+     </motion.div>
+    )}
    </AnimatePresence>
   </div>
  );

@@ -6,7 +6,7 @@ const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
 export async function POST(request: Request) {
  try {
   const body = await request.json();
-  const {orderId, fileBase64, mimeType, fileName, files} = body;
+  const {orderId, fileBase64, mimeType, fileName, files, koordinator, klub, provinsi, kabupatenKota, totalTagihan} = body;
 
   if (!orderId || (!fileBase64 && (!files || files.length === 0))) {
    return NextResponse.json(
