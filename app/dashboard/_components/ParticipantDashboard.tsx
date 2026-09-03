@@ -765,10 +765,7 @@ export default function ParticipantDashboard({
    const res = await fetch("/api/upload-bukti", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-     orderId: data?.orderId || id,
-     files: filesPayload,
-    }),
+    body: JSON.stringify({ orderId: data?.orderId || id, koordinator: data?.koordinator || "-", klub: data?.participants?.[0]?.["Klub"] || data?.participants?.[0]?.["Kontingen"] || "-", provinsi: data?.participants?.[0]?.["Provinsi"] || "-", kabupatenKota: data?.participants?.[0]?.["Kabupaten/Kota"] || "-", totalTagihan: data?.total || 0, files: filesPayload }),
    });
    const result = await res.json();
    if (result.success) {

@@ -53,8 +53,12 @@ export async function POST(request: Request) {
      {name: "Grup Panitia WAG", phone: "120363413734879078@g.us"},
     ];
 
-    let adminMessage = `💰 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* 💰\n\n`;
-    adminMessage += `Order ID: *${orderId}* baru saja mengunggah (${fileList.length} file) bukti pembayaran.\n\n`;
+         let adminMessage = `\uD83D\uDCB0 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* \uD83D\uDCB0\n\n`;
+     adminMessage += `Order ID: *${orderId}* baru saja mengunggah (${fileList.length} file) bukti pembayaran.\n\n`;
+     adminMessage += `Koordinator: ${koordinator || "-"}\n`;
+     adminMessage += `Klub/Utusan: ${klub || "-"}\n`;
+     adminMessage += `Wilayah: ${kabupatenKota || "-"}, ${provinsi || "-"}\n`;
+     adminMessage += `Total Tagihan: *Rp ${Number(totalTagihan || 0).toLocaleString("id-ID")}*\n\n`;
     adminMessage += `Harap segera lakukan validasi melalui dashboard Data Entry:\n`;
     const subdomain = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
     adminMessage += `👉 https://${subdomain}.sangsakala.com/validasi-pembayaran\n\n`;

@@ -211,10 +211,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
    const res = await fetch("/api/upload-bukti", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-     orderId: data.orderId,
-     files: compressedFiles,
-    }),
+    body: JSON.stringify({ orderId: data.orderId, koordinator: data?.koordinator || "-", klub: data?.participants?.[0]?.["Klub"] || data?.participants?.[0]?.["Kontingen"] || "-", provinsi: data?.participants?.[0]?.["Provinsi"] || "-", kabupatenKota: data?.participants?.[0]?.["Kabupaten/Kota"] || "-", totalTagihan: data?.total || 0, files: compressedFiles }),
    });
    
    if (!res.ok) {
