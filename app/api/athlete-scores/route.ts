@@ -42,6 +42,7 @@ function parseAthleteScore(rawData: string[][], idPesertaTarget: string) {
   if (!rawData || rawData.length < 3) return null;
   const row1 = rawData[0] || [];
   const row2 = rawData[1] || [];
+  const row3 = rawData[2] || [];
 
   let colGelombang = -1, colBantalan = -1, colNama = -1, colKontingen = -1, colIdPeserta = -1;
   let colTotalSkor = -1, colRank = -1;
@@ -80,8 +81,16 @@ function parseAthleteScore(rawData: string[][], idPesertaTarget: string) {
     if (cell.startsWith("Rambahan ")) {
       const num = parseInt(cell.replace("Rambahan ", ""), 10);
       if (!isNaN(num)) {
-        rambahanCols.push({ nomor: num, startIndex: i, endIndex: i + 6 });
-      }
+          let endIndex = i + 1;
+          while (endIndex < row2.length) {
+            const h3 = (row3[endIndex] || "").toString().trim().toUpperCase();
+            if (h3 === "TOTAL" || h3.startsWith("TOTAL")) break;
+            const h2 = (row2[endIndex] || "").toString().trim().toUpperCase();
+            if (h2 !== "" && !h2.includes("RAMBAHAN")) break;
+            endIndex++;
+          }
+          rambahanCols.push({ nomor: num, startIndex: i, endIndex });
+        }
     }
   }
 
@@ -99,7 +108,15 @@ function parseAthleteScore(rawData: string[][], idPesertaTarget: string) {
       if (cell.startsWith("Elim Rambahan ")) {
         const num = parseInt(cell.replace("Elim Rambahan ", ""), 10);
         if (!isNaN(num)) {
-          elimRambahanCols.push({ nomor: num, startIndex: i, endIndex: i + 6 });
+          let endIndex = i + 1;
+          while (endIndex < row2.length) {
+            const h3 = (row3[endIndex] || "").toString().trim().toUpperCase();
+            if (h3 === "TOTAL" || h3.startsWith("TOTAL")) break;
+            const h2 = (row2[endIndex] || "").toString().trim().toUpperCase();
+            if (h2 !== "" && !h2.includes("RAMBAHAN")) break;
+            endIndex++;
+          }
+          elimRambahanCols.push({ nomor: num, startIndex: i, endIndex });
         }
       }
     }
