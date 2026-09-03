@@ -11,40 +11,10 @@ import ParticipantDashboard, { AthleteTimeline, TimelineStep, StepStatus } from 
 import { io } from "socket.io-client";
 
 export default function CollectiveDashboard({id}: {id: string}) {
- const router = useRouter();
  const [data, setData] = useState<any>(null);
  const [loading, setLoading] = useState(true);
  
   const [uploading, setUploading] = useState(false);
-  const [formProvinsi, setFormProvinsi] = useState("");
-  const [formKabupaten, setFormKabupaten] = useState("");
-  const [isSubmittingWilayah, setIsSubmittingWilayah] = useState(false);
-
-  const handleUpdateWilayah = async () => {
-    if (!formProvinsi || !formKabupaten) {
-       showModal("Mohon isi Provinsi dan Kabupaten/Kota terlebih dahulu.");
-       return;
-    }
-    setIsSubmittingWilayah(true);
-    try {
-      const res = await fetch("/api/update-wilayah", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: id, provinsi: formProvinsi, kabupatenKota: formKabupaten })
-      });
-      const result = await res.json();
-      if (result.success) {
-         showModal("Data wilayah berhasil diperbarui!");
-         await fetchDashboard();
-      } else {
-         showModal(result.message || "Gagal memperbarui data.");
-      }
-    } catch (e: any) {
-      showModal("Terjadi kesalahan sistem: " + e.message);
-    } finally {
-      setIsSubmittingWilayah(false);
-    }
-  };
      
  const [error, setError] = useState("");
  // Map: { [participantId]: CategoryScore[] }
@@ -498,7 +468,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
          <div className="space-y-1">
           <svg className={`mx-auto h-8 w-8 ${isDitolak ? "text-red-400" : "text-gray-400"}`} stroke="currentColor" fill="none" viewBox="0 0 48 48"><path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <div className="text-sm font-bold text-blue-600">
-           {uploading ? "Mengunggah..." : isDitolak ? "Unggah Ulang Bukti Transfer" : hasBukti ? "Tambah/Ganti Bukti Transfer" : "Klik untuk unggah Bukti Transfer"}
+           {uploading ? "Mengunggah..." : isDitolak ? "Unggah Ulang Bukti Transfer" : hasBukti ? "Ganti Bukti Transfer (bisa >= 1 foto)" : "Klik untuk unggah Bukti Transfer"}
           </div>
           <p className="text-xs text-gray-500">Maks. 4MB per foto (Bisa pilih beberapa foto sekaligus)</p>
          </div>
