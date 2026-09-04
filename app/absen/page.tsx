@@ -94,6 +94,15 @@ export default function AbsenScannerPage() {
  useEffect(() => {
   const storedPin = sessionStorage.getItem("panitia_pin");
   if (storedPin) {
+     const loginTime = parseInt(sessionStorage.getItem("panitia_login_time") || "0");
+     if (Date.now() - loginTime > 24 * 60 * 60 * 1000) {
+       sessionStorage.removeItem("panitia_pin");
+       sessionStorage.removeItem("panitia_nama");
+       sessionStorage.removeItem("panitia_login_time");
+       alert("Sesi login Anda telah kedaluwarsa (1 Hari). Silakan login kembali.");
+       window.location.reload();
+       return;
+     }
    // Validate pin silently on load
    fetch("/api/verify-pin", {
     method: "POST",
@@ -124,6 +133,7 @@ export default function AbsenScannerPage() {
 
    if (res.ok) {
     sessionStorage.setItem("panitia_pin", inputPin);
+      sessionStorage.setItem("panitia_login_time", Date.now().toString());
     setIsAuthenticated(true);
     setPinError(false);
    } else {

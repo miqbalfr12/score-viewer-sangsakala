@@ -135,7 +135,14 @@ export default function RunnerPage() {
   const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
   const newSocket = io(SOCKET_URL);
   
-  newSocket.on("connect", () => {
+  newSocket.on("force_logout", () => {
+      sessionStorage.removeItem("panitia_pin");
+      sessionStorage.removeItem("panitia_nama");
+      sessionStorage.removeItem("panitia_login_time");
+      alert("Anda telah dikeluarkan (Logout) secara paksa oleh Admin dari pusat pengendali.");
+      window.location.reload();
+    });
+    newSocket.on("connect", () => {
    setIsSocketConnected(true);
   });
   
@@ -165,6 +172,15 @@ export default function RunnerPage() {
  useEffect(() => {
   const storedPin = sessionStorage.getItem("panitia_pin");
   if (storedPin) {
+     const loginTime = parseInt(sessionStorage.getItem("panitia_login_time") || "0");
+     if (Date.now() - loginTime > 24 * 60 * 60 * 1000) {
+       sessionStorage.removeItem("panitia_pin");
+       sessionStorage.removeItem("panitia_nama");
+       sessionStorage.removeItem("panitia_login_time");
+       alert("Sesi login Anda telah kedaluwarsa (1 Hari). Silakan login kembali.");
+       window.location.reload();
+       return;
+     }
    fetch("/api/verify-pin", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
@@ -199,6 +215,7 @@ export default function RunnerPage() {
 
    if (res.ok && data.success) {
     sessionStorage.setItem("panitia_pin", inputPin);
+      sessionStorage.setItem("panitia_login_time", Date.now().toString());
     if (data.nama) sessionStorage.setItem("panitia_nama", data.nama);
     
     setIsAuthenticated(true);
