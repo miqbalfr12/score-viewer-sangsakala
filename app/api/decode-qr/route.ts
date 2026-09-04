@@ -1,15 +1,14 @@
 import {NextResponse} from "next/server";
 import CryptoJS from "crypto-js";
+import { verifyRole } from "@/app/lib/auth";
 
 export async function POST(req: Request) {
  try {
   const {encryptedData, pin} = await req.json();
 
   // 1. Verify PIN
-  const MASTER_PIN = process.env.MASTER_PIN || "082026";
-  const PIN_ABSEN = process.env.PIN_ABSEN || "123456";
-
-  if (pin !== MASTER_PIN && pin !== PIN_ABSEN) {
+  const isAuthorized = await verifyRole(pin, "absen");
+  if (!isAuthorized) {
    return NextResponse.json(
     {success: false, message: "PIN Panitia tidak valid"},
     {status: 401},
