@@ -20,7 +20,7 @@ export async function POST(req: Request) {
 
   // 2. Ambil data dari Spreadsheet Master -> Tab "Data Panitia"
   try {
-   const response = await fetch(CSV_URL, { cache: 'no-store' });
+   const response = await fetch(CSV_URL + '&cb=' + Date.now(), { cache: 'no-store' });
    if (!response.ok) {
      throw new Error("Gagal mengakses Spreadsheet Data Panitia");
    }
@@ -40,8 +40,8 @@ export async function POST(req: Request) {
    }
 
    // 4. Cek Status Aktif (Jika kolom Status ada)
-   const status = (matchedPanitia["Status"] || "").toString().toLowerCase();
-   if (status === "nonaktif" || status === "tidak aktif") {
+   const status = (matchedPanitia["Status"] || "").toString().toLowerCase().trim();
+   if (status && status !== "aktif" && status !== "active") {
     return NextResponse.json(
      {success: false, message: "PIN Anda sedang dinonaktifkan oleh Admin"},
      {status: 401}

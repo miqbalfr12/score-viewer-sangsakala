@@ -10,7 +10,7 @@ export async function verifyRole(pin: string, requestedRole: string): Promise<bo
   if (pin.toString() === MASTER_PIN) return true;
 
   try {
-    const response = await fetch(CSV_URL, { cache: 'no-store' });
+    const response = await fetch(CSV_URL + '&cb=' + Date.now(), { cache: 'no-store' });
     if (!response.ok) throw new Error("Fetch failed");
     
     const csvText = await response.text();
@@ -20,8 +20,8 @@ export async function verifyRole(pin: string, requestedRole: string): Promise<bo
     const matchedPanitia = panitiaList.find(p => p["PIN"]?.toString().trim() === pin.toString().trim());
     if (!matchedPanitia) return false;
 
-    const status = (matchedPanitia["Status"] || "").toString().toLowerCase();
-    if (status === "nonaktif" || status === "tidak aktif") return false;
+    const status = (matchedPanitia["Status"] || "").toString().toLowerCase().trim();
+    if (status && status !== "aktif" && status !== "active") return false;
 
     const dbRole = (matchedPanitia["Role"] || matchedPanitia["Peran"] || "").toString().toLowerCase().trim();
     if (dbRole === requestedRole.toLowerCase() || dbRole === "admin") return true;
