@@ -135,7 +135,14 @@ export default function ControllerPage() {
   alert(`Notifikasi "${notifTitle.trim()}" berhasil dikirim ke semua peserta!`);
  };
 
- const handleForceRefresh = async () => {
+ const handleForceLogoutAll = () => {
+    if (confirm("AWAS! Anda akan me-logout SEMUA panitia (Data Entry, Absen, Runner, dll) dari perangkat mereka. Lanjutkan?")) {
+      if (socket) socket.emit("force_logout_all");
+      alert("Sinyal Force Logout berhasil dikirim!");
+    }
+  };
+
+  const handleForceRefresh = async () => {
   try {
    const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
    const res = await fetch(`${socketUrl}/clear-cache`, { method: "POST" });
@@ -359,6 +366,19 @@ export default function ControllerPage() {
      <p className="text-sm text-gray-500 text-center px-4">
       Gunakan tombol ini jika data skor sudah di-input tapi penonton belum melihat perubahannya. Ini akan memaksa HP/Laptop penonton untuk mengambil data terbaru.
      </p>
+     <button
+        type="button"
+        onClick={handleForceLogoutAll}
+        className="w-full h-16 mt-6 rounded-md text-lg font-bold transition-all border bg-orange-900/50 border-orange-700 text-orange-200 hover:bg-orange-700 hover:text-white shadow-[0_0_15px_rgba(234,88,12,0.3)] flex items-center justify-center gap-3"
+       >
+        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+        Force Logout SEMUA Panitia (KICK)
+       </button>
+       <p className="text-sm text-gray-500 text-center px-4 mt-2">
+        Mengeluarkan seluruh panitia dari aplikasi secara paksa. Berguna untuk menerapkan pemblokiran PIN.
+       </p>
     </div>
    </div>
   </div>
