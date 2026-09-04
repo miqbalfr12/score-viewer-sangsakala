@@ -28,7 +28,7 @@ export async function POST(request: Request) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            action: 'upload-runner',
+            action: 'runner-upload',
             isMaster: true,
             spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
             runnerName, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName
