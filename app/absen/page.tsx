@@ -280,6 +280,20 @@ export default function AbsenScannerPage() {
    }
   }
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      const socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com");
+      socket.on("force_logout", () => {
+        sessionStorage.removeItem("panitia_pin");
+        sessionStorage.removeItem("panitia_nama");
+        sessionStorage.removeItem("panitia_login_time");
+        alert("Anda telah dikeluarkan (Logout) secara paksa oleh Admin dari pusat pengendali.");
+        window.location.reload();
+      });
+      return () => socket.disconnect();
+    }
+  }, [isAuthenticated]);
+
   return () => {
    stopQrScanner();
    stopPhotoCamera();
