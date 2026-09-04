@@ -1,5 +1,6 @@
 "use client";
 
+import { io } from "socket.io-client";
 import React, {useState, useEffect, useRef} from "react";
 import {Html5Qrcode, Html5QrcodeSupportedFormats} from "html5-qrcode";
 import {formatKategori} from "@/lib/format";
@@ -290,7 +291,7 @@ export default function AbsenScannerPage() {
         alert("Anda telah dikeluarkan (Logout) secara paksa oleh Admin dari pusat pengendali.");
         window.location.reload();
       });
-      return () => socket.disconnect();
+      return () => { socket.disconnect(); };
     }
   }, [isAuthenticated]);
 

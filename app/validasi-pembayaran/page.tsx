@@ -1,5 +1,6 @@
 "use client";
 
+import { io } from "socket.io-client";
 import React, {useState, useEffect} from "react";
 import {toast} from "sonner";
 import {formatKategori} from "@/lib/format";
@@ -235,7 +236,7 @@ export default function ValidasiPembayaranPage() {
         alert("Anda telah dikeluarkan (Logout) secara paksa oleh Admin dari pusat pengendali.");
         window.location.reload();
       });
-      return () => socket.disconnect();
+      return () => { socket.disconnect(); };
     }
   }, [isAuthenticated]);
   
