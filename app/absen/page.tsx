@@ -452,6 +452,20 @@ export default function AbsenScannerPage() {
   isProcessingQr.current = false;
  };
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      const socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com");
+      socket.on("force_logout", () => {
+        sessionStorage.removeItem("panitia_pin");
+        sessionStorage.removeItem("panitia_nama");
+        sessionStorage.removeItem("panitia_login_time");
+        alert("Anda telah dikeluarkan (Logout) secara paksa oleh Admin dari pusat pengendali.");
+        window.location.reload();
+      });
+      return () => { socket.disconnect(); };
+    }
+  }, [isAuthenticated]);
+
  if (isAuthChecking) {
   return (
    <div className="min-h-screen bg-gray-900 flex items-center justify-center text-white">
@@ -513,20 +527,6 @@ export default function AbsenScannerPage() {
    startPhotoCamera(nextIdx);
   }
  };
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      const socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com");
-      socket.on("force_logout", () => {
-        sessionStorage.removeItem("panitia_pin");
-        sessionStorage.removeItem("panitia_nama");
-        sessionStorage.removeItem("panitia_login_time");
-        alert("Anda telah dikeluarkan (Logout) secara paksa oleh Admin dari pusat pengendali.");
-        window.location.reload();
-      });
-      return () => { socket.disconnect(); };
-    }
-  }, [isAuthenticated]);
 
  return (
   <div className="min-h-screen bg-gray-900 flex flex-col text-white">
