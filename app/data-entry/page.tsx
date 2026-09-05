@@ -354,9 +354,8 @@ export default function DataEntryPage() {
    .map((v) => (v.trim() === "" ? "" : v.trim()))
    .filter((v) => v !== "");
 
-  const tahapanParts = submittedItem["Tahapan"]
-   ? submittedItem["Tahapan"].split(" - ")
-   : [];
+  const tahapanStr = submittedItem["Tahapan"] || "";
+  const tahapanParts = tahapanStr.split(" - ");
   const tahapan = tahapanParts[0] || "KUALIFIKASI";
   const rambahan = tahapanParts[1] || "Rambahan 1";
 

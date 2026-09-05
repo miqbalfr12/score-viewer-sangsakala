@@ -6,7 +6,7 @@ const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || '';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { pin, runnerName, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName } = body;
+    const { pin, runnerName, idPeserta, namaPeserta, kategori, tahapan, arrowCount, ssId, fileBase64, mimeType, fileName } = body;
     
     // VERIFY PIN
     const isAuthorized = await verifyRole(pin, "runner");
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
             action: 'runner-upload',
             isMaster: true,
             spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
-            runnerName, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName
+            runnerName, idPeserta, namaPeserta, kategori, tahapan, arrowCount, ssId, fileBase64, mimeType, fileName
           })
         });
 
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     }
 
     // Jika sampai sini berarti semua retry gagal, simpan ke DLQ Proxy
-    const payload = { runnerName, idPeserta, namaPeserta, kategori, tahapan, ssId, fileBase64, mimeType, fileName };
+    const payload = { runnerName, idPeserta, namaPeserta, kategori, tahapan, arrowCount, ssId, fileBase64, mimeType, fileName };
     const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
     await fetch(`${socketUrl}/dlq`, {
       method: "POST",

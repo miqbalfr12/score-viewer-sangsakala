@@ -100,6 +100,7 @@ export default function RunnerPage() {
 
  const [kategori, setKategori] = useState("");
  const [tahapan, setTahapan] = useState("KUALIFIKASI");
+ const [arrowCount, setArrowCount] = useState("");
  const [ssId, setSsId] = useState("");
  const [rambahan, setRambahan] = useState("Menunggu Pusat...");
 
@@ -368,33 +369,57 @@ export default function RunnerPage() {
 
  const handleQrSuccess = async (encodedText: string) => {
   try {
-   const decodedString = atob(encodedText);
-   console.log("Decoded QR (Raw):", decodedString);
-   const parts = decodedString.split("||");
+   // 1. Dekripsi Sandi Geser (Caesar -3)
+   let decrypted = "";
+   for (let i = 0; i < encodedText.length; i++) {
+    const charCode = encodedText.charCodeAt(i);
+    if (charCode >= 65 && charCode <= 90) { // A-Z
+     decrypted += String.fromCharCode(((charCode - 65 - 3 + 26) % 26) + 65);
+    } else if (charCode >= 97 && charCode <= 122) { // a-z
+     decrypted += String.fromCharCode(((charCode - 97 - 3 + 26) % 26) + 97);
+    } else {
+     decrypted += encodedText.charAt(i);
+    }
+   }
+   
+   // Fallback buat backwards compatibility dengan Base64 JSON lama
+   let parts = decrypted.split("*");
+   
+   if (parts.length < 2 || parts[0] !== "SS26") { 
+     try {
+       const decodedString = atob(encodedText);
+       const oldParts = decodedString.split("||");
+       if (oldParts.length >= 2 && oldParts[0] === "SANGSAKALA2026") {
+         const dataString = oldParts.slice(1).join("||");
+         try {
+           const jsonData = JSON.parse(dataString);
+           parts = ["SS26", jsonData.id || "", jsonData.n || "", jsonData.kat || "", (jsonData.t || "").toUpperCase(), ""];
+         } catch (e) {
+           parts = [];
+         }
+       }
+     } catch(e) {
+       // Not base64, ignore
+     }
+   }
 
-   if (parts.length >= 2 && parts[0] === "SANGSAKALA2026") {
-    const dataString = parts.slice(1).join("||");
-
+   if (parts.length >= 2 && parts[0] === "SS26") {
     let rawTahap = "";
     let idPeserta = "";
     let _kategori = "";
     let _ssId = "";
     let _nama = "";
+    let _arrow = "";
 
-    try {
-     const jsonData = JSON.parse(dataString);
-     console.log("Parsed JSON:", jsonData);
-     rawTahap = (jsonData.t || "").toUpperCase();
-     idPeserta = jsonData.id || "";
-     _kategori = jsonData.kat || "";
-     _ssId = jsonData.ss || "";
-     _nama = jsonData.n || "";
-    } catch (e) {
-     const qrData = dataString.split("_");
-     if (qrData.length < 3) throw new Error("Format QR tidak lengkap.");
-     rawTahap = qrData[0].toUpperCase();
-     idPeserta = qrData[1];
-     _kategori = qrData[2];
+    idPeserta = parts[1] || "";
+    _nama = parts[2] || "";
+    _kategori = parts[3] || "";
+    rawTahap = parts[4] || "";
+    _arrow = parts[5] || ""; // Ambil arrow jika ada
+
+    // Tempelkan arrow ke tahapan dengan pipe "|" jika arrow valid
+    if (_arrow && !isNaN(Number(_arrow))) {
+      rawTahap = rawTahap + "|" + _arrow;
     }
 
     setScannedId(idPeserta);
@@ -402,9 +427,13 @@ export default function RunnerPage() {
     setSsId(_ssId);
     setScannedName(_nama);
 
-    if (rawTahap.includes("KUALIFIKASI")) setTahapan("KUALIFIKASI");
-    else if (rawTahap.includes("ELIMINASI")) setTahapan("ELIMINASI");
-    else setTahapan(rawTahap);
+    if (rawTahap.toUpperCase().includes("KUALIFIKASI")) {
+      setTahapan("KUALIFIKASI" + (_arrow ? "|" + _arrow : ""));
+    } else if (rawTahap.toUpperCase().includes("ELIMINASI")) {
+      setTahapan("ELIMINASI" + (_arrow ? "|" + _arrow : ""));
+    } else {
+      setTahapan(rawTahap);
+    }
 
     setScannedError("");
     await stopScanner();
@@ -458,7 +487,7 @@ export default function RunnerPage() {
   id: string;
   name: string;
   msg: string;
- } | null>(null);
+   } | null>(null);
 
  const handleSubmitScorecard = () => {
   if (!scannedId || !photoBase64 || !kategori) return;
@@ -471,6 +500,7 @@ export default function RunnerPage() {
    namaPeserta: scannedName,
    kategori,
    tahapan: tahapan + " - " + rambahan,
+   arrowCount: arrowCount,
    ssId: ssId,
    fileBase64: photoBase64,
    mimeType: photoMimeType,
