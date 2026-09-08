@@ -340,6 +340,79 @@ export default async function Home({searchParams}: Props) {
      };
     };
 
+    const determineWinner = (
+     p1: BracketParticipant,
+     p2: BracketParticipant,
+    ): number => {
+     const n1 = p1.name?.trim() || "";
+     const n2 = p2.name?.trim() || "";
+
+     // 1. Cek BYE
+     if (n1 === "BYE" && n2 && n2 !== "BYE") return 1;
+     if (n2 === "BYE" && n1 && n1 !== "BYE") return 0;
+     if (!n1 || !n2 || n1 === "BYE" || n2 === "BYE") return -1;
+
+     const s1 = parseInt(p1.totalScore, 10) || 0;
+     const s2 = parseInt(p2.totalScore, 10) || 0;
+
+     // 2. Skor dua-duanya 0 -> match belum jalan
+     if (s1 === 0 && s2 === 0) return -1;
+
+     // 3. Bandingkan Total Skor
+     if (s1 > s2) return 0;
+     if (s2 > s1) return 1;
+
+     // 4. Head to Head tie-breaker 1: Jumlah "+" (X/10+)
+     const countPlus = (p: BracketParticipant) =>
+      p.details.filter(
+       (d) =>
+        d.header !== "SO" &&
+        !d.header.startsWith("R") &&
+        (d.value.trim() === "+" || d.value.trim().toUpperCase() === "X"),
+      ).length;
+     const plus1 = countPlus(p1);
+     const plus2 = countPlus(p2);
+     if (plus1 > plus2) return 0;
+     if (plus2 > plus1) return 1;
+
+     // 5. Head to Head tie-breaker 2: Jumlah 6
+     const countVal = (p: BracketParticipant, target: string) =>
+      p.details.filter(
+       (d) =>
+        d.header !== "SO" &&
+        !d.header.startsWith("R") &&
+        d.value.trim() === target,
+      ).length;
+     const c6_1 = countVal(p1, "6");
+     const c6_2 = countVal(p2, "6");
+     if (c6_1 > c6_2) return 0;
+     if (c6_2 > c6_1) return 1;
+
+     // 6. Head to Head tie-breaker 3: Jumlah 5
+     const c5_1 = countVal(p1, "5");
+     const c5_2 = countVal(p2, "5");
+     if (c5_1 > c5_2) return 0;
+     if (c5_2 > c5_1) return 1;
+
+     // 7. Head to Head tie-breaker 4: Shoot-Off (SO)
+     const getSO = (p: BracketParticipant) => {
+      const soDetail = p.details.find((d) => d.header === "SO");
+      if (!soDetail) return 0;
+      if (
+       soDetail.value.trim() === "+" ||
+       soDetail.value.trim().toUpperCase() === "X"
+      )
+       return 10;
+      return parseInt(soDetail.value, 10) || 0;
+     };
+     const so1 = getSO(p1);
+     const so2 = getSO(p2);
+     if (so1 > so2) return 0;
+     if (so2 > so1) return 1;
+
+     return -1;
+    };
+
     const makeMatch = (
      p1: BracketParticipant | null,
      p2: BracketParticipant | null,
@@ -363,10 +436,6 @@ export default async function Home({searchParams}: Props) {
        isWinner: false,
       },
      ];
-     const s1 = parseInt(participants[0].totalScore, 10) || 0;
-     const s2 = parseInt(participants[1].totalScore, 10) || 0;
-     if (s1 > s2) participants[0].isWinner = true;
-     else if (s2 > s1) participants[1].isWinner = true;
      return {id, participants};
     };
 
@@ -426,20 +495,160 @@ export default async function Home({searchParams}: Props) {
     let championName = "",
      championKontingen = "",
      juara2Name = "",
-     juara2Kontingen = "";
-    const finalRound = rounds.find((r) => r.title === "Final");
-    if (finalRound && finalRound.matches[0]) {
-     const winner = finalRound.matches[0].participants.find((p) => p.isWinner);
-     const loser = finalRound.matches[0].participants.find((p) => !p.isWinner);
-     if (winner) {
-      championName = winner.name;
-      championKontingen = winner.kontingen;
-     }
-     if (loser && loser.name) {
-      juara2Name = loser.name;
-      juara2Kontingen = loser.kontingen;
+     juara2Kontingen = "",
+     juara3Name = "",
+     juara3Kontingen = "";
+
+    // Scan box JUARA 1, JUARA 2, JUARA 3 dari spreadsheet
+    for (let r = 0; r < allRows.length; r++) {
+     const row = allRows[r] || [];
+     for (let c = aduanStartIndex; c < row.length; c++) {
+      const val = row[c] ? row[c].toString().trim().toUpperCase() : "";
+      if (val === "JUARA 1" || val === "CHAMPION" || val === "JUARA I") {
+       const n =
+        allRows[r + 1]?.[c + 1]?.toString().trim() ||
+        allRows[r + 1]?.[c]?.toString().trim() ||
+        "";
+       const k =
+        allRows[r + 2]?.[c + 1]?.toString().trim() ||
+        allRows[r + 2]?.[c]?.toString().trim() ||
+        "";
+       if (n && n !== "—" && n !== "BYE" && !n.includes("JUARA")) {
+        championName = n;
+        championKontingen = k;
+       }
+      } else if (val === "JUARA 2" || val === "JUARA II") {
+       const n =
+        allRows[r + 1]?.[c + 1]?.toString().trim() ||
+        allRows[r + 1]?.[c]?.toString().trim() ||
+        "";
+       const k =
+        allRows[r + 2]?.[c + 1]?.toString().trim() ||
+        allRows[r + 2]?.[c]?.toString().trim() ||
+        "";
+       if (n && n !== "—" && n !== "BYE" && !n.includes("JUARA")) {
+        juara2Name = n;
+        juara2Kontingen = k;
+       }
+      } else if (val === "JUARA 3" || val === "JUARA III") {
+       const n =
+        allRows[r + 1]?.[c + 1]?.toString().trim() ||
+        allRows[r + 1]?.[c]?.toString().trim() ||
+        "";
+       const k =
+        allRows[r + 2]?.[c + 1]?.toString().trim() ||
+        allRows[r + 2]?.[c]?.toString().trim() ||
+        "";
+       if (n && n !== "—" && n !== "BYE" && !n.includes("JUARA")) {
+        juara3Name = n;
+        juara3Kontingen = k;
+       }
+      }
      }
     }
+
+    // POST-PROCESSING: Tentukan isWinner untuk setiap match
+    // Memprioritaskan data siapa yang lolos di babak selanjutnya dari Spreadsheet,
+    // dengan fallback ke rumus Head to Head (+, 6, 5, SO).
+    rounds.forEach((round, rIdx) => {
+     round.matches.forEach((match, mIdx) => {
+      const [p1, p2] = match.participants;
+      let winnerDetermined = false;
+
+      // 1. Cek siapa yang maju ke babak berikutnya di spreadsheet
+      if (rIdx < rounds.length - 1) {
+       const nextRoundMatch = rounds[rIdx + 1]?.matches[Math.floor(mIdx / 2)];
+       const advancedParticipant = nextRoundMatch?.participants[mIdx % 2];
+       const advancedName = advancedParticipant?.name?.trim();
+       if (advancedName && advancedName !== "BYE") {
+        if (p1.name?.trim() === advancedName) {
+         p1.isWinner = true;
+         p2.isWinner = false;
+         winnerDetermined = true;
+        } else if (p2.name?.trim() === advancedName) {
+         p2.isWinner = true;
+         p1.isWinner = false;
+         winnerDetermined = true;
+        }
+       }
+      } else {
+       // Babak Final: Cocokkan dengan Juara 1 dari spreadsheet
+       if (championName) {
+        if (p1.name?.trim() === championName.trim()) {
+         p1.isWinner = true;
+         p2.isWinner = false;
+         winnerDetermined = true;
+        } else if (p2.name?.trim() === championName.trim()) {
+         p2.isWinner = true;
+         p1.isWinner = false;
+         winnerDetermined = true;
+        }
+       }
+      }
+
+      // 2. Fallback evaluasi rumus Head to Head spreadsheet jika belum ditentukan
+      if (!winnerDetermined) {
+       const winIdx = determineWinner(p1, p2);
+       if (winIdx === 0) {
+        p1.isWinner = true;
+        p2.isWinner = false;
+        if (rIdx === rounds.length - 1 && !championName) {
+         championName = p1.name;
+         championKontingen = p1.kontingen;
+         juara2Name = p2.name;
+         juara2Kontingen = p2.kontingen;
+        }
+       } else if (winIdx === 1) {
+        p2.isWinner = true;
+        p1.isWinner = false;
+        if (rIdx === rounds.length - 1 && !championName) {
+         championName = p2.name;
+         championKontingen = p2.kontingen;
+         juara2Name = p1.name;
+         juara2Kontingen = p1.kontingen;
+        }
+       }
+      }
+     });
+    });
+
+    // Tentukan pemenang Perebutan Juara 3
+    if (juara3Match) {
+     let j3Determined = false;
+     if (juara3Name) {
+      if (juara3Match.participants[0].name?.trim() === juara3Name.trim()) {
+       juara3Match.participants[0].isWinner = true;
+       juara3Match.participants[1].isWinner = false;
+       j3Determined = true;
+      } else if (juara3Match.participants[1].name?.trim() === juara3Name.trim()) {
+       juara3Match.participants[1].isWinner = true;
+       juara3Match.participants[0].isWinner = false;
+       j3Determined = true;
+      }
+     }
+     if (!j3Determined) {
+      const winIdx = determineWinner(
+       juara3Match.participants[0],
+       juara3Match.participants[1],
+      );
+      if (winIdx === 0) {
+       juara3Match.participants[0].isWinner = true;
+       juara3Match.participants[1].isWinner = false;
+       if (!juara3Name) {
+        juara3Name = juara3Match.participants[0].name;
+        juara3Kontingen = juara3Match.participants[0].kontingen;
+       }
+      } else if (winIdx === 1) {
+       juara3Match.participants[1].isWinner = true;
+       juara3Match.participants[0].isWinner = false;
+       if (!juara3Name) {
+        juara3Name = juara3Match.participants[1].name;
+        juara3Kontingen = juara3Match.participants[1].kontingen;
+       }
+      }
+     }
+    }
+
     parsedAduanData = {
      baganSize,
      rounds,
@@ -448,6 +657,8 @@ export default async function Home({searchParams}: Props) {
      championKontingen,
      juara2Name,
      juara2Kontingen,
+     juara3Name,
+     juara3Kontingen,
     };
    }
 

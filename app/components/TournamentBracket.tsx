@@ -23,6 +23,8 @@ export type BracketData = {
   championKontingen?: string;
   juara2Name?: string;
   juara2Kontingen?: string;
+  juara3Name?: string;
+  juara3Kontingen?: string;
 };
 type Props = { data: BracketData | null };
 
@@ -59,6 +61,7 @@ export default function TournamentBracket({ data }: Props) {
     baganSize: bagan, rounds, juara3Match,
     championName, championKontingen,
     juara2Name, juara2Kontingen,
+    juara3Name, juara3Kontingen,
   } = data;
 
   const numRounds      = rounds.length;
@@ -228,13 +231,15 @@ export default function TournamentBracket({ data }: Props) {
                 <div style={{ width: RW }}>
                   {(() => {
                     const winner = juara3Match.participants.find(p => p.isWinner);
+                    const displayName = juara3Name || winner?.name || "—";
+                    const displayKontingen = juara3Kontingen || winner?.kontingen || "";
                     return (
                       <div className="rounded-lg p-2 text-center border-2 border-orange-400 bg-gradient-to-b from-orange-100 to-orange-200 shadow">
                         <div className="text-xs font-bold tracking-widest text-orange-700 uppercase">🥉 Juara 3</div>
                         <div className="font-bold text-sm text-gray-900 truncate mt-0.5">
-                          {winner?.name || "—"}
+                          {displayName}
                         </div>
-                        <div className="text-xs text-orange-700 truncate">{winner?.kontingen || ""}</div>
+                        <div className="text-xs text-orange-700 truncate">{displayKontingen}</div>
                       </div>
                     );
                   })()}
@@ -372,9 +377,16 @@ function MatchModal({ match, onClose }: { match: BracketMatch; onClose: () => vo
             </thead>
             <tbody>
               {valid.map((p, pIdx) => (
-                <tr key={pIdx} className={pIdx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                <tr key={pIdx} className={p.isWinner ? "bg-red-50/70" : pIdx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
                   <td className="p-3 border border-gray-300">
-                    <div className="font-bold text-gray-900">{p.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-gray-900">{p.name}</span>
+                      {p.isWinner && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-700 px-1.5 py-0.5 rounded border border-red-200">
+                          Menang
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-gray-600">{p.kontingen}</div>
                   </td>
                   {p.details.map((d, i) => (
