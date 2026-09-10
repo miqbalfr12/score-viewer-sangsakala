@@ -129,9 +129,36 @@ export default async function Home({searchParams}: Props) {
   // VPS offline, lanjut membaca kolom gap di Google Sheets
  }
 
- try {
-  const cacheKey = `skor-${kategoriAktif}`;
-  const data = await fetchWithRetry(targetGoogleUrl, cacheKey);
+ let localDataLoaded = false;
+ const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
+
+ if (USE_NEW_BACKEND) {
+  try {
+   const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}`, {
+    cache: "no-store",
+   });
+   if (res.ok) {
+    const json = await res.json();
+    if (json.success) {
+     parsedPendaftarData = json.parsedPendaftarData || [];
+     parsedPesertaData = json.parsedPesertaData || [];
+     parsedEliminasiData = json.parsedEliminasiData || [];
+     parsedAduanData = json.parsedAduanData || null;
+     showKualifikasi = Boolean(json.category.showKualifikasi);
+     showEliminasi = Boolean(json.category.showEliminasi);
+     showAduan = Boolean(json.category.showAduan);
+     localDataLoaded = true;
+    }
+   }
+  } catch (err: any) {
+   console.warn(`[score-viewer] ⚠️ Local API error (${err.message}), beralih ke fallback Google Sheets...`);
+  }
+ }
+
+ if (!localDataLoaded) {
+  try {
+   const cacheKey = `skor-${kategoriAktif}`;
+   const data = await fetchWithRetry(targetGoogleUrl, cacheKey);
 
 
   if (data.values && data.values.length > 3) {
@@ -837,9 +864,14 @@ export default async function Home({searchParams}: Props) {
      }
     }
    }
+   }
+  } catch (error) {
+   console.error("Gagal mengambil data:", error);
   }
- } catch (error) {
-  console.error("Gagal mengambil data:", error);
+ }
+
+ if (!tabAktif) {
+  tabAktif = showKualifikasi ? "kualifikasi" : "daftarpeserta";
  }
 
  return (
