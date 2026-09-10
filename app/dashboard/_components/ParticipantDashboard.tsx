@@ -631,11 +631,30 @@ export default function ParticipantDashboard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: id, provinsi: formProvinsi, kabupatenKota: formKabupaten })
       });
-      const result = await res.json();
-      if (result.success) {
-         showModal("Data wilayah berhasil diperbarui!");
-         await fetchDashboard();
-      } else {
+       const result = await res.json();
+       if (result.success) {
+          showModal("Data wilayah berhasil diperbarui!");
+          // Optimistically update state so the warning banner immediately disappears
+          setData((prev: any) => {
+            if (!prev || !prev.participants) return prev;
+            return {
+              ...prev,
+              participants: prev.participants.map((item: any) => {
+                const oid = item["Order ID"];
+                const pid = item["ID Peserta"];
+                if (oid === id || pid === id) {
+                  return {
+                    ...item,
+                    Provinsi: formProvinsi,
+                    "Kabupaten/Kota": formKabupaten,
+                  };
+                }
+                return item;
+              }),
+            };
+          });
+          await fetchDashboard();
+       } else {
          showModal(result.message || "Gagal memperbarui data.");
       }
     } catch (e: any) {
