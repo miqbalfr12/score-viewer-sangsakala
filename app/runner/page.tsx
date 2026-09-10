@@ -533,7 +533,8 @@ export default function RunnerPage() {
      
      // Emit to Socket server that new data is available
      try {
-       const newSocket = io("https://socket.sangsakala.com");
+       const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002";
+       const newSocket = io(socketUrl);
        newSocket.on("connect", () => {
          newSocket.emit("new_queue_item", {
            idPeserta: currentId,

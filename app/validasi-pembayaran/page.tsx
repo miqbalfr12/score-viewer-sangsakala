@@ -212,7 +212,7 @@ export default function ValidasiPembayaranPage() {
     toast.success(`Pembayaran ${targetOrderId} berhasil ditolak!`);
     // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
     try {
-     fetch("https://socket.sangsakala.com/clear-cache", {method: "POST"});
+     fetch(`${process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002"}/clear-cache`, {method: "POST"});
     } catch (_) {}
     fetchData(); // Silently refresh real data
    } catch (error: any) {
@@ -288,7 +288,7 @@ export default function ValidasiPembayaranPage() {
     );
     // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
     try {
-     fetch("https://socket.sangsakala.com/clear-cache", {method: "POST"});
+     fetch(`${process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002"}/clear-cache`, {method: "POST"});
     } catch (_) {}
     if (!isResend) fetchData();
    } catch (error: any) {

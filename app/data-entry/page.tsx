@@ -182,7 +182,8 @@ export default function DataEntryPage() {
  useEffect(() => {
   if (!isAuthenticated) return;
   
-  const newSocket = io("https://socket.sangsakala.com");
+  const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002";
+  const newSocket = io(SOCKET_URL);
   setSocket(newSocket);
 
   newSocket.on("force_logout", () => {
