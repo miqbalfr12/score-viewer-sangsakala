@@ -105,6 +105,30 @@ export default async function Home({searchParams}: Props) {
  let showEliminasi = false;
  let showAduan = false;
 
+ // ── VPS Single Source of Truth for Stages (Zero-Downtime Fallback) ──
+ const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
+ let vpsStageConfig: { showKualifikasi: boolean; showEliminasi: boolean; showAduan: boolean } | null = null;
+ try {
+  const stageRes = await fetch(`${API_URL}/scores/stages/${kategoriAktif}`, {
+   cache: "no-store",
+  });
+  if (stageRes.ok) {
+   const stageData = await stageRes.json();
+   if (stageData.success && stageData.category) {
+    vpsStageConfig = {
+     showKualifikasi: Boolean(stageData.category.showKualifikasi),
+     showEliminasi: Boolean(stageData.category.showEliminasi),
+     showAduan: Boolean(stageData.category.showAduan),
+    };
+    showKualifikasi = vpsStageConfig.showKualifikasi;
+    showEliminasi = vpsStageConfig.showEliminasi;
+    showAduan = vpsStageConfig.showAduan;
+   }
+  }
+ } catch (err) {
+  // VPS offline, lanjut membaca kolom gap di Google Sheets
+ }
+
  try {
   const cacheKey = `skor-${kategoriAktif}`;
   const data = await fetchWithRetry(targetGoogleUrl, cacheKey);
@@ -180,33 +204,35 @@ export default async function Home({searchParams}: Props) {
     }
    }
 
-   // --- BACA FEATURE FLAG DARI KOLOM GAP ---
-   const isTrue = (v: unknown) =>
-    v === true || String(v).toUpperCase() === "TRUE" || v === 1 || v === "1";
+   // --- BACA FEATURE FLAG DARI KOLOM GAP (FALLBACK JIKA VPS OFFLINE) ---
+   if (!vpsStageConfig) {
+    const isTrue = (v: unknown) =>
+     v === true || String(v).toUpperCase() === "TRUE" || v === 1 || v === "1";
 
-   const isZero = (v: unknown) =>
-    v === 0 || String(v).toUpperCase() === "FALSE" || v === "0";
+    const isZero = (v: unknown) =>
+     v === 0 || String(v).toUpperCase() === "FALSE" || v === "0";
 
-   if (eliminasiStartIndex > 0) {
-    const gapIdx = eliminasiStartIndex - 1;
-    for (let r = 0; r < 3; r++) {
-     if (isTrue(rawData[r]?.[gapIdx])) {
-      showEliminasi = true;
-      break;
-     }
-     if (isZero(rawData[r]?.[gapIdx])) {
-      showKualifikasi = false;
-      console.log(showKualifikasi);
-      break;
+    if (eliminasiStartIndex > 0) {
+     const gapIdx = eliminasiStartIndex - 1;
+     for (let r = 0; r < 3; r++) {
+      if (isTrue(rawData[r]?.[gapIdx])) {
+       showEliminasi = true;
+       break;
+      }
+      if (isZero(rawData[r]?.[gapIdx])) {
+       showKualifikasi = false;
+       console.log(showKualifikasi);
+       break;
+      }
      }
     }
-   }
-   if (aduanStartIndex > 0) {
-    const gapIdx = aduanStartIndex - 1;
-    for (let r = 0; r < 3; r++) {
-     if (isTrue(rawData[r]?.[gapIdx])) {
-      showAduan = true;
-      break;
+    if (aduanStartIndex > 0) {
+     const gapIdx = aduanStartIndex - 1;
+     for (let r = 0; r < 3; r++) {
+      if (isTrue(rawData[r]?.[gapIdx])) {
+       showAduan = true;
+       break;
+      }
      }
     }
    }
