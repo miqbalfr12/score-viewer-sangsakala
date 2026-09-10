@@ -18,6 +18,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: 'Data tidak lengkap' }, { status: 400 });
     }
 
+    // 🚀 PRIORITAS 1: Kirim ke sangsakala-api (PostgreSQL + Penyimpanan Lokal Kilat)
+    const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
+    const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
+
+    if (USE_NEW_BACKEND) {
+      try {
+        const apiRes = await fetch(`${API_URL}/queue/upload`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (apiRes.ok) {
+          const apiData = await apiRes.json();
+          const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || 'https://socket.sangsakala.com';
+          fetch(`${socketUrl}/clear-cache`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kategori }) }).catch(()=>console.log('socket failed'));
+          return NextResponse.json({ success: true, message: apiData.message || "Scorecard tersimpan di server lokal!", id: apiData.id });
+        }
+        console.warn(`[runner-upload] ⚠️ sangsakala-api merespons error (${apiRes.status}), beralih ke fallback GAS...`);
+      } catch (err: any) {
+        console.warn(`[runner-upload] ⚠️ Server sangsakala-api offline (${err.message}), beralih otomatis ke fallback GAS!`);
+      }
+    }
+
+    // 📋 FALLBACK / SISTEM LAMA: Kirim ke Google Apps Script
     let lastErrorMsg = "";
     let attempt = 1;
     const maxRetries = 3;

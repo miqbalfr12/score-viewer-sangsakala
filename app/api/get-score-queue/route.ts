@@ -21,7 +21,24 @@ export async function GET(req: Request) {
    );
   }
 
-  // Fetch via CSV for lightning-fast speeds!
+  // 🚀 PRIORITAS 1: Ambil antrean langsung dari sangsakala-api (PostgreSQL < 10ms)
+  const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
+  const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
+
+  if (USE_NEW_BACKEND) {
+    try {
+      const apiRes = await fetch(`${API_URL}/queue?status=PENDING`, { cache: "no-store" });
+      if (apiRes.ok) {
+        const apiData = await apiRes.json();
+        return NextResponse.json({ success: true, data: apiData.data || [] });
+      }
+      console.warn(`[get-score-queue] ⚠️ sangsakala-api error (${apiRes.status}), beralih ke CSV Google Sheets...`);
+    } catch (err: any) {
+      console.warn(`[get-score-queue] ⚠️ sangsakala-api offline (${err.message}), beralih otomatis ke CSV Google Sheets!`);
+    }
+  }
+
+  // 📋 FALLBACK / SISTEM LAMA: Fetch via CSV Google Sheets
   const MASTER_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
   const csvUrl = `https://docs.google.com/spreadsheets/d/${MASTER_ID}/gviz/tq?tqx=out:csv&sheet=Antrean+Skor&headers=1`;
   
