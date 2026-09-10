@@ -447,16 +447,20 @@ export default function CollectiveDashboard({id}: {id: string}) {
            </div>
           </div>
           <div className="flex flex-wrap gap-2">
-           {data.buktiUrl?.split(',').map((url: string, idx: number) => (
-            <a
-             key={idx}
-             href={url.trim()}
-             target="_blank"
-             rel="noreferrer"
-             className="text-xs font-bold px-4 py-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg shadow-sm transition-colors">
-             Lihat Foto Bukti {data.buktiUrl.includes(',') ? `#${idx + 1}` : ''}
-            </a>
-           ))}
+            {data.buktiUrl?.split(',').map((url: string, idx: number) => {
+             const clean = url.trim();
+             const full = clean.startsWith('/') ? `https://api.sangsakala.com${clean}` : clean;
+             return (
+              <a
+               key={idx}
+               href={full}
+               target="_blank"
+               rel="noreferrer"
+               className="text-xs font-bold px-4 py-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg shadow-sm transition-colors">
+               Lihat Foto Bukti {data.buktiUrl.includes(',') ? `#${idx + 1}` : ''}
+              </a>
+             );
+            })}
           </div>
          </div>
         </div>

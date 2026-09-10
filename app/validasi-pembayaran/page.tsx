@@ -610,10 +610,11 @@ export default function ValidasiPembayaranPage() {
              {item.buktiUrl.split(",").map((urlItem: string, idx: number) => {
               const cleanUrl = urlItem.trim();
               if (!cleanUrl) return null;
+              const fullUrl = cleanUrl.startsWith("/") ? `https://api.sangsakala.com${cleanUrl}` : cleanUrl;
               return (
                <a
                 key={idx}
-                href={cleanUrl}
+                href={fullUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="text-center w-full bg-gray-700 text-gray-300 hover:bg-gray-600 py-2 rounded-md text-sm font-medium transition-colors">
@@ -1032,33 +1033,45 @@ export default function ValidasiPembayaranPage() {
 
                   <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
                    <div>
-                    <span className="text-gray-400 text-xs block mb-1">
-                     Bukti Transfer:
-                    </span>
-                    {item.buktiUrl && item.buktiUrl.startsWith("http") ? (
-                     <a
-                      href={item.buktiUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-blue-400 hover:underline flex items-center gap-1">
-                      <svg
-                       className="w-4 h-4"
-                       fill="none"
-                       stroke="currentColor"
-                       viewBox="0 0 24 24">
-                       <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-                      </svg>
-                      Buka File Bukti
-                     </a>
-                    ) : (
-                     <span className="text-gray-500 italic">
-                      Tidak ada bukti (Bypass)
+                    <div>
+                     <span className="text-gray-400 text-xs block mb-1">
+                      Bukti Transfer:
                      </span>
-                    )}
+                     {item.buktiUrl ? (
+                      <div className="flex flex-wrap gap-2">
+                       {item.buktiUrl.split(",").map((urlItem: string, idx: number) => {
+                        const cleanUrl = urlItem.trim();
+                        if (!cleanUrl) return null;
+                        const fullUrl = cleanUrl.startsWith("/") ? `https://api.sangsakala.com${cleanUrl}` : cleanUrl;
+                        return (
+                         <a
+                          key={idx}
+                          href={fullUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-blue-400 hover:underline flex items-center gap-1 text-xs">
+                          <svg
+                           className="w-3.5 h-3.5"
+                           fill="none"
+                           stroke="currentColor"
+                           viewBox="0 0 24 24">
+                           <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                          </svg>
+                          {item.buktiUrl.split(",").length > 1 ? `Foto #${idx + 1}` : "Buka File Bukti"}
+                         </a>
+                        );
+                       })}
+                      </div>
+                     ) : (
+                      <span className="text-gray-500 italic">
+                       Tidak ada bukti (Bypass)
+                      </span>
+                     )}
+                    </div>
                    </div>
                     <div className="flex flex-wrap gap-2">
                      <button

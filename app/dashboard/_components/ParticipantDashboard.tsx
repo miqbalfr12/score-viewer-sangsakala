@@ -1208,10 +1208,11 @@ export default function ParticipantDashboard({
            {data.buktiUrl.split(",").map((urlItem: string, idx: number) => {
             const cleanUrl = urlItem.trim();
             if (!cleanUrl) return null;
+            const fullUrl = cleanUrl.startsWith("/") ? `https://api.sangsakala.com${cleanUrl}` : cleanUrl;
             return (
              <a
               key={idx}
-              href={cleanUrl}
+              href={fullUrl}
               target="_blank"
               rel="noreferrer"
               className="w-full inline-flex items-center justify-center gap-2 text-center px-6 py-3.5 bg-white border-2 border-gray-200 hover:border-gray-300 text-gray-800 rounded-2xl font-bold shadow-sm hover:bg-gray-50 transition-all text-sm">
