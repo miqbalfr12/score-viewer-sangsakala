@@ -226,52 +226,64 @@ export default function ScoreTable({data, title}: Props) {
               <h3 className="font-bold text-red-600 mb-3 border-b pb-2">
                Detail {title || "Kualifikasi"} - {peserta.nama}
               </h3>
-              {peserta.rambahanData.length > 0 ? (
-               <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                 <thead className="bg-gray-200 text-gray-700">
-                  <tr>
-                   <th className="p-2 border border-gray-300 text-center w-32">
-                    Rambahan Ke-
-                   </th>
-                   {peserta.rambahanData[0].arrows.map((_, i) => (
-                    <th
-                     key={i}
-                     className="p-2 border border-gray-300 text-center">
-                     A{i + 1}
+              {peserta.rambahanData.length > 0 ? (() => {
+               const maxArrows = Math.max(
+                 ...peserta.rambahanData.map((r) => (r.arrows ? r.arrows.length : 0)),
+                 0
+               );
+               const arrowCount = maxArrows > 0 ? maxArrows : 6;
+               const arrowHeaders = Array.from({ length: arrowCount }, (_, i) => `A${i + 1}`);
+
+               return (
+                <div className="overflow-x-auto">
+                 <table className="w-full text-sm border-collapse">
+                  <thead className="bg-gray-200 text-gray-700">
+                   <tr>
+                    <th className="p-2 border border-gray-300 text-center w-32">
+                     Rambahan Ke-
                     </th>
-                   ))}
-                   <th className="p-2 border border-gray-300 text-center font-bold w-24">
-                    Total
-                   </th>
-                  </tr>
-                 </thead>
-                 <tbody>
-                  {peserta.rambahanData.map((rambahan, rIdx) => (
-                   <tr
-                    key={rIdx}
-                    className="hover:bg-gray-50">
-                    <td className="p-2 border border-gray-300 text-center font-semibold text-gray-600">
-                     {rambahan.nomor}
-                    </td>
-                    {rambahan.arrows.map((score, aIdx) => (
-                     <td
-                      key={aIdx}
+                    {arrowHeaders.map((hdr, i) => (
+                     <th
+                      key={i}
                       className="p-2 border border-gray-300 text-center">
-                      {score === "" ? "-" : score}
-                     </td>
+                      {hdr}
+                     </th>
                     ))}
-                    <td className="p-2 border border-gray-300 text-center font-bold text-red-600 bg-red-50">
-                     {rambahan.totalRambahan === ""
-                      ? "0"
-                      : rambahan.totalRambahan}
-                    </td>
+                    <th className="p-2 border border-gray-300 text-center font-bold w-24">
+                     Total
+                    </th>
                    </tr>
-                  ))}
-                 </tbody>
-                </table>
-               </div>
-              ) : (
+                  </thead>
+                  <tbody>
+                   {peserta.rambahanData.map((rambahan, rIdx) => (
+                    <tr
+                     key={rIdx}
+                     className="hover:bg-gray-50">
+                     <td className="p-2 border border-gray-300 text-center font-semibold text-gray-600">
+                      {rambahan.nomor}
+                     </td>
+                     {arrowHeaders.map((_, aIdx) => {
+                      const score = rambahan.arrows?.[aIdx];
+                      return (
+                       <td
+                        key={aIdx}
+                        className="p-2 border border-gray-300 text-center">
+                        {score !== undefined && score !== null && score !== "" ? score : "-"}
+                       </td>
+                      );
+                     })}
+                     <td className="p-2 border border-gray-300 text-center font-bold text-red-600 bg-red-50">
+                      {rambahan.totalRambahan === "" || rambahan.totalRambahan === undefined
+                       ? "-"
+                       : rambahan.totalRambahan}
+                     </td>
+                    </tr>
+                   ))}
+                  </tbody>
+                 </table>
+                </div>
+               );
+              })() : (
                <p className="text-gray-500 italic text-center py-2">
                 Belum ada data rambahan.
                </p>

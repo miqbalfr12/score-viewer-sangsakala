@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
@@ -125,7 +125,7 @@ export default function TabContainer({
           <LockedSection label="Eliminasi" />
         ) : activeTab === "eliminasi" && parsedEliminasiData.length === 0 ? (
           <div className="p-8 text-center text-gray-500 font-medium bg-white shadow-lg border border-gray-300 rounded-lg">
-            Data Eliminasi belum tersedia atau belum digenerate di Spreadsheet.
+            Data Eliminasi belum tersedia. Tahap ini akan terisi otomatis setelah babak Kualifikasi selesai dinilai.
           </div>
         ) : (
           <>
