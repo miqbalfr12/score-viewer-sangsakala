@@ -27,47 +27,59 @@ export async function POST(request: Request) {
       console.warn("[update-wilayah] Sangsakala API call warning:", err.message);
     }
 
-    // 2. Dual-write fallback ke Google Apps Script (Spreadsheet)
-    let gasSuccess = false;
-    let gasMessage = "";
-    try {
-      const payload = {
-        action: "update-wilayah",
-        isMaster: true,
-        spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
-        id,
-        provinsi,
-        kabupatenKota
-      };
+    if (pgSuccess) {
+      // 🔥 Fire-and-forget: GAS dual-write & cache clear berjalan di background
+      // TIDAK menunggu GAS — response langsung dikirim ke user
+      const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+      fetch(`${socketUrl}/clear-cache`, { method: "POST" }).catch(() => {});
 
+      // GAS sync berjalan background (sudah di-handle oleh sangsakala-api BullMQ)
+      // Tapi jika ingin dual-write direct ke GAS sebagai ekstra backup, lakukan tanpa await:
+      fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update-wilayah",
+          isMaster: true,
+          spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
+          id,
+          provinsi,
+          kabupatenKota
+        })
+      }).catch((err) => console.warn("[update-wilayah] GAS background sync warning:", err.message));
+
+      return NextResponse.json({
+        success: true,
+        message: "Data wilayah berhasil diperbarui!"
+      });
+    }
+
+    // 2. Fallback: jika PostgreSQL gagal, tunggu GAS secara sinkron sebagai last resort
+    try {
       const response = await fetch(GAS_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          action: "update-wilayah",
+          isMaster: true,
+          spreadsheetId: "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8",
+          id,
+          provinsi,
+          kabupatenKota
+        })
       });
-
       const text = await response.text();
       const data = JSON.parse(text);
       if (data.status === "success") {
-        gasSuccess = true;
-        gasMessage = data.message;
+        const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+        fetch(`${socketUrl}/clear-cache`, { method: "POST" }).catch(() => {});
+        return NextResponse.json({ success: true, message: data.message || "Data wilayah berhasil diperbarui!" });
       }
     } catch (err: any) {
-      console.warn("[update-wilayah] GAS call warning:", err.message);
+      console.warn("[update-wilayah] GAS fallback warning:", err.message);
     }
 
-    if (pgSuccess || gasSuccess) {
-      // Trigger proxy clear cache
-      const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
-      fetch(`${socketUrl}/clear-cache`, { method: "POST" }).catch(() => {});
-      
-      return NextResponse.json({
-        success: true,
-        message: gasMessage || "Data wilayah berhasil diperbarui!"
-      });
-    } else {
-      return NextResponse.json({ success: false, message: "Gagal memperbarui data wilayah." }, { status: 500 });
-    }
+    return NextResponse.json({ success: false, message: "Gagal memperbarui data wilayah." }, { status: 500 });
 
   } catch (error: any) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });

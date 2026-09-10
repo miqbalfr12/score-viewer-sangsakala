@@ -78,50 +78,54 @@ export async function POST(request: Request) {
       .filter(Boolean)
       .join("\n");
   }
-   // Kirim notifikasi WhatsApp ke Admin
-   try {
-    const wabotUrl =
-     process.env.URL_WABOT || "http://localhost:3001/webhook-kirim";
-    const contacts = [
-     //    {name: "Ery", phone: "0821-7381-4916"},
-     //    {name: "Ratih", phone: "0881-0223-99080"},
-     //    {name: "Apih", phone: "082-1159-75090"},
-     {name: "Grup Panitia WAG", phone: "120363413734879078@g.us"},
-    ];
+   // 🔥 Fire-and-forget: Kirim notifikasi WhatsApp ke Admin di background
+   // TIDAK memblokir response ke user
+   (async () => {
+    try {
+     const wabotUrl =
+      process.env.URL_WABOT || "http://localhost:3001/webhook-kirim";
+     const contacts = [
+      //    {name: "Ery", phone: "0821-7381-4916"},
+      //    {name: "Ratih", phone: "0881-0223-99080"},
+      //    {name: "Apih", phone: "082-1159-75090"},
+      {name: "Grup Panitia WAG", phone: "120363413734879078@g.us"},
+     ];
 
-         let adminMessage = `\uD83D\uDCB0 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* \uD83D\uDCB0\n\n`;
-     adminMessage += `Order ID: *${orderId}* baru saja mengunggah (${fileList.length} file) bukti pembayaran.\n\n`;
-     adminMessage += `Koordinator: ${koordinator || "-"}\n`;
-     adminMessage += `Klub/Utusan: ${klub || "-"}\n`;
-     adminMessage += `Wilayah: ${kabupatenKota || "-"}, ${provinsi || "-"}\n`;
-     adminMessage += `Total Tagihan: *Rp ${Number(totalTagihan || 0).toLocaleString("id-ID")}*\n\n`;
-    adminMessage += `Harap segera lakukan validasi melalui dashboard Data Entry:\n`;
-    const subdomain = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
-    adminMessage += `👉 https://${subdomain}.sangsakala.com/validasi-pembayaran\n\n`;
-    adminMessage += `Link Foto Bukti:\n${finalFileUrl}`;
+          let adminMessage = `\uD83D\uDCB0 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* \uD83D\uDCB0\n\n`;
+      adminMessage += `Order ID: *${orderId}* baru saja mengunggah (${fileList.length} file) bukti pembayaran.\n\n`;
+      adminMessage += `Koordinator: ${koordinator || "-"}\n`;
+      adminMessage += `Klub/Utusan: ${klub || "-"}\n`;
+      adminMessage += `Wilayah: ${kabupatenKota || "-"}, ${provinsi || "-"}\n`;
+      adminMessage += `Total Tagihan: *Rp ${Number(totalTagihan || 0).toLocaleString("id-ID")}*\n\n`;
+     adminMessage += `Harap segera lakukan validasi melalui dashboard Data Entry:\n`;
+     const subdomain = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
+     adminMessage += `👉 https://${subdomain}.sangsakala.com/validasi-pembayaran\n\n`;
+     adminMessage += `Link Foto Bukti:\n${finalFileUrl}`;
 
-    for (const contact of contacts) {
-     await fetch(wabotUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": process.env.WABOT_API_KEY || "SANGSAKALA_RAHASIA_123"
-      },
-      body: JSON.stringify({
-       nomor: contact.phone,
-       pesan: adminMessage,
-      }),
-     });
+     for (const contact of contacts) {
+      await fetch(wabotUrl, {
+       method: "POST",
+       headers: {
+         "Content-Type": "application/json",
+         "x-api-key": process.env.WABOT_API_KEY || "SANGSAKALA_RAHASIA_123"
+       },
+       body: JSON.stringify({
+        nomor: contact.phone,
+        pesan: adminMessage,
+       }),
+      });
+     }
+    } catch (waError) {
+     console.error("Gagal mengirim WA notifikasi:", waError);
     }
-   } catch (waError) {
-    console.error("Gagal mengirim WA notifikasi:", waError);
-   }
+   })();
 
    return NextResponse.json({
     success: true,
     message: "Bukti berhasil diupload",
     fileUrl: finalFileUrl,
    });
+
  } catch (error: any) {
   return NextResponse.json(
    {success: false, message: error.message},
