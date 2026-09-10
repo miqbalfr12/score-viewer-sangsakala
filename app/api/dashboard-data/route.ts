@@ -4,6 +4,7 @@ import Papa from 'papaparse';
 const MASTER_SPREADSHEET_ID = '1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8';
 // Gunakan CSV endpoint yang sama seperti Live Scoring
 const CSV_URL = `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Pendaftaran%20Event`;
+const API_URL = process.env.SANGSAKALA_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 // Agar selalu fetch data terbaru dan tidak menggunakan cache lama
 export const revalidate = 5;
@@ -13,6 +14,25 @@ export async function POST(request: Request) {
     const { id } = await request.json();
     if (!id) return NextResponse.json({ success: false, message: 'ID diperlukan' }, { status: 400 });
 
+    // 1. PRIORITAS 1: Ambil dari database PostgreSQL lokal via sangsakala-api
+    try {
+      const apiRes = await fetch(`${API_URL}/register/dashboard-data`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+        cache: "no-store",
+      });
+      if (apiRes.ok) {
+        const json = await apiRes.json();
+        if (json.success && json.data) {
+          return NextResponse.json(json);
+        }
+      }
+    } catch (apiErr: any) {
+      console.warn("[dashboard-data] Local API error, fallback ke sheets:", apiErr.message);
+    }
+
+    // 2. FALLBACK: Ambil dari CSV Google Sheets
     const response = await fetch(CSV_URL, { cache: 'no-store' });
     if (!response.ok) {
       throw new Error('Gagal mengakses Spreadsheet Master. Pastikan aksesnya "Siapa saja yang memiliki link".');
