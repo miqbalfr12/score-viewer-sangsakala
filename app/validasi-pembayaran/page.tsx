@@ -971,27 +971,11 @@ export default function ValidasiPembayaranPage() {
               <td className="p-3">
                Rp {Number(item.total).toLocaleString("id-ID")}
               </td>
-              <td className="p-3 text-center" onClick={(e) => e.stopPropagation()}>
-               <div className="flex items-center justify-center gap-2">
-                <button
-                 type="button"
-                 onClick={() => handleFreeBypass(item)}
-                 disabled={isLoading}
-                 title="Bypass Tagihan menjadi Rp 0 (Free Pass)"
-                 className={`px-2.5 py-1 rounded text-xs font-bold transition-all border flex items-center justify-center gap-1 ${
-                   item.isFreeBypass
-                     ? "bg-amber-900/40 text-amber-300 border-amber-600 hover:bg-amber-900/60"
-                     : "bg-purple-900/40 text-purple-300 border-purple-700 hover:bg-purple-900/70"
-                 }`}>
-                 <span>🎁</span>
-                 {item.isFreeBypass ? "Batal Free" : "Free Bypass"}
-                </button>
-                <span
-                 onClick={() => toggleRow(item.orderId)}
-                 className={`cursor-pointer inline-block transition-transform duration-300 ${isExpanded ? "rotate-180" : "rotate-0"} text-gray-400 hover:text-white p-1`}>
-                 ▼
-                </span>
-               </div>
+              <td className="p-3 text-center text-gray-500">
+               <span
+                className={`inline-block transition-transform duration-300 ${isExpanded ? "rotate-180" : "rotate-0"}`}>
+                ▼
+               </span>
               </td>
              </tr>
              <tr className="bg-gray-900/60 border-b border-gray-700">
