@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, useCallback } from "react";
 import Image from "next/image";
@@ -181,16 +181,30 @@ export function MaintenanceOverlay() {
           Pemeliharaan Sistem Sedang Berlangsung
         </div>
 
-        {/* Floating Construction Illustration */}
-        <div className="relative w-48 h-48 sm:w-56 sm:h-56 mx-auto mb-4 group">
-          <div className="w-full h-full animate-bounce duration-1000">
+        {/* Style Heartbeat Animation */}
+        <style dangerouslySetInnerHTML={{ __html: `
+          @keyframes heartbeatSlow {
+            0%, 100% { transform: scale(1); }
+            14% { transform: scale(1.045); }
+            28% { transform: scale(1); }
+            42% { transform: scale(1.06); }
+            70% { transform: scale(1); }
+          }
+          .animate-heartbeat-slow {
+            animation: heartbeatSlow 3.2s ease-in-out infinite;
+          }
+        ` }} />
+
+        {/* Heartbeat Construction Illustration */}
+        <div className="relative w-48 h-48 sm:w-56 sm:h-56 mx-auto mb-4 group flex items-center justify-center">
+          <div className="w-full h-full animate-heartbeat-slow origin-center">
             <Image
               src="/underContruction.svg"
               alt="Website Under Construction"
               width={260}
               height={260}
               priority
-              className="w-full h-full object-contain drop-shadow-xl"
+              className="w-full h-full object-contain drop-shadow-2xl"
             />
           </div>
         </div>
