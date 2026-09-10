@@ -31,12 +31,18 @@ export const KUMPULAN_SHEET: Record<string, {nama: string; id: string}> = {
   nama: "Dewasa Putri",
   id: "11G9zzIruR4PKPX-4f6N2GEJOQ6tn2DQvJTADEJexFuw",
  },
- "demo-template": {
-  nama: "Simulasi Scoring",
-  id: "1V2XN00xubViTBSM6Pca71N9m0Leitsxt4G_yRqbNQXg",
- },
+ // Simulasi Scoring hanya aktif jika NEXT_PUBLIC_SHOW_DEMO=true (lokal dev)
+ ...(process.env.NEXT_PUBLIC_SHOW_DEMO === "true"
+  ? {
+     "demo-template": {
+      nama: "Simulasi Scoring",
+      id: "1V2XN00xubViTBSM6Pca71N9m0Leitsxt4G_yRqbNQXg",
+     },
+    }
+  : {}),
 //  "demo-template-dua": {
 //   nama: "Simulasi Scoring Dua",
 //   id: "1OlZyhGcEEfJKK0YfeLdXfRc9Pdi0kxeStl9p7agJSLk",
 //  },
 };
+
