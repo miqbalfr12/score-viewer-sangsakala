@@ -754,51 +754,90 @@ export default function ParticipantDashboard({
   } catch (_) {}
  };
 
- const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-  const fileList = e.target.files;
-  if (!fileList || fileList.length === 0) return;
-  setUploading(true);
-  try {
-   const filesPayload: {
-    fileBase64: string;
-    mimeType: string;
-    fileName: string;
-   }[] = [];
-
-   for (let i = 0; i < fileList.length; i++) {
-    const file = fileList[i];
-    const reader = new FileReader();
-    const fileBase64 = await new Promise<string>((resolve, reject) => {
+  const compressImage = (file: File): Promise<string> => {
+   return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) {
+     const reader = new FileReader();
      reader.onload = () => resolve(reader.result as string);
-     reader.onerror = (error) => reject(error);
+     reader.onerror = (err) => reject(err);
      reader.readAsDataURL(file);
-    });
-
-    filesPayload.push({
-     fileBase64,
-     mimeType: file.type || "image/jpeg",
-     fileName: file.name || `Bukti_${data?.orderId || id}_${i + 1}.jpg`,
-    });
-   }
-
-   const res = await fetch("/api/upload-bukti", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({ orderId: data?.orderId || id, koordinator: data?.koordinator || "-", klub: data?.participants?.[0]?.["Klub"] || data?.participants?.[0]?.["Kontingen"] || "-", provinsi: data?.participants?.[0]?.["Provinsi"] || "-", kabupatenKota: data?.participants?.[0]?.["Kabupaten/Kota"] || "-", totalTagihan: data?.total || 0, files: filesPayload }),
+     return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+     const img = new Image();
+     img.src = event.target?.result as string;
+     img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const MAX_DIM = 1200;
+      let width = img.width;
+      let height = img.height;
+      if (width > height) {
+       if (width > MAX_DIM) {
+        height = Math.round((height * MAX_DIM) / width);
+        width = MAX_DIM;
+       }
+      } else {
+       if (height > MAX_DIM) {
+        width = Math.round((width * MAX_DIM) / height);
+        height = MAX_DIM;
+       }
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx?.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+      resolve(dataUrl);
+     };
+     img.onerror = () => resolve(event.target?.result as string);
+    };
+    reader.onerror = (err) => reject(err);
+    reader.readAsDataURL(file);
    });
-   const result = await res.json();
-   if (result.success) {
-    await fetchDashboard();
-   } else {
-    showModal(result.message || "Gagal mengunggah bukti pembayaran.");
+  };
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+   const fileList = e.target.files;
+   if (!fileList || fileList.length === 0) return;
+   setUploading(true);
+   try {
+    const filesPayload: {
+     fileBase64: string;
+     mimeType: string;
+     fileName: string;
+    }[] = [];
+
+    for (let i = 0; i < fileList.length; i++) {
+     const file = fileList[i];
+     const fileBase64 = await compressImage(file);
+
+     filesPayload.push({
+      fileBase64,
+      mimeType: "image/jpeg",
+      fileName: file.name || `Bukti_${data?.orderId || id}_${i + 1}.jpg`,
+     });
+    }
+
+    const res = await fetch("/api/upload-bukti", {
+     method: "POST",
+     headers: {"Content-Type": "application/json"},
+     body: JSON.stringify({ orderId: data?.orderId || id, koordinator: data?.koordinator || "-", klub: data?.participants?.[0]?.["Klub"] || data?.participants?.[0]?.["Kontingen"] || "-", provinsi: data?.participants?.[0]?.["Provinsi"] || "-", kabupatenKota: data?.participants?.[0]?.["Kabupaten/Kota"] || "-", totalTagihan: data?.total || 0, files: filesPayload }),
+    });
+    const result = await res.json().catch(() => null);
+    if (res.ok && result?.success) {
+     await fetchDashboard();
+     showModal("Bukti pembayaran berhasil diunggah! Mohon menunggu verifikasi panitia.");
+    } else {
+     showModal(result?.message || `Gagal mengunggah bukti pembayaran (Status: ${res.status}).`);
+    }
+   } catch (err: any) {
+    console.error("[ParticipantDashboard] ❌ Gagal upload bukti pembayaran:", err);
+    showModal("Terjadi kesalahan saat mengunggah bukti pembayaran: " + (err?.message || "Koneksi terputus"));
+   } finally {
+    setUploading(false);
    }
-  } catch (err: any) {
-   console.error("[ParticipantDashboard] ❌ Gagal upload bukti pembayaran:", err);
-   showModal("Terjadi kesalahan saat mengunggah bukti pembayaran.");
-  } finally {
-   setUploading(false);
-  }
- };
+  };
 
  // Socket connection
  useEffect(() => {

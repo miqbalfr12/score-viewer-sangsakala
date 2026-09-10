@@ -33,7 +33,11 @@ export async function POST(request: Request) {
       });
       if (apiRes.ok) {
         const apiData = await apiRes.json();
-        finalFileUrl = apiData.fileUrl || "";
+        let fUrl = apiData.fileUrl || "";
+        if (fUrl.startsWith("/")) {
+          fUrl = `https://api.sangsakala.com${fUrl}`;
+        }
+        finalFileUrl = fUrl;
       } else {
         console.warn(`[upload-bukti] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
       }
