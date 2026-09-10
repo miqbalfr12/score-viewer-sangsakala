@@ -1,7 +1,7 @@
 "use client";
 
 import { io } from "socket.io-client";
-import React, {useState, useEffect} from "react";
+import React, {useState, useEffect, useMemo} from "react";
 import {toast} from "sonner";
 import {formatKategori} from "@/lib/format";
 import {motion, AnimatePresence} from "framer-motion";
@@ -75,6 +75,15 @@ export default function ValidasiPembayaranPage() {
  const [belumBayarList, setBelumBayarList] = useState<any[]>([]);
  const [loadingBelumBayar, setLoadingBelumBayar] = useState(true);
  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+
+ const sortedLunasList = useMemo(() => {
+  return [...lunasList].sort((a, b) => {
+   const seqA = a.noUrut ?? a.paymentSeq ?? 999999;
+   const seqB = b.noUrut ?? b.paymentSeq ?? 999999;
+   if (seqA !== seqB) return seqA - seqB;
+   return a.orderId.localeCompare(b.orderId);
+  });
+ }, [lunasList]);
 
  const toggleRow = (id: string) => {
   setExpandedRows((prev) => {
@@ -941,48 +950,52 @@ export default function ValidasiPembayaranPage() {
        </div>
       ) : (
        <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
-         <thead>
-          <tr className="bg-gray-900 text-gray-400 text-sm border-b border-gray-700">
-           <th className="p-3 font-medium">Order ID</th>
-           <th className="p-3 font-medium">Koordinator</th>
-           <th className="p-3 font-medium">Peserta</th>
-           <th className="p-3 font-medium">Total Tagihan</th>
-           <th className="p-3 font-medium text-center">Aksi</th>
-          </tr>
-         </thead>
-         <tbody className="text-gray-300 text-sm">
-          {lunasList.map((item) => {
-           const isExpanded = expandedRows.has(item.orderId);
-           return (
-            <React.Fragment key={item.orderId}>
-             <tr
-              onClick={() => toggleRow(item.orderId)}
-              className="border-b border-gray-700 hover:bg-gray-700/50 cursor-pointer transition-colors relative z-10">
-              <td className="p-3 font-mono">{item.orderId}</td>
-              <td className="p-3 font-bold text-white">
-               {item.koordinator}
-               {item.isFreeBypass && (
-                <span className="ml-2 text-[10px] bg-purple-900/60 text-purple-300 font-bold px-1.5 py-0.5 rounded border border-purple-700">
-                 FREE PASS
+         <table className="w-full text-left border-collapse">
+          <thead>
+           <tr className="bg-gray-900 text-gray-400 text-sm border-b border-gray-700">
+            <th className="p-3 font-medium text-center w-12">No.</th>
+            <th className="p-3 font-medium">Order ID</th>
+            <th className="p-3 font-medium">Koordinator</th>
+            <th className="p-3 font-medium">Peserta</th>
+            <th className="p-3 font-medium">Total Tagihan</th>
+            <th className="p-3 font-medium text-center">Aksi</th>
+           </tr>
+          </thead>
+          <tbody className="text-gray-300 text-sm">
+           {sortedLunasList.map((item, idx) => {
+            const isExpanded = expandedRows.has(item.orderId);
+            return (
+             <React.Fragment key={item.orderId}>
+              <tr
+               onClick={() => toggleRow(item.orderId)}
+               className="border-b border-gray-700 hover:bg-gray-700/50 cursor-pointer transition-colors relative z-10">
+               <td className="p-3 text-center font-bold text-gray-400">
+                {item.noUrut ? `#${item.noUrut}` : idx + 1}
+               </td>
+               <td className="p-3 font-mono">{item.orderId}</td>
+               <td className="p-3 font-bold text-white">
+                {item.koordinator}
+                {item.isFreeBypass && (
+                 <span className="ml-2 text-[10px] bg-purple-900/60 text-purple-300 font-bold px-1.5 py-0.5 rounded border border-purple-700">
+                  FREE PASS
+                 </span>
+                )}
+               </td>
+               <td className="p-3">{item.jumlahPeserta}</td>
+               <td className="p-3">
+                Rp {Number(item.total).toLocaleString("id-ID")}
+               </td>
+               <td className="p-3 text-center text-gray-500">
+                <span
+                 className={`inline-block transition-transform duration-300 ${isExpanded ? "rotate-180" : "rotate-0"}`}>
+                 ▼
                 </span>
-               )}
-              </td>
-              <td className="p-3">{item.jumlahPeserta}</td>
-              <td className="p-3">
-               Rp {Number(item.total).toLocaleString("id-ID")}
-              </td>
-              <td className="p-3 text-center text-gray-500">
-               <span
-                className={`inline-block transition-transform duration-300 ${isExpanded ? "rotate-180" : "rotate-0"}`}>
-                ▼
-               </span>
-              </td>
-             </tr>
-             <tr className="bg-gray-900/60 border-b border-gray-700">
-              <td
-               colSpan={5}
-               className="p-0 border-0">
+               </td>
+              </tr>
+              <tr className="bg-gray-900/60 border-b border-gray-700">
+               <td
+                colSpan={6}
+                className="p-0 border-0">
                <div
                 className={`grid transition-all duration-300 ease-in-out ${
                  isExpanded

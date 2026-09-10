@@ -188,9 +188,14 @@ export async function GET(request: Request) {
    }
   }
 
-  const pendingList = Object.values(pendingOrdersMap);
-  const lunasList = Object.values(lunasOrdersMap);
-  const belumBayarList = Object.values(belumBayarMap);
+   let lunasOrderSeq = 0;
+   for (const oid in lunasOrdersMap) {
+     lunasOrdersMap[oid].noUrut = ++lunasOrderSeq;
+   }
+
+   const pendingList = Object.values(pendingOrdersMap);
+   const lunasList = Object.values(lunasOrdersMap);
+   const belumBayarList = Object.values(belumBayarMap);
 
   return NextResponse.json({
    success: true,
