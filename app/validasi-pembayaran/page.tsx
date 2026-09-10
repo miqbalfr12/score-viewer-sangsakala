@@ -225,6 +225,57 @@ export default function ValidasiPembayaranPage() {
   toast.info("Memproses penolakan di latar belakang...");
  };
 
+ const handleFreeBypass = async (item: any) => {
+  const isCurrentlyFree = !!item.isFreeBypass;
+  const actionText = isCurrentlyFree ? "membatalkan Free Bypass" : "mengaktifkan Free Bypass (Rp 0)";
+  const confirmMsg = `Apakah Anda yakin ingin ${actionText} untuk Order ${item.orderId} (${item.koordinator})?`;
+  
+  if (!window.confirm(confirmMsg)) return;
+
+  playBeep("click");
+  const targetOrderId = item.orderId;
+  const newIsFree = !isCurrentlyFree;
+
+  // Optimistic UI update
+  const updateList = (list: any[]) =>
+    list.map((o) => {
+      if (o.orderId === targetOrderId) {
+        return {
+          ...o,
+          isFreeBypass: newIsFree,
+          total: newIsFree ? 0 : o.total,
+        };
+      }
+      return o;
+    });
+
+  setPendingList((prev) => updateList(prev));
+  setBelumBayarList((prev) => updateList(prev));
+  setLunasList((prev) => updateList(prev));
+
+  try {
+    const res = await fetch("/api/free-bypass", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId: targetOrderId,
+        isFree: newIsFree,
+        pin: sessionStorage.getItem("panitia_pin") || "",
+      }),
+    });
+    const resData = await res.json();
+    if (!res.ok || !res.success) {
+      throw new Error(resData.message || "Gagal memproses free bypass");
+    }
+    playBeep("success");
+    toast.success(resData.message || `Order ${targetOrderId} berhasil di-bypass Rp 0!`);
+    fetchData();
+  } catch (err: any) {
+    playBeep("error");
+    toast.error("Gagal Free Bypass: " + err.message);
+    fetchData();
+  }
+ };
  
   useEffect(() => {
     if (isAuthenticated) {
@@ -497,6 +548,11 @@ export default function ValidasiPembayaranPage() {
                  Pengajuan Ulang
                 </span>
                )}
+               {item.isFreeBypass && (
+                <span className="bg-purple-900/60 text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-purple-700 shadow-sm">
+                 Free Bypass (Rp 0)
+                </span>
+               )}
               </div>
               <p className="text-xs text-gray-500 font-mono">{item.orderId}</p>
              </div>
@@ -567,20 +623,33 @@ export default function ValidasiPembayaranPage() {
                </a>
               );
              })}
-             <div className="flex gap-2">
-              <button
-               onClick={(e) => handleValidate(e, false, item.orderId)}
-               disabled={isLoading}
-               className="text-center flex-1 bg-blue-600 text-white hover:bg-blue-700 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50">
-               Validasi
-              </button>
-              <button
-               onClick={(e) => confirmReject(e, item.orderId)}
-               disabled={isLoading}
-               className="text-center flex-1 bg-red-900/50 text-red-400 hover:bg-red-900 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 border border-red-800">
-               Tolak Bukti
-              </button>
-             </div>
+              <div className="flex flex-wrap gap-2">
+               <button
+                onClick={(e) => handleValidate(e, false, item.orderId)}
+                disabled={isLoading}
+                className="text-center flex-1 bg-blue-600 text-white hover:bg-blue-700 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50">
+                Validasi
+               </button>
+               <button
+                type="button"
+                onClick={() => handleFreeBypass(item)}
+                disabled={isLoading}
+                title="Bypass Tagihan menjadi Rp 0 (Free Pass)"
+                className={`px-3 py-2 rounded-md text-xs font-bold transition-all border flex items-center justify-center gap-1 ${
+                  item.isFreeBypass
+                    ? "bg-amber-900/40 text-amber-300 border-amber-600 hover:bg-amber-900/60"
+                    : "bg-purple-900/40 text-purple-300 border-purple-700 hover:bg-purple-900/70"
+                }`}>
+                <span>🎁</span>
+                {item.isFreeBypass ? "Batal Free" : "Free Bypass (Rp 0)"}
+               </button>
+               <button
+                onClick={(e) => confirmReject(e, item.orderId)}
+                disabled={isLoading}
+                className="text-center px-3 bg-red-900/50 text-red-400 hover:bg-red-900 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 border border-red-800">
+                Tolak Bukti
+               </button>
+              </div>
             </div>
            </div>
           );
@@ -702,19 +771,24 @@ export default function ValidasiPembayaranPage() {
              <span className="bg-red-900/50 text-red-400 text-xs font-bold px-2 py-1 rounded border border-red-800">
               Belum Bayar
              </span>
+             {item.isFreeBypass && (
+              <span className="bg-purple-900/60 text-purple-300 text-xs font-black px-2 py-1 rounded border border-purple-700 shadow-sm animate-pulse">
+               Free Bypass (Rp 0)
+              </span>
+             )}
             </div>
             <p className="text-sm text-gray-400 font-mono mt-1">
              {item.orderId}
             </p>
             <p className="text-sm text-gray-400 font-mono mt-1">{item.tipe}</p>
-           </div>
 
-           <div className="flex items-center gap-4">
-            <div className="text-right">
-             <p className="text-sm text-gray-400">Total Tagihan</p>
-             <p className="font-bold text-lg text-white">
-              Rp {Number(item.total).toLocaleString("id-ID")}
-             </p>
+            <div className="flex items-center gap-4">
+             <div className="text-right">
+              <p className="text-sm text-gray-400">Total Tagihan</p>
+              <p className="font-bold text-lg text-white">
+               Rp {Number(item.total).toLocaleString("id-ID")}
+              </p>
+             </div>
             </div>
            </div>
           </div>
@@ -727,7 +801,20 @@ export default function ValidasiPembayaranPage() {
              ? "Sembunyikan Peserta ▲"
              : `Lihat ${item.jumlahPeserta} Peserta ▼`}
            </button>
-           <div className="flex gap-2 flex-1 justify-end">
+           <div className="flex flex-wrap gap-2 flex-1 justify-end">
+            <button
+             type="button"
+             onClick={() => handleFreeBypass(item)}
+             disabled={isLoading}
+             title="Bypass Tagihan menjadi Rp 0 (Free Pass)"
+             className={`px-3 py-2 rounded-md text-xs font-bold transition-all border flex items-center justify-center gap-1.5 ${
+               item.isFreeBypass
+                 ? "bg-amber-900/40 text-amber-300 border-amber-600 hover:bg-amber-900/60"
+                 : "bg-purple-900/40 text-purple-300 border-purple-700 hover:bg-purple-900/70"
+             }`}>
+             <span>🎁</span>
+             {item.isFreeBypass ? "Batal Free" : "Free Bypass (Rp 0)"}
+            </button>
             <button
              onClick={(e) => handleValidate(e, false, item.orderId)}
              disabled={isLoading}
@@ -872,7 +959,14 @@ export default function ValidasiPembayaranPage() {
               onClick={() => toggleRow(item.orderId)}
               className="border-b border-gray-700 hover:bg-gray-700/50 cursor-pointer transition-colors relative z-10">
               <td className="p-3 font-mono">{item.orderId}</td>
-              <td className="p-3 font-bold text-white">{item.koordinator}</td>
+              <td className="p-3 font-bold text-white">
+               {item.koordinator}
+               {item.isFreeBypass && (
+                <span className="ml-2 text-[10px] bg-purple-900/60 text-purple-300 font-bold px-1.5 py-0.5 rounded border border-purple-700">
+                 FREE PASS
+                </span>
+               )}
+              </td>
               <td className="p-3">{item.jumlahPeserta}</td>
               <td className="p-3">
                Rp {Number(item.total).toLocaleString("id-ID")}
