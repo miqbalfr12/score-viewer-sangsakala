@@ -417,9 +417,14 @@ export default function RunnerPage() {
     rawTahap = parts[4] || "";
     _arrow = parts[5] || ""; // Ambil arrow jika ada
 
-    // Tempelkan arrow ke tahapan dengan pipe "|" jika arrow valid
-    if (_arrow && !isNaN(Number(_arrow))) {
-      rawTahap = rawTahap + "|" + _arrow;
+    // Bersihkan jika rawTahap mengandung pipe '|'
+    let cleanTahap = rawTahap;
+    if (rawTahap.includes("|")) {
+      const splitT = rawTahap.split("|");
+      cleanTahap = splitT[0].trim();
+      if (!_arrow && splitT[1]) {
+        _arrow = splitT[1].trim();
+      }
     }
 
     setScannedId(idPeserta);
@@ -427,13 +432,15 @@ export default function RunnerPage() {
     setSsId(_ssId);
     setScannedName(_nama);
 
-    if (rawTahap.toUpperCase().includes("KUALIFIKASI")) {
-      setTahapan("KUALIFIKASI" + (_arrow ? "|" + _arrow : ""));
-    } else if (rawTahap.toUpperCase().includes("ELIMINASI")) {
-      setTahapan("ELIMINASI" + (_arrow ? "|" + _arrow : ""));
+    if (cleanTahap.toUpperCase().includes("KUALIFIKASI")) {
+      setTahapan("KUALIFIKASI");
+    } else if (cleanTahap.toUpperCase().includes("ELIMINASI")) {
+      setTahapan("ELIMINASI");
     } else {
-      setTahapan(rawTahap);
+      setTahapan(cleanTahap);
     }
+
+    setArrowCount(_arrow ? String(_arrow).trim() : "");
 
     setScannedError("");
     await stopScanner();
@@ -532,7 +539,9 @@ export default function RunnerPage() {
            idPeserta: currentId,
            namaPeserta: currentName,
            kategori: kategori,
-           tahapan: tahapan
+           tahapan: tahapan + " - " + rambahan,
+           arrow: arrowCount,
+           arrowCount: arrowCount,
          });
          setTimeout(() => newSocket.disconnect(), 500);
        });
@@ -574,6 +583,7 @@ export default function RunnerPage() {
   setScannedId("");
   setPhotoBase64("");
   setUploadError("");
+  setArrowCount("");
   setScanMode("qr");
  };
 
@@ -851,7 +861,7 @@ export default function RunnerPage() {
       </h3>
       <p className="text-xs text-gray-300">{formatKategori(kategori)}</p>
       <p className="text-xs text-gray-300 font-bold">
-       {tahapan} - {rambahan}
+       {tahapan} - {rambahan} {arrowCount ? `(${arrowCount} Arrow)` : ""}
       </p>
       <p className="text-xs text-gray-400 mt-1 italic">
        Ambil foto kertas scorecard dengan jelas
@@ -891,7 +901,7 @@ export default function RunnerPage() {
         {scannedName ? `${scannedName} (${scannedId})` : scannedId} - {formatKategori(kategori)}
        </p>
        <p className="text-xs text-gray-400">
-        {tahapan} - {rambahan}
+        {tahapan} - {rambahan} {arrowCount ? `(${arrowCount} Arrow)` : ""}
        </p>
       </div>
 

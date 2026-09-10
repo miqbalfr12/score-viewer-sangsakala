@@ -110,9 +110,20 @@ export default function DataEntryPage() {
  const [isSubmitting, setIsSubmitting] = useState(false);
  const [submitMessage, setSubmitMessage] = useState("");
 
+ const getArrowCountFromItem = (item: any): number => {
+  if (!item) return 6;
+  let raw = item["Arrow"];
+  if (!raw && item["Tahapan"]) {
+   const match = String(item["Tahapan"]).match(/\|(\d+)/);
+   if (match) raw = match[1];
+  }
+  const num = parseInt(raw, 10);
+  return !isNaN(num) && num > 0 ? num : 6;
+ };
+
  const handleKeypad = (key: string) => {
   if (key === "CLR") {
-   setArrowInputs(["", "", "", "", "", ""]);
+   setArrowInputs(new Array(arrowInputs.length).fill(""));
    setActiveIndex(0);
    return;
   }
@@ -134,7 +145,7 @@ export default function DataEntryPage() {
   newInputs[activeIndex] = key;
   setArrowInputs(newInputs);
 
-  if (activeIndex < 5) {
+  if (activeIndex < arrowInputs.length - 1) {
    setActiveIndex(activeIndex + 1);
   }
  };
@@ -326,7 +337,8 @@ export default function DataEntryPage() {
   }
 
   setSelectedItem(item);
-  setArrowInputs(["", "", "", "", "", ""]);
+  const numArrows = getArrowCountFromItem(item);
+  setArrowInputs(new Array(numArrows).fill(""));
   setActiveIndex(0);
   setSubmitMessage("");
   setIsSubmitting(false);
@@ -354,8 +366,9 @@ export default function DataEntryPage() {
    .map((v) => (v.trim() === "" ? "" : v.trim()))
    .filter((v) => v !== "");
 
-  const tahapanStr = submittedItem["Tahapan"] || "";
-  const tahapanParts = tahapanStr.split(" - ");
+  const rawTahapan = submittedItem["Tahapan"] || "";
+  const cleanTahapanStr = rawTahapan.replace(/\|\d+/, "");
+  const tahapanParts = cleanTahapanStr.split(" - ");
   const tahapan = tahapanParts[0] || "KUALIFIKASI";
   const rambahan = tahapanParts[1] || "Rambahan 1";
 
@@ -429,7 +442,8 @@ export default function DataEntryPage() {
   setTimeout(() => {
      setSelectedItem((currentSelected: any) => {
       if (currentSelected?.rowIndex === submittedItem.rowIndex) {
-         setArrowInputs(["", "", "", "", "", ""]);
+         const nextCount = getArrowCountFromItem(nextItemToSelect);
+         setArrowInputs(new Array(nextCount).fill(""));
          setActiveIndex(0);
          setSubmitMessage("");
          setIsSubmitting(false); // Lepas kunci
@@ -674,7 +688,16 @@ export default function DataEntryPage() {
           <span className="text-xs text-gray-500">{item["Timestamp"]}</span>
          </div>
          <p className="text-sm text-gray-400">{formatKategori(item["Kategori"])}</p>
-         <p className="text-xs text-blue-400 font-medium">{item["Tahapan"]}</p>
+         <div className="flex justify-between items-center text-xs mt-0.5">
+          <span className="text-blue-400 font-medium">
+           {(item["Tahapan"] || "").replace(/\|\d+/, "")}
+          </span>
+          {(item["Arrow"] || String(item["Tahapan"] || "").match(/\|(\d+)/)) && (
+           <span className="bg-blue-900/50 text-blue-300 px-1.5 py-0.5 rounded text-[10px] font-bold border border-blue-800/50">
+            {item["Arrow"] || String(item["Tahapan"] || "").match(/\|(\d+)/)?.[1]} Arrow
+           </span>
+          )}
+         </div>
         </div>
        )
      })}
@@ -716,21 +739,41 @@ export default function DataEntryPage() {
          <p className="text-sm text-gray-400">Kategori</p>
          <p className="font-bold text-white">{formatKategori(selectedItem["Kategori"])}</p>
         </div>
-        <div className="col-span-2">
-         <p className="text-sm text-gray-400">Tahapan / Rambahan</p>
-         <p className="font-bold text-blue-400">{selectedItem["Tahapan"]}</p>
+        <div className="col-span-2 flex justify-between items-center">
+         <div>
+          <p className="text-sm text-gray-400">Tahapan / Rambahan</p>
+          <p className="font-bold text-blue-400">
+           {(selectedItem["Tahapan"] || "").replace(/\|\d+/, "")}
+          </p>
+         </div>
+         {(selectedItem["Arrow"] || String(selectedItem["Tahapan"] || "").match(/\|(\d+)/)) && (
+          <div className="text-right">
+           <p className="text-sm text-gray-400">Jumlah Arrow</p>
+           <p className="font-bold text-amber-400">
+            {selectedItem["Arrow"] || String(selectedItem["Tahapan"] || "").match(/\|(\d+)/)?.[1]} Arrow
+           </p>
+          </div>
+         )}
         </div>
        </div>
 
        <div className="mb-6">
         <label className="block text-sm font-medium text-gray-300 mb-2">
-         Skor Anak Panah
+         Skor Anak Panah ({arrowInputs.length} Arrow)
         </label>
         <p className="text-xs text-gray-500 mb-3">
          Isi dari kiri ke kanan. Biarkan kosong jika jumlah anak panah kurang
-         dari 6. (Gunakan 'X', 'M' sesuai template).
+         dari {arrowInputs.length}. (Gunakan 'X', 'M' sesuai template).
         </p>
-         <div className="grid grid-cols-6 gap-2">
+         <div className={`grid gap-2 ${
+           arrowInputs.length === 9 ? "grid-cols-3 sm:grid-cols-9" :
+           arrowInputs.length === 8 ? "grid-cols-4 sm:grid-cols-8" :
+           arrowInputs.length === 5 ? "grid-cols-5" :
+           arrowInputs.length === 4 ? "grid-cols-4" :
+           arrowInputs.length === 3 ? "grid-cols-3" :
+           arrowInputs.length === 10 ? "grid-cols-5 sm:grid-cols-10" :
+           "grid-cols-6"
+         }`}>
           {arrowInputs.map((val, idx) => (
            <div
             key={idx}
