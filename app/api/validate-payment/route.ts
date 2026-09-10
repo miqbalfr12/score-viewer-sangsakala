@@ -62,30 +62,57 @@ export async function POST(request: Request) {
    );
   }
 
-  const gasResponse = await fetch(GAS_URL, {
-   method: "POST",
-   headers: {"Content-Type": "application/json"},
-   body: JSON.stringify({
-    action: "validate-payment",
-    orderId,
-    spreadsheetId: MASTER_SPREADSHEET_ID,
-    isMaster: true,
-   }),
-  });
+  let participants: any[] | null = null;
+  const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
+  const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-  const gasText = await gasResponse.text();
-  let gasData;
-  try {
-   gasData = JSON.parse(gasText);
-  } catch (e) {
-   throw new Error("Gagal terhubung ke Google Apps Script.");
+  if (USE_NEW_BACKEND) {
+    try {
+      const apiRes = await fetch(`${API_URL}/payments/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, isResend, pin }),
+      });
+      if (apiRes.ok) {
+        const apiData = await apiRes.json();
+        if (apiData.success && apiData.participants) {
+          participants = apiData.participants;
+        }
+      } else {
+        console.warn(`[validate-payment] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
+      }
+    } catch (err: any) {
+      console.warn(`[validate-payment] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
+    }
   }
 
-  if (gasData.status !== "success") {
-   throw new Error(gasData.message || "Gagal memvalidasi di Google Sheets");
-  }
+  if (!participants) {
+    // 📋 FALLBACK / SISTEM LAMA: Google Apps Script
+    const gasResponse = await fetch(GAS_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        action: "validate-payment",
+        orderId,
+        spreadsheetId: MASTER_SPREADSHEET_ID,
+        isMaster: true,
+      }),
+    });
 
-  const participants = gasData.participants;
+    const gasText = await gasResponse.text();
+    let gasData;
+    try {
+      gasData = JSON.parse(gasText);
+    } catch (e) {
+      throw new Error("Gagal terhubung ke Google Apps Script.");
+    }
+
+    if (gasData.status !== "success") {
+      throw new Error(gasData.message || "Gagal memvalidasi di Google Sheets");
+    }
+
+    participants = gasData.participants;
+  }
 
   // ── Guard: pastikan participants tidak kosong ──
   if (!participants || participants.length === 0) {

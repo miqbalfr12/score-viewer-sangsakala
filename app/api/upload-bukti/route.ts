@@ -20,28 +20,53 @@ export async function POST(request: Request) {
     ? files
     : [{ fileBase64, mimeType, fileName }];
 
-  const response = await fetch(GAS_URL, {
-   method: "POST",
-   headers: {"Content-Type": "application/json"},
-   body: JSON.stringify({
-    action: "upload-bukti",
-    spreadsheetId: MASTER_SPREADSHEET_ID,
-    isMaster: true,
-    orderId,
-    files: fileList,
-    // fallback jika GAS lama
-    fileBase64: fileList[0].fileBase64,
-    mimeType: fileList[0].mimeType || "image/jpeg",
-    fileName: fileList[0].fileName || `Bukti_${orderId}.jpg`,
-   }),
-  });
+  let finalFileUrl = "";
+  const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
+  const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-  const data = await response.json();
-  if (data.status !== "success") {
-    throw new Error(data.message || "Gagal mengunggah bukti pembayaran.");
+  if (USE_NEW_BACKEND) {
+    try {
+      const apiRes = await fetch(`${API_URL}/payments/upload-bukti`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (apiRes.ok) {
+        const apiData = await apiRes.json();
+        finalFileUrl = apiData.fileUrl || "";
+      } else {
+        console.warn(`[upload-bukti] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
+      }
+    } catch (err: any) {
+      console.warn(`[upload-bukti] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
+    }
   }
 
-  const finalFileUrl = data.fileUrl || "";
+  if (!finalFileUrl) {
+    // 📋 FALLBACK / SISTEM LAMA: Google Apps Script
+    const response = await fetch(GAS_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        action: "upload-bukti",
+        spreadsheetId: MASTER_SPREADSHEET_ID,
+        isMaster: true,
+        orderId,
+        files: fileList,
+        // fallback jika GAS lama
+        fileBase64: fileList[0].fileBase64,
+        mimeType: fileList[0].mimeType || "image/jpeg",
+        fileName: fileList[0].fileName || `Bukti_${orderId}.jpg`,
+      }),
+    });
+
+    const data = await response.json();
+    if (data.status !== "success") {
+      throw new Error(data.message || "Gagal mengunggah bukti pembayaran.");
+    }
+
+    finalFileUrl = data.fileUrl || "";
+  }
    // Kirim notifikasi WhatsApp ke Admin
    try {
     const wabotUrl =
