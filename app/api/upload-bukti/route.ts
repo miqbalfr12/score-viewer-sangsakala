@@ -33,11 +33,14 @@ export async function POST(request: Request) {
       });
       if (apiRes.ok) {
         const apiData = await apiRes.json();
-        let fUrl = apiData.fileUrl || "";
-        if (fUrl.startsWith("/")) {
-          fUrl = `https://api.sangsakala.com${fUrl}`;
-        }
-        finalFileUrl = fUrl;
+        const rawUrls = (apiData.fileUrl || "").split(",");
+        finalFileUrl = rawUrls
+          .map((u: string) => {
+            const clean = u.trim();
+            return clean.startsWith("/") ? `https://api.sangsakala.com${clean}` : clean;
+          })
+          .filter(Boolean)
+          .join("\n");
       } else {
         console.warn(`[upload-bukti] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
       }
@@ -69,7 +72,11 @@ export async function POST(request: Request) {
       throw new Error(data.message || "Gagal mengunggah bukti pembayaran.");
     }
 
-    finalFileUrl = data.fileUrl || "";
+    const rawUrls = (data.fileUrl || "").split(",");
+    finalFileUrl = rawUrls
+      .map((u: string) => u.trim())
+      .filter(Boolean)
+      .join("\n");
   }
    // Kirim notifikasi WhatsApp ke Admin
    try {
