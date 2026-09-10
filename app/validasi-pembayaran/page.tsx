@@ -264,7 +264,7 @@ export default function ValidasiPembayaranPage() {
       }),
     });
     const resData = await res.json();
-    if (!res.ok || !res.success) {
+    if (!res.ok || !resData.success) {
       throw new Error(resData.message || "Gagal memproses free bypass");
     }
     playBeep("success");
