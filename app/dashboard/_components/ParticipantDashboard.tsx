@@ -694,7 +694,16 @@ export default function ParticipantDashboard({
    const result = await res.json();
    if (result.success) {
     setData(result.data);
-    generateQR(result.data.participants[0]);
+    const currentParticipant =
+     result.data.participants?.find(
+      (item: any) =>
+       item["ID Peserta"] === id ||
+       item["uniqueId"] === id ||
+       item["Order ID"] === id,
+     ) || result.data.participants?.[0];
+    if (currentParticipant) {
+     generateQR(currentParticipant);
+    }
     // Hanya fetch scores sendiri jika tidak ada prefetchedScores dari parent
     if (!prefetchedScores) fetchScores();
    } else {
@@ -910,7 +919,13 @@ export default function ParticipantDashboard({
    currentStatus === "revisi bukti");
  const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
 
- const p = data.participants[0];
+ const p =
+  data.participants?.find(
+   (item: any) =>
+    item["ID Peserta"] === id ||
+    item["uniqueId"] === id ||
+    item["Order ID"] === id,
+  ) || data.participants?.[0] || {};
  const isHadir = p["Kehadiran"] === "Hadir";
 
  const getDirectImageUrl = (url: string) => {
