@@ -97,6 +97,7 @@ export default function ValidasiPembayaranPage() {
   "pending",
  );
  const [rejectTarget, setRejectTarget] = useState<string | null>(null);
+ const [rejectReason, setRejectReason] = useState<string>("");
 
  // === Check Auth on Load ===
  useEffect(() => {
@@ -156,6 +157,7 @@ export default function ValidasiPembayaranPage() {
   }
  };
 
+
  const handleLogout = () => {
   sessionStorage.removeItem("panitia_pin");
   setIsAuthenticated(false);
@@ -189,11 +191,13 @@ export default function ValidasiPembayaranPage() {
  const confirmReject = (e: React.FormEvent, targetOrderId: string) => {
   if (e) e.preventDefault();
   setRejectTarget(targetOrderId);
+  setRejectReason("Bukti transfer tidak valid, buram, atau nominal transfer tidak sesuai.");
  };
 
  const executeReject = async () => {
   if (!rejectTarget) return;
   const targetOrderId = rejectTarget;
+  const reasonToSend = rejectReason.trim() || "Bukti transfer tidak valid, buram, atau nominal transfer tidak sesuai.";
   setRejectTarget(null);
 
   playBeep("click");
@@ -211,6 +215,7 @@ export default function ValidasiPembayaranPage() {
      body: JSON.stringify({
       orderId: targetOrderId,
       pin: sessionStorage.getItem("panitia_pin") || "",
+      alasan: reasonToSend,
      }),
     });
     const data = await response.json();
@@ -218,7 +223,7 @@ export default function ValidasiPembayaranPage() {
      throw new Error(data.message || "Gagal menolak pembayaran");
 
     playBeep("success");
-    toast.success(`Pembayaran ${targetOrderId} berhasil ditolak!`);
+    toast.success(`Pembayaran ${targetOrderId} berhasil ditolak! Notifikasi WA telah dikirim.`);
     // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
     try {
      fetch(`${process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002"}/clear-cache`, {method: "POST"});
@@ -1135,15 +1140,27 @@ export default function ValidasiPembayaranPage() {
    {/* REJECT MODAL */}
    {rejectTarget && (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-     <div className="bg-gray-800 p-6 rounded-xl border border-gray-700 max-w-sm w-full shadow-2xl">
-      <h3 className="text-xl font-bold text-white mb-2">
-       Tolak Bukti Pembayaran?
+     <div className="bg-gray-800 p-6 rounded-xl border border-gray-700 max-w-md w-full shadow-2xl">
+      <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
+       <span>❌</span> Tolak Bukti Pembayaran?
       </h3>
-      <p className="text-gray-400 text-sm mb-6">
-       Apakah Anda yakin ingin menolak transaksi dengan Order ID{" "}
-       <span className="font-mono text-white">{rejectTarget}</span>? Sistem akan
-       meminta peserta mengunggah ulang bukti transfer mereka.
+      <p className="text-gray-400 text-sm mb-4">
+       Transaksi Order ID <span className="font-mono text-white font-bold">{rejectTarget}</span> akan ditolak. Sistem akan otomatis mengirim pesan pemberitahuan ke WhatsApp peserta/koordinator agar mengunggah ulang bukti transfer yang valid.
       </p>
+      
+      <div className="mb-5">
+       <label className="block text-xs font-medium text-gray-300 mb-1.5">
+        Alasan Penolakan (akan dikirim via WhatsApp):
+       </label>
+       <textarea
+        rows={3}
+        value={rejectReason}
+        onChange={(e) => setRejectReason(e.target.value)}
+        className="w-full bg-gray-900 border border-gray-600 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-red-500 transition-colors resize-none"
+        placeholder="Contoh: Bukti transfer tidak jelas / nominal transfer kurang"
+       />
+      </div>
+
       <div className="flex gap-3 justify-end">
        <button
         onClick={() => setRejectTarget(null)}
@@ -1152,8 +1169,8 @@ export default function ValidasiPembayaranPage() {
        </button>
        <button
         onClick={executeReject}
-        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors">
-        Ya, Tolak
+        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 shadow-lg shadow-red-900/30">
+        <span>Kirim Penolakan & WA</span>
        </button>
       </div>
      </div>

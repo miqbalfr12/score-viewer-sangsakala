@@ -6,7 +6,7 @@ const MASTER_SPREADSHEET_ID = '1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8';
 
 export async function POST(request: Request) {
   try {
-    const { orderId, pin } = await request.json();
+    const { orderId, pin, alasan } = await request.json();
 
     // ── Auth: hanya role "validasi" atau master PIN ──
     const authorized = await verifyRole(pin || "", "validasi");
@@ -18,14 +18,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: 'Order ID tidak valid' }, { status: 400 });
     }
 
-    // 🚀 PRIORITAS 1: sangsakala-api (PostgreSQL)
+    // 🚀 PRIORITAS 1: sangsakala-api (PostgreSQL + WA Bot langsung)
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
     try {
       const apiRes = await fetch(`${API_URL}/payments/reject`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, pin }),
+        body: JSON.stringify({ orderId, pin, alasan }),
       });
       if (apiRes.ok) {
         const apiData = await apiRes.json();
