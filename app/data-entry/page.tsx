@@ -114,6 +114,13 @@ export default function DataEntryPage() {
  const [isSubmitting, setIsSubmitting] = useState(false);
  const [submitMessage, setSubmitMessage] = useState("");
 
+  const getQueueItemKey = (item: any): string => {
+   if (!item) return "";
+   if (item.queueId) return String(item.queueId);
+   if (item.id) return String(item.id);
+   return `${item["ID Peserta"] || ""}_${item["Tahapan"] || ""}_${item.rowIndex || ""}`;
+  };
+
  const getArrowCountFromItem = (item: any): number => {
   if (!item) return 6;
   let raw = item["Arrow"];
@@ -215,26 +222,26 @@ export default function DataEntryPage() {
 
   newSocket.on("item_completed", (data) => {
    const { queueId, uniqueKey } = data;
+   const targetKey = uniqueKey || queueId;
+
    setActiveLocks((prev) => {
     const newLocks = {...prev};
-    delete newLocks[queueId];
+    if (queueId) delete newLocks[queueId];
+    if (uniqueKey) delete newLocks[uniqueKey];
     return newLocks;
    });
    
-   // Track deleted rows locally using uniqueKey to prevent stale CSV data from reviving them
-   if (uniqueKey) {
-    deletedRowsRef.current.add(uniqueKey);
+   // Track deleted rows locally using targetKey to prevent stale data from reviving them
+   if (targetKey) {
+    deletedRowsRef.current.add(targetKey);
    }
    
-   // Hapus langsung antrean dari layar semua orang tanpa perlu menunggu loading lambat Google Sheet
-   setQueue(prevQueue => prevQueue.filter(q => {
-    const qUnique = q["Timestamp"] || (q["ID Peserta"] + "_" + q["Tahapan"]);
-    return qUnique !== uniqueKey;
-   }));
+   // Hapus HANYA antrean yang spesifik selesai berdasarkan unique key
+   setQueue(prevQueue => prevQueue.filter(q => getQueueItemKey(q) !== targetKey));
   });
 
   newSocket.on("queue_added", (item) => {
-    // Tarik ulang queue agar dapat data terbaru dari GAS
+    // Tarik ulang queue agar dapat data terbaru
     fetchQueue(undefined, true);
   });
 
@@ -246,7 +253,8 @@ export default function DataEntryPage() {
  // Deteksi tabrakan (jika panitia lain sudah menyelesaikan item ini)
  useEffect(() => {
   if (selectedItem && !isSubmitting) {
-   const stillInQueue = queue.find((q) => q.rowIndex === selectedItem.rowIndex);
+   const selectedKey = getQueueItemKey(selectedItem);
+   const stillInQueue = queue.find((q) => getQueueItemKey(q) === selectedKey);
    if (!stillInQueue) {
     setSelectedItem(null);
     setSubmitMessage(
@@ -294,72 +302,72 @@ export default function DataEntryPage() {
   }
  };
 
- const fetchQueue = async (pin?: string, silent = false) => {
-  if (!silent) setLoading(true);
-  const currentPin = pin || sessionStorage.getItem("panitia_pin");
-  try {
-   const res = await fetch(`/api/get-score-queue?pin=${currentPin}`);
-   if (res.ok) {
-    const data = await res.json();
-    if (data.success) {
-      const filteredData = data.data.filter((item: any) => {
-       const uniqueKey = item["Timestamp"] || (item["ID Peserta"] + "_" + item["Tahapan"]);
-       return !deletedRowsRef.current.has(uniqueKey);
-      });
-      setQueue(filteredData);
+  const fetchQueue = async (pin?: string, silent = false) => {
+   if (!silent) setLoading(true);
+   const currentPin = pin || sessionStorage.getItem("panitia_pin");
+   try {
+    const res = await fetch(`/api/get-score-queue?pin=${currentPin}`);
+    if (res.ok) {
+     const data = await res.json();
+     if (data.success) {
+       const filteredData = data.data.filter((item: any) => {
+        const key = getQueueItemKey(item);
+        return !deletedRowsRef.current.has(key);
+       });
+       setQueue(filteredData);
+     }
     }
+   } catch (err) {
+    console.error(err);
+   } finally {
+    if (!silent) setLoading(false);
    }
-  } catch (err) {
-   console.error(err);
-  } finally {
-   if (!silent) setLoading(false);
-  }
- };
+  };
 
- // Efek Suara & Panggilan Nama otomatis setiap kali antrean berubah
- useEffect(() => {
-  if (selectedItem) {
-   playBeep("click");
-   const nameToSpeak = selectedItem["Nama Peserta"] || selectedItem["ID Peserta"];
-   if (nameToSpeak) speakName(nameToSpeak);
-  }
- }, [selectedItem?.rowIndex]);
+  // Efek Suara & Panggilan Nama otomatis setiap kali antrean berubah
+  useEffect(() => {
+   if (selectedItem) {
+    playBeep("click");
+    const nameToSpeak = selectedItem["Nama Peserta"] || selectedItem["ID Peserta"];
+    if (nameToSpeak) speakName(nameToSpeak);
+   }
+  }, [getQueueItemKey(selectedItem)]);
 
- const selectItem = (item: any) => {
-  // Jika antrean sedang dikunci orang lain, blokir.
-  const queueId = item.rowIndex.toString();
-  if (activeLocks[queueId]) {
-    toast.error(`Antrean ini sedang dikerjakan oleh ${activeLocks[queueId]}`);
-    return;
-  }
+  const selectItem = (item: any) => {
+   const itemKey = getQueueItemKey(item);
+   // Jika antrean sedang dikunci orang lain, blokir.
+   if (activeLocks[itemKey]) {
+     toast.error(`Antrean ini sedang dikerjakan oleh ${activeLocks[itemKey]}`);
+     return;
+   }
 
-  // Jika sebelumnya punya pilihan lain, lepaskan kuncinya
-  if (selectedItem && socket) {
-   socket.emit('unlock_item', { 
-     queueId: selectedItem.rowIndex.toString(), 
-     panitiaName: sessionStorage.getItem("panitia_nama") 
-   });
-  }
-
-  setSelectedItem(item);
-  setZoomLevel(1);
-  setRotation(0);
-  setImgLoading(true);
-  setImgError(false);
-  const numArrows = getArrowCountFromItem(item);
-  setArrowInputs(new Array(numArrows).fill(""));
-  setActiveIndex(0);
-  setSubmitMessage("");
-  setIsSubmitting(false);
-
-  // Kirim sinyal kunci ke VPS
-  if (socket) {
-    socket.emit('lock_item', {
-      queueId: queueId,
-      panitiaName: sessionStorage.getItem("panitia_nama") || "Panitia"
+   // Jika sebelumnya punya pilihan lain, lepaskan kuncinya
+   if (selectedItem && socket) {
+    socket.emit('unlock_item', { 
+      queueId: getQueueItemKey(selectedItem), 
+      panitiaName: sessionStorage.getItem("panitia_nama") 
     });
-  }
- };
+   }
+
+   setSelectedItem(item);
+   setZoomLevel(1);
+   setRotation(0);
+   setImgLoading(true);
+   setImgError(false);
+   const numArrows = getArrowCountFromItem(item);
+   setArrowInputs(new Array(numArrows).fill(""));
+   setActiveIndex(0);
+   setSubmitMessage("");
+   setIsSubmitting(false);
+
+   // Kirim sinyal kunci ke VPS
+   if (socket) {
+     socket.emit('lock_item', {
+       queueId: itemKey,
+       panitiaName: sessionStorage.getItem("panitia_nama") || "Panitia"
+     });
+   }
+  };
 
  const submitScore = () => {
   if (!selectedItem) return;
@@ -368,7 +376,7 @@ export default function DataEntryPage() {
   setSubmitMessage("");
 
   const submittedItem = selectedItem;
-  const queueId = submittedItem.rowIndex.toString();
+  const queueId = getQueueItemKey(submittedItem);
   const panitiaName = sessionStorage.getItem("panitia_nama") || "Panitia";
 
   const scores = arrowInputs
@@ -429,20 +437,21 @@ export default function DataEntryPage() {
   playBeep("success");
 
   // 3. Emit ke socket bahwa item ini komplit
+  const itemKey = getQueueItemKey(submittedItem);
   if (socket) {
-   const uniqueKey = submittedItem["Timestamp"] || (submittedItem["ID Peserta"] + "_" + submittedItem["Tahapan"]);
-   socket.emit('queue_completed', { queueId, panitiaName, uniqueKey, kategori: submittedItem['Kategori'] });
+   socket.emit('queue_completed', { queueId: itemKey, panitiaName, uniqueKey: itemKey, kategori: submittedItem['Kategori'] });
   }
 
   // 4. Cari item selanjutnya yang belum di-lock
   let nextItemToSelect = null;
   const currentIndex = queue.findIndex(
-   (q) => q.rowIndex === submittedItem.rowIndex
+   (q) => getQueueItemKey(q) === itemKey
   );
   if (currentIndex !== -1 && currentIndex + 1 < queue.length) {
     // Cari antrean berikutnya yang activeLocks-nya kosong
     for (let i = currentIndex + 1; i < queue.length; i++) {
-      if (!activeLocks[queue[i].rowIndex.toString()]) {
+      const nextKey = getQueueItemKey(queue[i]);
+      if (!activeLocks[nextKey]) {
         nextItemToSelect = queue[i];
         break;
       }
@@ -452,7 +461,7 @@ export default function DataEntryPage() {
   // 5. Langsung reset UI dalam 300ms agar user pindah dengan cepat tanpa di block
   setTimeout(() => {
      setSelectedItem((currentSelected: any) => {
-      if (currentSelected?.rowIndex === submittedItem.rowIndex) {
+      if (getQueueItemKey(currentSelected) === itemKey) {
          const nextCount = getArrowCountFromItem(nextItemToSelect);
          setArrowInputs(new Array(nextCount).fill(""));
          setActiveIndex(0);
@@ -462,7 +471,7 @@ export default function DataEntryPage() {
          // Jika ada item berikutnya, langsung lock
          if (nextItemToSelect && socket) {
            socket.emit('lock_item', {
-            queueId: nextItemToSelect.rowIndex.toString(),
+            queueId: getQueueItemKey(nextItemToSelect),
             panitiaName
            });
          }
@@ -679,16 +688,17 @@ export default function DataEntryPage() {
       <p className="text-center p-4 text-gray-500">Tidak ada antrean.</p>
      )}
      {queue.map((item, idx) => {
-       const qId = item.rowIndex.toString();
+       const qId = getQueueItemKey(item);
        const isLocked = activeLocks[qId] && activeLocks[qId] !== sessionStorage.getItem("panitia_nama");
+       const isSelected = getQueueItemKey(selectedItem) === qId;
        
        return (
         <div
-         key={idx}
+         key={qId || idx}
          onClick={() => selectItem(item)}
          className={`p-3 rounded-lg border transition-colors relative ${
            isLocked ? "border-red-900/50 bg-red-950/20 cursor-not-allowed opacity-60" 
-           : selectedItem?.rowIndex === item.rowIndex ? "border-blue-500 bg-blue-900/40 cursor-pointer" 
+           : isSelected ? "border-blue-500 bg-blue-900/40 cursor-pointer" 
            : "border-gray-700 hover:bg-gray-700/50 cursor-pointer"
          }`}>
          
