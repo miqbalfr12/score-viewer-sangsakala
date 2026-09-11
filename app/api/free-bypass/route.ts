@@ -22,22 +22,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-    if (USE_NEW_BACKEND) {
-      const apiRes = await fetch(`${API_URL}/payments/free-bypass`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-pin": pin || "",
-        },
-        body: JSON.stringify({ orderId, isFree, pin }),
-      });
+    const apiRes = await fetch(`${API_URL}/payments/free-bypass`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-pin": pin || "",
+      },
+      body: JSON.stringify({ orderId, isFree, pin }),
+    });
 
-      const apiData = await apiRes.json();
-      return NextResponse.json(apiData, { status: apiRes.status });
-    }
+    const apiData = await apiRes.json();
+    return NextResponse.json(apiData, { status: apiRes.status });
 
     return NextResponse.json({
       success: true,

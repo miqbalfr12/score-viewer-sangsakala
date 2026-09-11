@@ -7,12 +7,34 @@ const SOCKET_URL =
  process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
 const API_KEY = process.env.GOOGLE_API_KEY;
 
+const API_URL = process.env.SANGSAKALA_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+
 export async function GET(request: Request) {
  try {
   const {searchParams} = new URL(request.url);
   const tampilDi = searchParams.get("tampil") || "semua";
 
-  // Gunakan URL normal tanpa bypass agar cache berfungsi menghemat kuota Google Sheets
+  // 1. PRIORITAS 1: Ambil dari sangsakala-api (PostgreSQL VPS < 5ms)
+  try {
+    const apiRes = await fetch(`${API_URL}/public/timeline`, {
+      next: { revalidate: 60 },
+    });
+    if (apiRes.ok) {
+      const json = await apiRes.json();
+      if (json.success && Array.isArray(json.data)) {
+        const filtered = json.data.filter((item: any) => {
+          if (tampilDi === "semua") return true;
+          const rowTampil = (item.tampilDi || "semua").toString().trim().toLowerCase();
+          return rowTampil === "semua" || rowTampil === tampilDi;
+        });
+        return NextResponse.json({ success: true, data: filtered, source: "database" });
+      }
+    }
+  } catch (apiErr) {
+    console.warn("[timeline] sangsakala-api error, fallback ke sheets:", apiErr);
+  }
+
+  // 2. FALLBACK DARURAT: Google Sheets
   const googleUrl = `https://sheets.googleapis.com/v4/spreadsheets/${MASTER_SPREADSHEET_ID}/values/Timeline Acara!A:Z?key=${API_KEY}`;
   const proxyUrl = `${SOCKET_URL}/proxy?url=${encodeURIComponent(googleUrl)}`;
 

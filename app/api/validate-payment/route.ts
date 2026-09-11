@@ -63,27 +63,25 @@ export async function POST(request: Request) {
   }
 
   let participants: any[] | null = null;
-  const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
   const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-  if (USE_NEW_BACKEND) {
-    try {
-      const apiRes = await fetch(`${API_URL}/payments/validate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, isResend, pin }),
-      });
-      if (apiRes.ok) {
-        const apiData = await apiRes.json();
-        if (apiData.success && apiData.participants) {
-          participants = apiData.participants;
-        }
-      } else {
-        console.warn(`[validate-payment] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
+  // 🚀 PRIORITAS 1: sangsakala-api (PostgreSQL Single Source of Truth)
+  try {
+    const apiRes = await fetch(`${API_URL}/payments/validate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, isResend, pin }),
+    });
+    if (apiRes.ok) {
+      const apiData = await apiRes.json();
+      if (apiData.success && apiData.participants) {
+        participants = apiData.participants;
       }
-    } catch (err: any) {
-      console.warn(`[validate-payment] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
+    } else {
+      console.warn(`[validate-payment] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
     }
+  } catch (err: any) {
+    console.warn(`[validate-payment] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
   }
 
   if (!participants) {

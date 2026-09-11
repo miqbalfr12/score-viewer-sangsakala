@@ -130,29 +130,26 @@ export default async function Home({searchParams}: Props) {
  }
 
  let localDataLoaded = false;
- const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
-
- if (USE_NEW_BACKEND) {
-  try {
-   const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}`, {
-    cache: "no-store",
-   });
-   if (res.ok) {
-    const json = await res.json();
-    if (json.success) {
-     parsedPendaftarData = json.parsedPendaftarData || [];
-     parsedPesertaData = json.parsedPesertaData || [];
-     parsedEliminasiData = json.parsedEliminasiData || [];
-     parsedAduanData = json.parsedAduanData || null;
-     showKualifikasi = Boolean(json.category.showKualifikasi);
-     showEliminasi = Boolean(json.category.showEliminasi);
-     showAduan = Boolean(json.category.showAduan);
-     localDataLoaded = true;
-    }
+ // 🚀 PRIORITAS 1: Ambil data dari sangsakala-api (PostgreSQL VPS Single Source of Truth)
+ try {
+  const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}`, {
+   cache: "no-store",
+  });
+  if (res.ok) {
+   const json = await res.json();
+   if (json.success) {
+    parsedPendaftarData = json.parsedPendaftarData || [];
+    parsedPesertaData = json.parsedPesertaData || [];
+    parsedEliminasiData = json.parsedEliminasiData || [];
+    parsedAduanData = json.parsedAduanData || null;
+    showKualifikasi = Boolean(json.category.showKualifikasi);
+    showEliminasi = Boolean(json.category.showEliminasi);
+    showAduan = Boolean(json.category.showAduan);
+    localDataLoaded = true;
    }
-  } catch (err: any) {
-   console.warn(`[score-viewer] ⚠️ Local API error (${err.message}), beralih ke fallback Google Sheets...`);
   }
+ } catch (err: any) {
+  console.warn(`[score-viewer] ⚠️ Local API error (${err.message}), beralih ke fallback Google Sheets...`);
  }
 
  if (!localDataLoaded) {

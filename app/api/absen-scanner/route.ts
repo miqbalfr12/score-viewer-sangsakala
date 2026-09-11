@@ -13,24 +13,21 @@ export async function POST(request: Request) {
     }
 
     // 🚀 PRIORITAS 1: sangsakala-api (PostgreSQL + Penyimpanan Foto Lokal Kilat)
-    const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-    if (USE_NEW_BACKEND) {
-      try {
-        const apiRes = await fetch(`${API_URL}/absen`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        if (apiRes.ok) {
-          const apiData = await apiRes.json();
-          return NextResponse.json(apiData);
-        }
-        console.warn(`[absen-scanner] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
-      } catch (err: any) {
-        console.warn(`[absen-scanner] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
+    try {
+      const apiRes = await fetch(`${API_URL}/absen`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (apiRes.ok) {
+        const apiData = await apiRes.json();
+        return NextResponse.json(apiData);
       }
+      console.warn(`[absen-scanner] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
+    } catch (err: any) {
+      console.warn(`[absen-scanner] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
     }
 
     // 📋 FALLBACK / SISTEM LAMA: Google Apps Script

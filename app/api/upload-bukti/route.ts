@@ -21,32 +21,30 @@ export async function POST(request: Request) {
     : [{ fileBase64, mimeType, fileName }];
 
   let finalFileUrl = "";
-  const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
   const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-  if (USE_NEW_BACKEND) {
-    try {
-      const apiRes = await fetch(`${API_URL}/payments/upload-bukti`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (apiRes.ok) {
-        const apiData = await apiRes.json();
-        const rawUrls = (apiData.fileUrl || "").split(",");
-        finalFileUrl = rawUrls
-          .map((u: string) => {
-            const clean = u.trim();
-            return clean.startsWith("/") ? `https://api.sangsakala.com${clean}` : clean;
-          })
-          .filter(Boolean)
-          .join("\n");
-      } else {
-        console.warn(`[upload-bukti] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
-      }
-    } catch (err: any) {
-      console.warn(`[upload-bukti] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
+  // 🚀 PRIORITAS 1: sangsakala-api (PostgreSQL + harddisk lokal)
+  try {
+    const apiRes = await fetch(`${API_URL}/payments/upload-bukti`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (apiRes.ok) {
+      const apiData = await apiRes.json();
+      const rawUrls = (apiData.fileUrl || "").split(",");
+      finalFileUrl = rawUrls
+        .map((u: string) => {
+          const clean = u.trim();
+          return clean.startsWith("/") ? `https://api.sangsakala.com${clean}` : clean;
+        })
+        .filter(Boolean)
+        .join("\n");
+    } else {
+      console.warn(`[upload-bukti] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
     }
+  } catch (err: any) {
+    console.warn(`[upload-bukti] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
   }
 
   if (!finalFileUrl) {

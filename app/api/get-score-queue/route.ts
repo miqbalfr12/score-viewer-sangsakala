@@ -22,20 +22,17 @@ export async function GET(req: Request) {
   }
 
   // 🚀 PRIORITAS 1: Ambil antrean langsung dari sangsakala-api (PostgreSQL < 10ms)
-  const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
   const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-  if (USE_NEW_BACKEND) {
-    try {
-      const apiRes = await fetch(`${API_URL}/queue?status=PENDING`, { cache: "no-store" });
-      if (apiRes.ok) {
-        const apiData = await apiRes.json();
-        return NextResponse.json({ success: true, data: apiData.data || [] });
-      }
-      console.warn(`[get-score-queue] ⚠️ sangsakala-api error (${apiRes.status}), beralih ke CSV Google Sheets...`);
-    } catch (err: any) {
-      console.warn(`[get-score-queue] ⚠️ sangsakala-api offline (${err.message}), beralih otomatis ke CSV Google Sheets!`);
+  try {
+    const apiRes = await fetch(`${API_URL}/queue?status=PENDING`, { cache: "no-store" });
+    if (apiRes.ok) {
+      const apiData = await apiRes.json();
+      return NextResponse.json({ success: true, data: apiData.data || [] });
     }
+    console.warn(`[get-score-queue] ⚠️ sangsakala-api error (${apiRes.status}), beralih ke CSV Google Sheets...`);
+  } catch (err: any) {
+    console.warn(`[get-score-queue] ⚠️ sangsakala-api offline (${err.message}), beralih otomatis ke CSV Google Sheets!`);
   }
 
   // 📋 FALLBACK / SISTEM LAMA: Fetch via CSV Google Sheets

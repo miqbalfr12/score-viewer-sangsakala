@@ -368,32 +368,52 @@ export async function POST(request: Request) {
       const fallbackElimGbt = cd?.gbtElim || gbtElimFallbackMap.get(key) || "-";
       const sheet = KUMPULAN_SHEET[key as keyof typeof KUMPULAN_SHEET];
 
-      // Jika database PostgreSQL memiliki skor yang sudah diinput melalui Data-Entry/Runner
-      if (cd?.hasDbScores && cd.kualifikasi) {
+      // 1. JIKA ADA DATA DARI DATABASE POSTGRESQL VPS (Normal Flow - 100% DB First)
+      if (cd) {
+        const numArrowsKual = cd.arrowKualifikasi || 9;
+        const numRambahanKual = cd.rambahanKualifikasi || 6;
+        const numArrowsElim = cd.arrowEliminasi || 6;
+        const numRambahanElim = cd.rambahanEliminasi || 6;
+
+        const dbKualifikasi = cd.kualifikasi || (fallbackGbt !== "-" ? {
+          gelombang: fallbackGbt.split("-")[0] || "",
+          bantalan: fallbackGbt.split("-")[1] || "",
+          totalSkor: "0",
+          rank: "-",
+          rambahanData: Array.from({ length: numRambahanKual }, (_, i) => ({
+            nomor: i + 1,
+            arrows: Array(numArrowsKual).fill(""),
+            totalRambahan: "0",
+          })),
+        } : null);
+
         results.push({
           kategoriKey: key,
           kategoriNama: cd.name || sheet?.nama || key.toUpperCase(),
           gbt: fallbackGbt,
-          kualifikasi: cd.kualifikasi,
-          eliminasi: cd.eliminasi,
+          kualifikasi: dbKualifikasi,
+          eliminasi: cd.eliminasi || null,
           aduanMatches: [],
           showEliminasi: cd.showEliminasi || false,
           showAduan: cd.showAduan || false,
-          isPending: false,
-          arrowCount: cd.arrowKualifikasi || 9,
-          arrowKualifikasi: cd.arrowKualifikasi || 9,
-          rambahanKualifikasi: cd.rambahanKualifikasi || 6,
+          isPending: !cd.hasDbScores,
+          isOfficial: cd.isOfficial ?? true,
+          arrowCount: numArrowsKual,
+          arrowKualifikasi: numArrowsKual,
+          rambahanKualifikasi: numRambahanKual,
+          arrowEliminasi: numArrowsElim,
+          rambahanEliminasi: numRambahanElim,
         });
         continue;
       }
 
-      // Template kualifikasi resmi dari DB VPS (dengan settingan panah dan rambahan resmi DB)
+      // 2. FALLBACK DARURAT: Google Sheets (HANYA jika PostgreSQL offline / data belum termigrasi)
       const numArrowsKual = cd?.arrowKualifikasi || 9;
       const numRambahanKual = cd?.rambahanKualifikasi || 6;
       const numArrowsElim = cd?.arrowEliminasi || 6;
       const numRambahanElim = cd?.rambahanEliminasi || 6;
 
-      const dbKualifikasi = cd?.kualifikasi || (fallbackGbt !== "-" ? {
+      const dbKualifikasi = (fallbackGbt !== "-" ? {
         gelombang: fallbackGbt.split("-")[0] || "",
         bantalan: fallbackGbt.split("-")[1] || "",
         totalSkor: "0",
@@ -405,21 +425,21 @@ export async function POST(request: Request) {
         })),
       } : null);
 
-      const dbEliminasi = cd?.eliminasi || null;
+      const dbEliminasi = null;
 
       // Jika kategori tidak terhubung ke sheet (atau sheet tidak didefinisikan)
       if (!sheet) {
         results.push({
           kategoriKey: key,
-          kategoriNama: cd?.name || key.toUpperCase(),
+          kategoriNama: key.toUpperCase(),
           gbt: fallbackGbt,
           kualifikasi: dbKualifikasi,
           eliminasi: dbEliminasi,
           aduanMatches: [],
-          showEliminasi: cd?.showEliminasi || false,
-          showAduan: cd?.showAduan || false,
+          showEliminasi: false,
+          showAduan: false,
           isPending: true,
-          isOfficial: cd?.isOfficial ?? true,
+          isOfficial: true,
           arrowCount: numArrowsKual,
           arrowKualifikasi: numArrowsKual,
           rambahanKualifikasi: numRambahanKual,

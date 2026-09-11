@@ -15,24 +15,21 @@ export async function POST(request: Request) {
     }
 
     // 🚀 PRIORITAS 1: Kirim skor ke sangsakala-api (PostgreSQL + Kalkulasi Klasemen Instan)
-    const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-    if (USE_NEW_BACKEND) {
-      try {
-        const apiRes = await fetch(`${API_URL}/scores/input`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        if (apiRes.ok) {
-          const apiData = await apiRes.json();
-          return NextResponse.json({ success: true, message: apiData.message || "Skor berhasil dicatat!" });
-        }
-        console.warn(`[input-score] ⚠️ sangsakala-api error (${apiRes.status}), beralih ke fallback GAS...`);
-      } catch (err: any) {
-        console.warn(`[input-score] ⚠️ Server sangsakala-api offline (${err.message}), beralih otomatis ke fallback GAS!`);
+    try {
+      const apiRes = await fetch(`${API_URL}/scores/input`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (apiRes.ok) {
+        const apiData = await apiRes.json();
+        return NextResponse.json({ success: true, message: apiData.message || "Skor berhasil dicatat!" });
       }
+      console.warn(`[input-score] ⚠️ sangsakala-api error (${apiRes.status}), beralih ke fallback GAS...`);
+    } catch (err: any) {
+      console.warn(`[input-score] ⚠️ Server sangsakala-api offline (${err.message}), beralih otomatis ke fallback GAS!`);
     }
 
     // 📋 FALLBACK / SISTEM LAMA: Kirim ke Google Apps Script

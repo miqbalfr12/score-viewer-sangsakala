@@ -19,24 +19,21 @@ export async function POST(request: Request) {
     }
 
     // 🚀 PRIORITAS 1: sangsakala-api (PostgreSQL)
-    const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-    if (USE_NEW_BACKEND) {
-      try {
-        const apiRes = await fetch(`${API_URL}/payments/reject`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderId, pin }),
-        });
-        if (apiRes.ok) {
-          const apiData = await apiRes.json();
-          return NextResponse.json(apiData);
-        }
-        console.warn(`[reject-payment] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
-      } catch (err: any) {
-        console.warn(`[reject-payment] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
+    try {
+      const apiRes = await fetch(`${API_URL}/payments/reject`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, pin }),
+      });
+      if (apiRes.ok) {
+        const apiData = await apiRes.json();
+        return NextResponse.json(apiData);
       }
+      console.warn(`[reject-payment] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
+    } catch (err: any) {
+      console.warn(`[reject-payment] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
     }
 
     // 📋 FALLBACK / SISTEM LAMA: Google Apps Script

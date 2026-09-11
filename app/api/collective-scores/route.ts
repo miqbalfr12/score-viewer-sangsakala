@@ -187,6 +187,59 @@ export async function POST(request: Request) {
 
     console.log(`[collective-scores] 🔄 Mulai ambil skor — ${participants.length} peserta, force=${force ?? false}`);
 
+    // 1. PRIORITAS 1: Database PostgreSQL VPS (100% DB-first jika ada categoriesDetail)
+    const hasDbCategories = participants.some((p: any) => Array.isArray(p.categoriesDetail) && p.categoriesDetail.length > 0);
+    if (hasDbCategories) {
+      const result: Record<string, any[]> = {};
+      for (const p of participants) {
+        const scores: any[] = [];
+        for (const key of (p.kategoriKeys || [])) {
+          const cd = Array.isArray(p.categoriesDetail) ? p.categoriesDetail.find((c: any) => c.slug === key) : null;
+          const fallbackGbt = cd?.gbt || p.gbtByCat?.[key] || "-";
+          const fallbackElimGbt = cd?.gbtElim || p.gbtElimByCat?.[key] || "-";
+          const sheet = KUMPULAN_SHEET[key as keyof typeof KUMPULAN_SHEET];
+
+          if (cd) {
+            const numArrowsKual = cd.arrowKualifikasi || 9;
+            const numRambahanKual = cd.rambahanKualifikasi || 6;
+            const numArrowsElim = cd.arrowEliminasi || 6;
+            const numRambahanElim = cd.rambahanEliminasi || 6;
+
+            scores.push({
+              kategoriKey: key,
+              kategoriNama: cd.name || sheet?.nama || key.toUpperCase(),
+              gbt: fallbackGbt,
+              kualifikasi: cd.kualifikasi || (fallbackGbt !== "-" ? {
+                gelombang: fallbackGbt.split("-")[0] || "",
+                bantalan: fallbackGbt.split("-")[1] || "",
+                totalSkor: "0",
+                rank: "-",
+                rambahanData: Array.from({ length: numRambahanKual }, (_, i) => ({
+                  nomor: i + 1,
+                  arrows: Array(numArrowsKual).fill(""),
+                  totalRambahan: "0",
+                })),
+              } : null),
+              eliminasi: cd.eliminasi || null,
+              aduanMatches: [],
+              showEliminasi: cd.showEliminasi || false,
+              showAduan: cd.showAduan || false,
+              isPending: !cd.hasDbScores,
+              isOfficial: cd.isOfficial ?? true,
+              arrowCount: numArrowsKual,
+              arrowKualifikasi: numArrowsKual,
+              rambahanKualifikasi: numRambahanKual,
+              arrowEliminasi: numArrowsElim,
+              rambahanEliminasi: numRambahanElim,
+            });
+          }
+        }
+        result[p.id] = scores;
+      }
+      return NextResponse.json({ success: true, data: result, fromCache: false, source: "database" });
+    }
+
+    // 2. FALLBACK DARURAT: Fetch dari Google Sheets jika DB offline total
     // Kumpulkan kategori UNIK dari semua peserta
     const uniqueKeys = new Set<string>();
     for (const p of participants) {

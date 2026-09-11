@@ -20,27 +20,24 @@ export async function GET(request: Request) {
 
   try {
     // 🚀 PRIORITAS 1: sangsakala-api (PostgreSQL Kilat < 20ms)
-    const USE_NEW_BACKEND = process.env.NEXT_PUBLIC_USE_NEW_BACKEND === "true";
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-    if (USE_NEW_BACKEND) {
-      try {
-        const apiRes = await fetch(`${API_URL}/payments/pending`, {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "x-pin": pin,
-          },
-          cache: "no-store",
-        });
-        if (apiRes.ok) {
-          const apiData = await apiRes.json();
-          return NextResponse.json(apiData);
-        }
-        console.warn(`[pending-validations] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke Google Sheets...`);
-      } catch (err: any) {
-        console.warn(`[pending-validations] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke Google Sheets!`);
+    try {
+      const apiRes = await fetch(`${API_URL}/payments/pending`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "x-pin": pin,
+        },
+        cache: "no-store",
+      });
+      if (apiRes.ok) {
+        const apiData = await apiRes.json();
+        return NextResponse.json(apiData);
       }
+      console.warn(`[pending-validations] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke Google Sheets...`);
+    } catch (err: any) {
+      console.warn(`[pending-validations] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke Google Sheets!`);
     }
 
     // 📋 FALLBACK / SISTEM LAMA: Google Sheets CSV
