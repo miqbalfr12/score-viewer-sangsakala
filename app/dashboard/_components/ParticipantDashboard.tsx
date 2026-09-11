@@ -635,6 +635,9 @@ export default function ParticipantDashboard({
   const [formKabupaten, setFormKabupaten] = useState("");
   const [isSubmittingWilayah, setIsSubmittingWilayah] = useState(false);
 
+  const [formNisn, setFormNisn] = useState("");
+  const [isSubmittingNisn, setIsSubmittingNisn] = useState(false);
+
   const handleUpdateWilayah = async () => {
     if (!formProvinsi || !formKabupaten) {
        showModal("Mohon isi Provinsi dan Kabupaten/Kota terlebih dahulu.");
@@ -677,6 +680,53 @@ export default function ParticipantDashboard({
       showModal("Terjadi kesalahan sistem: " + e.message);
     } finally {
       setIsSubmittingWilayah(false);
+    }
+  };
+
+  const handleUpdateNisn = async (targetPartId?: string) => {
+    const nisnVal = formNisn.trim();
+    if (!nisnVal) {
+      showModal("Mohon isi NISN atau tanda strip (-) jika bukan pelajar.");
+      return;
+    }
+    setIsSubmittingNisn(true);
+    const targetId = targetPartId || id;
+    try {
+      const res = await fetch("/api/update-nisn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: targetId, nisn: nisnVal })
+      });
+      const result = await res.json();
+      if (result.success) {
+        showModal("Data NISN berhasil diperbarui!");
+        // Optimistically update state so the warning banner immediately disappears
+        setData((prev: any) => {
+          if (!prev || !prev.participants) return prev;
+          return {
+            ...prev,
+            participants: prev.participants.map((item: any) => {
+              const oid = item["Order ID"];
+              const pid = item["ID Peserta"];
+              if (oid === id || pid === id || pid === targetId || oid === targetId) {
+                return {
+                  ...item,
+                  NISN: nisnVal,
+                  nisn: nisnVal,
+                };
+              }
+              return item;
+            }),
+          };
+        });
+        await fetchDashboard();
+      } else {
+        showModal(result.message || "Gagal memperbarui data NISN.");
+      }
+    } catch (e: any) {
+      showModal("Terjadi kesalahan sistem: " + e.message);
+    } finally {
+      setIsSubmittingNisn(false);
     }
   };
      
@@ -971,76 +1021,124 @@ export default function ParticipantDashboard({
  const nama = p["Nama Atlet"] || p["Name"] || p["Nama Peserta"] || "-";
  const kontingen = p["Klub"] || p["Kontingen"] || data.koordinator || "-";
 
-   const isProvinsiMissing = !p["Provinsi"] || p["Provinsi"] === "-" || p["Provinsi"].trim() === "";
-   const isKabupatenMissing = !p["Kabupaten/Kota"] || p["Kabupaten/Kota"] === "-" || p["Kabupaten/Kota"].trim() === "";
-   const isProfileIncomplete = isProvinsiMissing || isKabupatenMissing;
-  
+    const isProvinsiMissing = !p["Provinsi"] || p["Provinsi"] === "-" || p["Provinsi"].trim() === "";
+    const isKabupatenMissing = !p["Kabupaten/Kota"] || p["Kabupaten/Kota"] === "-" || p["Kabupaten/Kota"].trim() === "";
+    const isProfileIncomplete = isProvinsiMissing || isKabupatenMissing;
 
- return (
-  <div
-   className={
-    isNested
-     ? "space-y-6"
-     : "max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6"
-   }>
-   {isProfileIncomplete && (
-    <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-400 p-5 sm:p-6 mb-6 rounded-2xl shadow-sm">
-     <h3 className="text-lg font-bold text-yellow-900 mb-2 flex items-center gap-2">
-      <svg
-       className="w-6 h-6 text-yellow-500"
-       fill="none"
-       viewBox="0 0 24 24"
-       stroke="currentColor">
-       <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-       />
-      </svg>
-      Lengkapi Data Wilayah Anda
-     </h3>
-     <p className="text-sm text-yellow-800 mb-4 font-medium">
-      Kebijakan baru: Anda wajib mengisi <strong>Provinsi</strong> dan{" "}
-      <strong>Kabupaten/Kota</strong> agar E-Sertifikat dan pencatatan ranking
-      berjalan lancar. Silakan isi form di bawah ini sekarang:
-     </p>
+    const rawNisn = p["NISN"] !== undefined ? p["NISN"] : (p["nisn"] !== undefined ? p["nisn"] : "");
+    const isNisnMissing = rawNisn === null || rawNisn === undefined || rawNisn.toString().trim() === "";
 
-     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-       <label className="block text-xs font-bold text-yellow-900 mb-1">
-        PROVINSI
-       </label>
-       <input
-        type="text"
-        value={formProvinsi}
-        onChange={(e) => setFormProvinsi(e.target.value)}
-        placeholder="Contoh: Jawa Barat"
-        className="w-full px-4 py-2.5 rounded-xl border border-yellow-300 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none text-black transition-all"
-       />
+  return (
+   <div
+    className={
+     isNested
+      ? "space-y-6"
+      : "max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6"
+    }>
+    {isProfileIncomplete && (
+     <div className="bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-400 p-5 sm:p-6 mb-6 rounded-2xl shadow-sm">
+      <h3 className="text-lg font-bold text-yellow-900 mb-2 flex items-center gap-2">
+       <svg
+        className="w-6 h-6 text-yellow-500"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor">
+        <path
+         strokeLinecap="round"
+         strokeLinejoin="round"
+         strokeWidth={2}
+         d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+        />
+       </svg>
+       Lengkapi Data Wilayah Anda
+      </h3>
+      <p className="text-sm text-yellow-800 mb-4 font-medium">
+       Kebijakan baru: Anda wajib mengisi <strong>Provinsi</strong> dan{" "}
+       <strong>Kabupaten/Kota</strong> agar E-Sertifikat dan pencatatan ranking
+       berjalan lancar. Silakan isi form di bawah ini sekarang:
+      </p>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+       <div>
+        <label className="block text-xs font-bold text-yellow-900 mb-1">
+         PROVINSI
+        </label>
+        <input
+         type="text"
+         value={formProvinsi}
+         onChange={(e) => setFormProvinsi(e.target.value)}
+         placeholder="Contoh: Jawa Barat"
+         className="w-full px-4 py-2.5 rounded-xl border border-yellow-300 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none text-black transition-all"
+        />
+       </div>
+       <div>
+        <label className="block text-xs font-bold text-yellow-900 mb-1">
+         KABUPATEN / KOTA
+        </label>
+        <input
+         type="text"
+         value={formKabupaten}
+         onChange={(e) => setFormKabupaten(e.target.value)}
+         placeholder="Contoh: Kota Bandung"
+         className="w-full px-4 py-2.5 rounded-xl border border-yellow-300 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none text-black transition-all"
+        />
+       </div>
       </div>
-      <div>
-       <label className="block text-xs font-bold text-yellow-900 mb-1">
-        KABUPATEN / KOTA
-       </label>
-       <input
-        type="text"
-        value={formKabupaten}
-        onChange={(e) => setFormKabupaten(e.target.value)}
-        placeholder="Contoh: Kota Bandung"
-        className="w-full px-4 py-2.5 rounded-xl border border-yellow-300 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200 outline-none text-black transition-all"
-       />
-      </div>
+
+      <button
+       onClick={handleUpdateWilayah}
+       disabled={isSubmittingWilayah || !formProvinsi || !formKabupaten}
+       className="mt-4 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all w-full sm:w-auto flex items-center justify-center gap-2">
+       {isSubmittingWilayah ? "Menyimpan..." : "Simpan Data Wilayah"}
+      </button>
      </div>
+    )}
 
-     <button
-      onClick={handleUpdateWilayah}
-      disabled={isSubmittingWilayah || !formProvinsi || !formKabupaten}
-      className="mt-4 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all w-full sm:w-auto flex items-center justify-center gap-2">
-      {isSubmittingWilayah ? "Menyimpan..." : "Simpan Data Wilayah"}
-     </button>
-    </div>
-   )}
+    {isNisnMissing && (
+     <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border-2 border-blue-400 p-5 sm:p-6 mb-6 rounded-2xl shadow-sm">
+      <h3 className="text-lg font-bold text-blue-900 mb-2 flex items-center gap-2">
+       <svg
+        className="w-6 h-6 text-blue-500"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor">
+        <path
+         strokeLinecap="round"
+         strokeLinejoin="round"
+         strokeWidth={2}
+         d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"
+        />
+       </svg>
+       Lengkapi Data NISN
+      </h3>
+      <p className="text-sm text-blue-800 mb-4 font-medium">
+       Untuk keperluan kurasi prestasi atlet, silakan lengkapi <strong>Nomor Induk Siswa Nasional (NISN)</strong> Anda di bawah ini:
+      </p>
+
+      <div className="max-w-md">
+       <label className="block text-xs font-bold text-blue-900 mb-1 uppercase">
+        NISN (Nomor Induk Siswa Nasional)
+       </label>
+       <input
+        type="text"
+        value={formNisn}
+        onChange={(e) => setFormNisn(e.target.value)}
+        placeholder="Contoh: 0081234567 atau -"
+        className="w-full px-4 py-2.5 rounded-xl border border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none text-black transition-all font-mono"
+       />
+       <p className="text-xs text-blue-700 mt-1.5 font-medium">
+        *Jika bukan pelajar, silakan isi dengan strip saja (-)
+       </p>
+      </div>
+
+      <button
+       onClick={() => handleUpdateNisn(p["ID Peserta"] || id)}
+       disabled={isSubmittingNisn || !formNisn.trim()}
+       className="mt-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all w-full sm:w-auto flex items-center justify-center gap-2">
+       {isSubmittingNisn ? "Menyimpan..." : "Simpan NISN"}
+      </button>
+     </div>
+    )}
 
    {/* ── 1. PREMIUM HERO HEADER ── */}
    <motion.div
@@ -1094,8 +1192,15 @@ export default function ParticipantDashboard({
      <p className="text-red-500 font-bold text-sm sm:text-base tracking-widest uppercase">
       {kontingen}
      </p>
-     <div className="inline-block mt-4 px-4 py-1.5 rounded-full bg-gray-800 border border-gray-700 text-gray-400 text-sm font-mono tracking-widest shadow-inner">
-      ID: {p["ID Peserta"]}
+     <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+      <div className="px-4 py-1.5 rounded-full bg-gray-800 border border-gray-700 text-gray-400 text-sm font-mono tracking-widest shadow-inner">
+       ID: {p["ID Peserta"]}
+      </div>
+      {!isNisnMissing && rawNisn && (
+       <div className="px-4 py-1.5 rounded-full bg-blue-950/60 border border-blue-800 text-blue-300 text-sm font-mono tracking-wider shadow-inner">
+        NISN: {rawNisn}
+       </div>
+      )}
      </div>
 
      <div className="flex flex-wrap justify-center gap-3 mt-8">
