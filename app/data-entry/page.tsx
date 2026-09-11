@@ -60,9 +60,61 @@ export default function DataEntryPage() {
  const [selectedItem, setSelectedItem] = useState<any>(null);
  const [zoomLevel, setZoomLevel] = useState(1);
  const [rotation, setRotation] = useState(0);
+ const [panPosition, setPanPosition] = useState({ x: 0, y: 0 });
+ const [isDragging, setIsDragging] = useState(false);
+ const dragStartRef = useRef({ x: 0, y: 0 });
+ const imageContainerRef = useRef<HTMLDivElement>(null);
  const [imgLoading, setImgLoading] = useState(true);
  const [imgError, setImgError] = useState(false);
  const deletedRowsRef = useRef<Set<string>>(new Set());
+
+ // Mouse wheel zoom with passive: false to prevent page scrolling
+ useEffect(() => {
+   const container = imageContainerRef.current;
+   if (!container) return;
+
+   const handleWheel = (e: WheelEvent) => {
+     e.preventDefault();
+     const zoomDelta = e.deltaY < 0 ? 0.2 : -0.2;
+     setZoomLevel((prev) => {
+       const next = Math.min(5, Math.max(0.5, Math.round((prev + zoomDelta) * 10) / 10));
+       return next;
+     });
+   };
+
+   container.addEventListener("wheel", handleWheel, { passive: false });
+   return () => {
+     container.removeEventListener("wheel", handleWheel);
+   };
+ }, [selectedItem]);
+
+ // Click-and-drag pan handlers
+ const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+   if (e.button !== 0) return; // Only left mouse click
+   (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+   setIsDragging(true);
+   dragStartRef.current = {
+     x: e.clientX - panPosition.x,
+     y: e.clientY - panPosition.y,
+   };
+ };
+
+ const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+   if (!isDragging) return;
+   setPanPosition({
+     x: e.clientX - dragStartRef.current.x,
+     y: e.clientY - dragStartRef.current.y,
+   });
+ };
+
+ const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+   if (isDragging) {
+     try {
+       (e.currentTarget as HTMLDivElement).releasePointerCapture(e.pointerId);
+     } catch (_) {}
+     setIsDragging(false);
+   }
+ };
 
  const [showHistory, setShowHistory] = useState(false);
  const [historyData, setHistoryData] = useState<any[]>([]);
@@ -352,6 +404,7 @@ export default function DataEntryPage() {
    setSelectedItem(item);
    setZoomLevel(1);
    setRotation(0);
+   setPanPosition({ x: 0, y: 0 });
    setImgLoading(true);
    setImgError(false);
    const numArrows = getArrowCountFromItem(item);
@@ -768,8 +821,8 @@ export default function DataEntryPage() {
                 🔄 <span className="hidden sm:inline text-[10px]">{rotation}°</span>
               </button>
               <button
-                onClick={() => { setZoomLevel(1); setRotation(0); }}
-                title="Reset Tampilan"
+                onClick={() => { setZoomLevel(1); setRotation(0); setPanPosition({ x: 0, y: 0 }); }}
+                title="Reset Tampilan (Dobel klik gambar juga bisa)"
                 className="px-2 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-400 hover:text-white text-[10px]">
                 Reset
               </button>
@@ -783,11 +836,14 @@ export default function DataEntryPage() {
                   ↗ Tab
                 </a>
               )}
+              <span className="hidden xl:inline text-[10px] text-gray-400 font-medium px-1">
+                Scroll: Zoom • Drag: Geser
+              </span>
             </div>
           )}
         </div>
 
-        <div className="flex-1 bg-gray-900/70 border border-gray-700 rounded-lg overflow-hidden flex items-center justify-center relative p-2">
+        <div className="flex-1 bg-gray-900/70 border border-gray-700 rounded-lg overflow-hidden flex items-center justify-center relative p-2 select-none">
           {selectedItem["URL Foto"] ? (
             selectedItem["URL Foto"].includes("drive.google.com") ? (
               <iframe
@@ -796,19 +852,36 @@ export default function DataEntryPage() {
                 allow="autoplay">
               </iframe>
             ) : (
-              <div className="w-full h-full overflow-auto flex items-center justify-center">
+              <div
+                ref={imageContainerRef}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+                onDoubleClick={() => {
+                  setZoomLevel(1);
+                  setRotation(0);
+                  setPanPosition({ x: 0, y: 0 });
+                }}
+                className={`w-full h-full overflow-hidden flex items-center justify-center select-none touch-none ${
+                  isDragging ? "cursor-grabbing" : "cursor-grab"
+                }`}
+                title="Scroll untuk Zoom in/out, Klik & Geser untuk menggeser gambar, Dobel klik untuk reset"
+              >
                 <img
                   src={selectedItem["URL Foto"]}
                   alt="Scorecard"
+                  draggable={false}
                   onLoad={() => { setImgLoading(false); setImgError(false); }}
                   onError={() => { setImgLoading(false); setImgError(true); }}
                   style={{
-                    transform: `scale(${zoomLevel}) rotate(${rotation}deg)`,
-                    transition: "transform 0.2s ease-in-out",
+                    transform: `translate3d(${panPosition.x}px, ${panPosition.y}px, 0px) scale(${zoomLevel}) rotate(${rotation}deg)`,
+                    transformOrigin: "center center",
+                    transition: isDragging ? "none" : "transform 0.15s ease-out",
                     maxHeight: zoomLevel <= 1 ? "100%" : "none",
                     maxWidth: zoomLevel <= 1 ? "100%" : "none",
                   }}
-                  className="object-contain select-none"
+                  className="object-contain select-none pointer-events-none"
                 />
               </div>
             )
