@@ -28,24 +28,38 @@ export default function CollectiveDashboard({id}: {id: string}) {
  });
  const [isRefreshing, setIsRefreshing] = useState(false);
 
- // Ambil kategoriKeys per peserta dari raw participants data
- const buildParticipantPayload = (rawParticipants: any[]) => {
-  return rawParticipants.map((p: any) => {
-   let kategoriKeys: string[] = [];
-   if (Array.isArray(p.kategoriSlugs) && p.kategoriSlugs.length > 0) {
-     kategoriKeys = p.kategoriSlugs;
-   } else if (p.kategoriKeys) {
-     kategoriKeys = p.kategoriKeys.split(/[,;\s]+/).map((k: string) => k.trim()).filter(Boolean);
-   } else {
-     const kategoriRaw = (p["Kategori"] || "").toString().trim();
-     kategoriKeys = kategoriRaw
-      .split(/[,;\s]+/)
-      .map((k: string) => k.trim())
-      .filter(Boolean);
-   }
-   return { id: p["ID Peserta"], kategoriKeys };
-  });
- };
+  // Ambil kategoriKeys per peserta dari raw participants data
+  const buildParticipantPayload = (rawParticipants: any[]) => {
+   return rawParticipants.map((p: any) => {
+    let kategoriKeys: string[] = [];
+    if (Array.isArray(p.kategoriSlugs) && p.kategoriSlugs.length > 0) {
+      kategoriKeys = p.kategoriSlugs;
+    } else if (p.kategoriKeys) {
+      kategoriKeys = p.kategoriKeys.split(/[,;\s]+/).map((k: string) => k.trim()).filter(Boolean);
+    } else {
+      const kategoriRaw = (p["Kategori"] || "").toString().trim();
+      kategoriKeys = kategoriRaw
+       .split(/[,;\s]+/)
+       .map((k: string) => k.trim())
+       .filter(Boolean);
+    }
+
+    const gbtByCat: Record<string, string> = {};
+    const gbtElimByCat: Record<string, string> = {};
+    if (Array.isArray(p.categoriesDetail)) {
+      for (const cd of p.categoriesDetail) {
+        if (cd.slug && cd.gbt && cd.gbt !== "-") {
+          gbtByCat[cd.slug] = cd.gbt;
+        }
+        if (cd.slug && cd.gbtElim && cd.gbtElim !== "-") {
+          gbtElimByCat[cd.slug] = cd.gbtElim;
+        }
+      }
+    }
+
+    return { id: p["ID Peserta"], kategoriKeys, gbtByCat, gbtElimByCat };
+   });
+  };
 
  const fetchCollectiveScores = async (participants: any[], force = false) => {
   if (!participants || participants.length === 0) return;
