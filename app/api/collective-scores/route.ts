@@ -227,38 +227,64 @@ export async function POST(request: Request) {
     for (const p of participants) {
       const scores: any[] = [];
       for (const key of (p.kategoriKeys || [])) {
-        const fallbackGbt = p.gbtByCat?.[key] || "-";
-        const fallbackElimGbt = p.gbtElimByCat?.[key] || "-";
+        const cd = Array.isArray(p.categoriesDetail) ? p.categoriesDetail.find((c: any) => c.slug === key) : null;
+        const fallbackGbt = cd?.gbt || p.gbtByCat?.[key] || "-";
+        const fallbackElimGbt = cd?.gbtElim || p.gbtElimByCat?.[key] || "-";
         const sheet = KUMPULAN_SHEET[key as keyof typeof KUMPULAN_SHEET];
 
-        const emptyKualifikasi = fallbackGbt !== "-" ? {
+        // Jika database PostgreSQL memiliki skor yang sudah diinput melalui Data-Entry/Runner
+        if (cd?.hasDbScores && cd.kualifikasi) {
+          scores.push({
+            kategoriKey: key,
+            kategoriNama: cd.name || sheet?.nama || key.toUpperCase(),
+            gbt: fallbackGbt,
+            kualifikasi: cd.kualifikasi,
+            eliminasi: cd.eliminasi,
+            aduanMatches: [],
+            showEliminasi: cd.showEliminasi || false,
+            showAduan: cd.showAduan || false,
+            isPending: false,
+            arrowCount: cd.arrowKualifikasi || 9,
+            arrowKualifikasi: cd.arrowKualifikasi || 9,
+            rambahanKualifikasi: cd.rambahanKualifikasi || 6,
+          });
+          continue;
+        }
+
+        const numArrowsKual = cd?.arrowKualifikasi || 9;
+        const numRambahanKual = cd?.rambahanKualifikasi || 6;
+        const numArrowsElim = cd?.arrowEliminasi || 6;
+        const numRambahanElim = cd?.rambahanEliminasi || 6;
+
+        const emptyKualifikasi = cd?.kualifikasi || (fallbackGbt !== "-" ? {
           gelombang: fallbackGbt.split("-")[0] || "",
           bantalan: fallbackGbt.split("-")[1] || "",
           totalSkor: "0",
           rank: "-",
-          rambahanData: []
-        } : null;
+          rambahanData: Array.from({ length: numRambahanKual }, (_, i) => ({
+            nomor: i + 1,
+            arrows: Array(numArrowsKual).fill(""),
+            totalRambahan: "0",
+          })),
+        } : null);
 
-        const emptyEliminasi = fallbackElimGbt !== "-" ? {
-          gelombang: fallbackElimGbt.split("-")[0] || "",
-          bantalan: fallbackElimGbt.split("-")[1] || "",
-          totalSkor: "0",
-          rank: "-",
-          rambahanData: []
-        } : null;
+        const emptyEliminasi = cd?.eliminasi || null;
 
         if (!sheet) {
           scores.push({
             kategoriKey: key,
-            kategoriNama: key.toUpperCase(),
+            kategoriNama: cd?.name || key.toUpperCase(),
             gbt: fallbackGbt,
             kualifikasi: emptyKualifikasi,
             eliminasi: emptyEliminasi,
             aduanMatches: [],
-            showEliminasi: false,
-            showAduan: false,
+            showEliminasi: cd?.showEliminasi || false,
+            showAduan: cd?.showAduan || false,
             isPending: true,
-            isOfficial: true
+            isOfficial: cd?.isOfficial ?? true,
+            arrowCount: numArrowsKual,
+            arrowKualifikasi: numArrowsKual,
+            rambahanKualifikasi: numRambahanKual,
           });
           continue;
         }
@@ -266,14 +292,17 @@ export async function POST(request: Request) {
         if (!rawData) {
           scores.push({
             kategoriKey: key,
-            kategoriNama: sheet.nama,
+            kategoriNama: cd?.name || sheet.nama,
             gbt: fallbackGbt,
             kualifikasi: emptyKualifikasi,
             eliminasi: emptyEliminasi,
             aduanMatches: [],
-            showEliminasi: false,
-            showAduan: false,
-            isPending: true
+            showEliminasi: cd?.showEliminasi || false,
+            showAduan: cd?.showAduan || false,
+            isPending: true,
+            arrowCount: numArrowsKual,
+            arrowKualifikasi: numArrowsKual,
+            rambahanKualifikasi: numRambahanKual,
           });
           continue;
         }
@@ -281,14 +310,17 @@ export async function POST(request: Request) {
         if (!athleteScore) {
           scores.push({
             kategoriKey: key,
-            kategoriNama: sheet.nama,
+            kategoriNama: cd?.name || sheet.nama,
             gbt: fallbackGbt,
             kualifikasi: emptyKualifikasi,
             eliminasi: emptyEliminasi,
             aduanMatches: [],
-            showEliminasi: false,
-            showAduan: false,
-            isPending: true
+            showEliminasi: cd?.showEliminasi || false,
+            showAduan: cd?.showAduan || false,
+            isPending: true,
+            arrowCount: numArrowsKual,
+            arrowKualifikasi: numArrowsKual,
+            rambahanKualifikasi: numRambahanKual,
           });
           continue;
         }
@@ -302,7 +334,16 @@ export async function POST(request: Request) {
           if (!athleteScore.kualifikasi.bantalan) athleteScore.kualifikasi.bantalan = fallbackGbt.split("-")[1] || "";
         }
 
-        scores.push({ kategoriKey: key, kategoriNama: sheet.nama, gbt, isPending: false, ...athleteScore });
+        scores.push({
+          kategoriKey: key,
+          kategoriNama: cd?.name || sheet.nama,
+          gbt,
+          isPending: false,
+          ...athleteScore,
+          arrowCount: numArrowsKual,
+          arrowKualifikasi: numArrowsKual,
+          rambahanKualifikasi: numRambahanKual,
+        });
       }
       result[p.id] = scores;
     }

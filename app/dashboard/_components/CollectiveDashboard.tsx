@@ -57,7 +57,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
       }
     }
 
-    return { id: p["ID Peserta"], kategoriKeys, gbtByCat, gbtElimByCat };
+    return { id: p["ID Peserta"], kategoriKeys, gbtByCat, gbtElimByCat, categoriesDetail: p.categoriesDetail };
    });
   };
 

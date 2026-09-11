@@ -28,6 +28,11 @@ interface CategoryScore {
  showAduan: boolean;
  isPending?: boolean;
  isOfficial?: boolean;
+ arrowCount?: number;
+ arrowKualifikasi?: number;
+ rambahanKualifikasi?: number;
+ arrowEliminasi?: number;
+ rambahanEliminasi?: number;
 }
 export type StepStatus = "done" | "loading" | "pending";
 export interface TimelineStep {
@@ -311,9 +316,11 @@ function CategoryCard({card}: {card: CategoryScore}) {
  let currentTotal = card.kualifikasi?.totalSkor || "0";
  let currentRambahanData = card.kualifikasi?.rambahanData;
  if (!currentRambahanData || currentRambahanData.length === 0) {
-  currentRambahanData = Array.from({length: 6}, (_, i) => ({
+  const defaultArrows = card.arrowKualifikasi || card.arrowCount || 9;
+  const defaultRambahan = card.rambahanKualifikasi || 6;
+  currentRambahanData = Array.from({length: defaultRambahan}, (_, i) => ({
    nomor: i + 1,
-   arrows: ["", "", "", "", "", ""],
+   arrows: Array(defaultArrows).fill(""),
    totalRambahan: "0",
   }));
  }
@@ -326,6 +333,15 @@ function CategoryCard({card}: {card: CategoryScore}) {
   currentRank = card.eliminasi.rank;
   currentTotal = card.eliminasi.totalSkor;
   currentRambahanData = card.eliminasi.rambahanData;
+  if (!currentRambahanData || currentRambahanData.length === 0) {
+   const defaultArrows = card.arrowEliminasi || 6;
+   const defaultRambahan = card.rambahanEliminasi || 6;
+   currentRambahanData = Array.from({length: defaultRambahan}, (_, i) => ({
+    nomor: i + 1,
+    arrows: Array(defaultArrows).fill(""),
+    totalRambahan: "0",
+   }));
+  }
   stageTitle = "Eliminasi";
  } else if (activeTab === "aduan") {
   currentGBT = "-";
