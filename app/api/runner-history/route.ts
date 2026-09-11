@@ -18,11 +18,37 @@ export async function GET(req: Request) {
    );
   }
 
-  // Fetch via CSV
-  const MASTER_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
-  const csvUrl = `https://docs.google.com/spreadsheets/d/${MASTER_ID}/gviz/tq?tqx=out:csv&sheet=Antrean+Skor&headers=1`;
-  
-  const response = await fetch(csvUrl, { cache: 'no-store' });
+   // 🚀 PRIORITAS 1: Ambil history langsung dari sangsakala-api
+   const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
+   try {
+     const apiRes = await fetch(`${API_URL}/queue?status=ALL`, { cache: "no-store" });
+     if (apiRes.ok) {
+       const apiData = await apiRes.json();
+       const historyList = (apiData.data || []).map((item: any) => {
+         let photoUrl = item["URL Foto"] || item.photoUrl || "";
+         if (photoUrl.includes("/uploads/")) {
+           const idx = photoUrl.indexOf("/uploads/");
+           photoUrl = photoUrl.substring(idx);
+         }
+         return {
+           ...item,
+           "URL Foto": photoUrl,
+           photoUrl: photoUrl,
+         };
+       });
+       // Sort descending by createdAt
+       historyList.reverse();
+       return NextResponse.json({ success: true, data: historyList });
+     }
+   } catch (err: any) {
+     console.warn("[runner-history] ⚠️ sangsakala-api offline, beralih ke CSV Google Sheets");
+   }
+
+   // 📋 FALLBACK / SISTEM LAMA: Fetch via CSV
+   const MASTER_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
+   const csvUrl = `https://docs.google.com/spreadsheets/d/${MASTER_ID}/gviz/tq?tqx=out:csv&sheet=Antrean+Skor&headers=1`;
+   
+   const response = await fetch(csvUrl, { cache: 'no-store' });
   const csvText = await response.text();
 
   const lines = csvText.split("\n");

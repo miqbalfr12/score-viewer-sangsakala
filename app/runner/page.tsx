@@ -103,6 +103,7 @@ export default function RunnerPage() {
  const [arrowCount, setArrowCount] = useState("");
  const [ssId, setSsId] = useState("");
  const [rambahan, setRambahan] = useState("Menunggu Pusat...");
+ const [showRambahanPicker, setShowRambahanPicker] = useState(false);
 
  const [photoBase64, setPhotoBase64] = useState("");
  const [photoMimeType, setPhotoMimeType] = useState("image/jpeg");
@@ -499,6 +500,9 @@ export default function RunnerPage() {
  const handleSubmitScorecard = () => {
   if (!scannedId || !photoBase64 || !kategori) return;
 
+  const effectiveRambahan = (!rambahan || rambahan.includes("Menunggu")) ? "Rambahan 1" : rambahan;
+  const effectiveArrow = arrowCount ? Number(arrowCount) || 6 : 6;
+
   // Siapkan data untuk dikirim
   const payload = {
    pin: sessionStorage.getItem("panitia_pin"),
@@ -506,8 +510,8 @@ export default function RunnerPage() {
    idPeserta: scannedId,
    namaPeserta: scannedName,
    kategori,
-   tahapan: tahapan + " - " + rambahan,
-   arrowCount: arrowCount,
+   tahapan: tahapan + " - " + effectiveRambahan,
+   arrowCount: effectiveArrow,
    ssId: ssId,
    fileBase64: photoBase64,
    mimeType: photoMimeType,
@@ -739,12 +743,20 @@ export default function RunnerPage() {
                     {expandedHistory.has(idx) && (
                      <div className="mt-4 flex flex-col gap-4">
                       {item["URL Foto"] && (
-                       <div className="border border-gray-700 rounded-lg overflow-hidden bg-black/50 aspect-[3/4] w-full max-w-sm mx-auto">
-                        <iframe
-                         src={item["URL Foto"]}
-                         className="w-full h-full border-0"
-                         allow="autoplay"
-                        ></iframe>
+                       <div className="border border-gray-700 rounded-lg overflow-hidden bg-black/50 aspect-[3/4] w-full max-w-sm mx-auto flex items-center justify-center">
+                        {item["URL Foto"].includes("drive.google.com") ? (
+                          <iframe
+                           src={item["URL Foto"]}
+                           className="w-full h-full border-0"
+                           allow="autoplay"
+                          ></iframe>
+                        ) : (
+                          <img
+                            src={item["URL Foto"]}
+                            alt="Foto Scorecard"
+                            className="w-full h-full object-contain"
+                          />
+                        )}
                        </div>
                       )}
                       
@@ -819,15 +831,45 @@ export default function RunnerPage() {
       id="qr-runner"
       className="w-full h-full overflow-hidden bg-black relative"
      />
-     <div className="absolute top-4 left-4 right-4 z-30 bg-black/80 rounded-xl p-3 border-2 border-blue-500 shadow-lg flex flex-col items-center">
-      <label className="text-blue-300 text-xs font-bold uppercase tracking-wider mb-1 flex items-center gap-2">
-       STATUS SAAT INI (Diatur Pusat)
-       <div className={`w-2 h-2 rounded-full ${isSocketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-      </label>
-      <div className="w-full bg-transparent text-white font-bold text-center text-xl">
-       {rambahan}
+      <div className="absolute top-4 left-4 right-4 z-30 bg-black/85 rounded-xl p-3 border-2 border-blue-500 shadow-lg flex flex-col items-center">
+       <div className="flex items-center justify-between w-full mb-1">
+        <label className="text-blue-300 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+         STATUS RAMBAHAN
+         <div className={`w-2 h-2 rounded-full ${isSocketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+        </label>
+        <button
+         onClick={() => setShowRambahanPicker(!showRambahanPicker)}
+         className="text-[10px] text-gray-300 hover:text-white bg-gray-800 hover:bg-gray-700 px-2 py-0.5 rounded border border-gray-600">
+         {showRambahanPicker ? "Tutup" : "✏️ Ubah Manual"}
+        </button>
+       </div>
+       <div 
+        onClick={() => setShowRambahanPicker(!showRambahanPicker)}
+        className="w-full bg-transparent text-white font-bold text-center text-xl cursor-pointer hover:text-blue-300 transition-colors">
+        {rambahan}
+       </div>
+
+       {showRambahanPicker && (
+        <div className="mt-2 pt-2 border-t border-gray-700 w-full grid grid-cols-3 gap-1.5 animate-in fade-in">
+         {["Rambahan 1", "Rambahan 2", "Rambahan 3", "Rambahan 4", "Rambahan 5", "Rambahan 6"].map((r) => (
+          <button
+           key={r}
+           onClick={() => {
+            setRambahan(r);
+            setShowRambahanPicker(false);
+            toast.info(`Rambahan disetel manual ke ${r}`);
+           }}
+           className={`text-xs py-1.5 px-2 rounded font-semibold border ${
+            rambahan === r 
+              ? "bg-blue-600 text-white border-blue-400" 
+              : "bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700"
+           }`}>
+           {r}
+          </button>
+         ))}
+        </div>
+       )}
       </div>
-     </div>
 
      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90vmin] h-[90vmin] max-w-[600px] max-h-[600px] border-2 border-dashed border-white/50 rounded-xl z-20 pointer-events-none transition-all duration-300">
       <div className="absolute top-0 left-0 w-12 h-12 border-t-4 border-l-4 border-blue-500 rounded-tl-lg"></div>

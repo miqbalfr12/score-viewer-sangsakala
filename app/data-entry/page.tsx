@@ -58,6 +58,10 @@ export default function DataEntryPage() {
  const [queue, setQueue] = useState<any[]>([]);
  const [loading, setLoading] = useState(false);
  const [selectedItem, setSelectedItem] = useState<any>(null);
+ const [zoomLevel, setZoomLevel] = useState(1);
+ const [rotation, setRotation] = useState(0);
+ const [imgLoading, setImgLoading] = useState(true);
+ const [imgError, setImgError] = useState(false);
  const deletedRowsRef = useRef<Set<string>>(new Set());
 
  const [showHistory, setShowHistory] = useState(false);
@@ -338,6 +342,10 @@ export default function DataEntryPage() {
   }
 
   setSelectedItem(item);
+  setZoomLevel(1);
+  setRotation(0);
+  setImgLoading(true);
+  setImgError(false);
   const numArrows = getArrowCountFromItem(item);
   setArrowInputs(new Array(numArrows).fill(""));
   setActiveIndex(0);
@@ -372,6 +380,7 @@ export default function DataEntryPage() {
   const tahapanParts = cleanTahapanStr.split(" - ");
   const tahapan = tahapanParts[0] || "KUALIFIKASI";
   const rambahan = tahapanParts[1] || "Rambahan 1";
+  const rambahanNumber = parseInt(rambahan.replace(/\D/g, "") || "1", 10);
 
   const pin = sessionStorage.getItem("panitia_pin");
 
@@ -383,12 +392,13 @@ export default function DataEntryPage() {
      headers: {"Content-Type": "application/json"},
      body: JSON.stringify({
       pin: pin,
+      queueId: submittedItem.queueId || submittedItem.id || "",
       dataEntryName: panitiaName,
       queueRowIndex: submittedItem.rowIndex,
       idPeserta: submittedItem["ID Peserta"],
       kategori: submittedItem["Kategori"],
       tahapan: tahapan,
-      rambahan: rambahan,
+      rambahan: rambahanNumber,
       scores: scores,
       photoUrl: submittedItem["URL Foto"],
      }),
@@ -576,12 +586,20 @@ export default function DataEntryPage() {
                     {expandedHistory.has(idx) && (
                      <div className="mt-4 flex flex-col gap-4">
                       {item["URL Foto"] && (
-                       <div className="border border-gray-700 rounded-lg overflow-hidden bg-black/50 aspect-[3/4] w-full max-w-sm mx-auto">
-                        <iframe
-                         src={item["URL Foto"]}
-                         className="w-full h-full border-0"
-                         allow="autoplay"
-                        ></iframe>
+                       <div className="border border-gray-700 rounded-lg overflow-hidden bg-black/50 aspect-[3/4] w-full max-w-sm mx-auto flex items-center justify-center">
+                        {item["URL Foto"].includes("drive.google.com") ? (
+                          <iframe
+                           src={item["URL Foto"]}
+                           className="w-full h-full border-0"
+                           allow="autoplay"
+                          ></iframe>
+                        ) : (
+                          <img
+                            src={item["URL Foto"]}
+                            alt="Foto Scorecard"
+                            className="w-full h-full object-contain"
+                          />
+                        )}
                        </div>
                       )}
                       
@@ -709,17 +727,121 @@ export default function DataEntryPage() {
    <div className="flex-1 flex flex-col lg:flex-row h-screen overflow-hidden">
     {selectedItem ? (
      <>
-      {/* Left: Image Viewer */}
-      <div className="w-full lg:w-1/2 p-4 bg-gray-950 flex flex-col">
-       <div className="flex-1 bg-gray-800 border border-gray-700 rounded-lg overflow-auto flex items-center justify-center relative">
-        <iframe
-         src={selectedItem["URL Foto"]}
-         width="640"
-         height="640"
-         className="w-full h-full">
-        </iframe>
+       {/* Left: Image Viewer */}
+       <div className="w-full lg:w-1/2 p-4 bg-gray-950 flex flex-col h-full">
+        <div className="flex items-center justify-between pb-2 mb-2 border-b border-gray-800 text-xs text-gray-400 flex-shrink-0">
+          <span className="font-semibold text-gray-300 flex items-center gap-1.5">
+            📷 Foto Scorecard
+          </span>
+          {/* Zoom & Rotation Controls */}
+          {!selectedItem["URL Foto"]?.includes("drive.google.com") && (
+            <div className="flex items-center gap-1 bg-gray-900 border border-gray-700 rounded-lg p-1">
+              <button
+                onClick={() => setZoomLevel((z) => Math.max(0.5, z - 0.25))}
+                title="Zoom Out"
+                className="px-2 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-200 font-bold">
+                -
+              </button>
+              <span className="px-1.5 font-mono text-[11px] text-blue-400 min-w-[40px] text-center">
+                {Math.round(zoomLevel * 100)}%
+              </span>
+              <button
+                onClick={() => setZoomLevel((z) => Math.min(3, z + 0.25))}
+                title="Zoom In"
+                className="px-2 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-200 font-bold">
+                +
+              </button>
+              <button
+                onClick={() => setRotation((r) => (r + 90) % 360)}
+                title="Putar 90 Derajat"
+                className="px-2 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-200 flex items-center gap-1">
+                🔄 <span className="hidden sm:inline text-[10px]">{rotation}°</span>
+              </button>
+              <button
+                onClick={() => { setZoomLevel(1); setRotation(0); }}
+                title="Reset Tampilan"
+                className="px-2 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-400 hover:text-white text-[10px]">
+                Reset
+              </button>
+              {selectedItem["URL Foto"] && (
+                <a
+                  href={selectedItem["URL Foto"]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Buka Foto di Tab Baru"
+                  className="px-2 py-1 bg-blue-900/60 hover:bg-blue-800 text-blue-300 rounded text-[10px] flex items-center gap-1">
+                  ↗ Tab
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 bg-gray-900/70 border border-gray-700 rounded-lg overflow-hidden flex items-center justify-center relative p-2">
+          {selectedItem["URL Foto"] ? (
+            selectedItem["URL Foto"].includes("drive.google.com") ? (
+              <iframe
+                src={selectedItem["URL Foto"]}
+                className="w-full h-full border-0 rounded"
+                allow="autoplay">
+              </iframe>
+            ) : (
+              <div className="w-full h-full overflow-auto flex items-center justify-center">
+                <img
+                  src={selectedItem["URL Foto"]}
+                  alt="Scorecard"
+                  onLoad={() => { setImgLoading(false); setImgError(false); }}
+                  onError={() => { setImgLoading(false); setImgError(true); }}
+                  style={{
+                    transform: `scale(${zoomLevel}) rotate(${rotation}deg)`,
+                    transition: "transform 0.2s ease-in-out",
+                    maxHeight: zoomLevel <= 1 ? "100%" : "none",
+                    maxWidth: zoomLevel <= 1 ? "100%" : "none",
+                  }}
+                  className="object-contain select-none"
+                />
+              </div>
+            )
+          ) : (
+            <div className="text-center p-6 text-gray-500">
+              <span className="text-3xl block mb-2">📷</span>
+              <p>Tidak ada URL foto untuk antrean ini.</p>
+            </div>
+          )}
+
+          {imgLoading && !selectedItem["URL Foto"]?.includes("drive.google.com") && (
+            <div className="absolute inset-0 bg-gray-900/60 flex items-center justify-center">
+              <span className="text-xs text-gray-300 animate-pulse">Memuat foto...</span>
+            </div>
+          )}
+
+          {imgError && (
+            <div className="absolute inset-0 bg-gray-900/90 flex flex-col items-center justify-center p-4 text-center">
+              <p className="text-red-400 font-bold mb-2 text-sm">Gagal memuat foto scorecard</p>
+              <p className="text-gray-400 text-xs mb-3 font-mono break-all max-w-sm">
+                {selectedItem["URL Foto"]}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    setImgError(false);
+                    setImgLoading(true);
+                  }}
+                  className="bg-gray-700 hover:bg-gray-600 text-white text-xs px-3 py-1.5 rounded">
+                  🔄 Coba Lagi
+                </button>
+                <a
+                  href={selectedItem["URL Foto"]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded">
+                  Buka Gambar Langsung
+                </a>
+              </div>
+            </div>
+          )}
+        </div>
        </div>
-      </div>
 
       {/* Right: Data Entry Form */}
       <div className="w-full lg:w-1/2 p-4 bg-gray-800 flex flex-col overflow-y-auto border-l border-gray-700">

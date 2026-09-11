@@ -28,7 +28,20 @@ export async function GET(req: Request) {
     const apiRes = await fetch(`${API_URL}/queue?status=PENDING`, { cache: "no-store" });
     if (apiRes.ok) {
       const apiData = await apiRes.json();
-      return NextResponse.json({ success: true, data: apiData.data || [] });
+      const items = (apiData.data || []).map((item: any) => {
+        let photoUrl = item["URL Foto"] || item.photoUrl || "";
+        if (photoUrl.includes("/uploads/")) {
+          const idx = photoUrl.indexOf("/uploads/");
+          photoUrl = photoUrl.substring(idx);
+        }
+        return {
+          ...item,
+          "URL Foto": photoUrl,
+          photoUrl: photoUrl,
+          queueId: item.queueId || item.id,
+        };
+      });
+      return NextResponse.json({ success: true, data: items });
     }
     console.warn(`[get-score-queue] ⚠️ sangsakala-api error (${apiRes.status}), beralih ke CSV Google Sheets...`);
   } catch (err: any) {
