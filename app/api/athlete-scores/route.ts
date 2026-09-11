@@ -283,32 +283,63 @@ function parseAthleteScore(rawData: string[][], idPesertaTarget: string) {
   return { kualifikasi: kualifikasiResult, eliminasi: showEliminasi && eliminasiResult ? eliminasiResult : null, aduanMatches, showEliminasi, showAduan };
 }
 
+const API_URL = process.env.SANGSAKALA_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+
 export async function POST(request: Request) {
   try {
     const { id } = await request.json();
     if (!id) return NextResponse.json({ success: false, message: "ID diperlukan" }, { status: 400 });
 
-    const masterUrl = `https://sheets.googleapis.com/v4/spreadsheets/${MASTER_SPREADSHEET_ID}/values/Pendaftaran Event!A:ZZ?key=${API_KEY}`;
-    const masterData = await fetchViaProxy(masterUrl);
+    let kategoriKeys: string[] = [];
 
-    if (!masterData.values || masterData.values.length < 2) {
-      return NextResponse.json({ success: false, message: "Data master tidak tersedia" }, { status: 500 });
+    // 1. PRIORITAS 1: Ambil data kategori langsung dari database PostgreSQL lokal via sangsakala-api
+    try {
+      const apiRes = await fetch(`${API_URL}/register/dashboard-data`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+        cache: "no-store",
+      });
+      if (apiRes.ok) {
+        const json = await apiRes.json();
+        if (json.success && json.data?.participants?.length > 0) {
+          const matchedPart = json.data.participants.find(
+            (p: any) => p["ID Peserta"] === id || p["Order ID"] === id || p["uniqueId"] === id
+          ) || json.data.participants[0];
+
+          if (Array.isArray(matchedPart.kategoriSlugs) && matchedPart.kategoriSlugs.length > 0) {
+            kategoriKeys = matchedPart.kategoriSlugs;
+          } else if (matchedPart.kategoriKeys) {
+            kategoriKeys = matchedPart.kategoriKeys.split(/[,;\s]+/).map((k: string) => k.trim()).filter(Boolean);
+          }
+        }
+      }
+    } catch (apiErr: any) {
+      console.warn("[athlete-scores] Local DB lookup error, fallback ke Google Sheets:", apiErr.message);
     }
 
-    const masterRows: string[][] = masterData.values;
-    const masterHeaders: string[] = masterRows[0] || [];
-    let colIdPeserta = -1, colKategori = -1;
-    for (let i = 0; i < masterHeaders.length; i++) {
-      const h = masterHeaders[i].toString().trim().toLowerCase();
-      if (h === "id peserta") colIdPeserta = i;
-      if (h === "kategori") colKategori = i;
+    // 2. FALLBACK: Ambil dari Google Spreadsheet Master jika belum didapat dari database
+    if (kategoriKeys.length === 0) {
+      const masterUrl = `https://sheets.googleapis.com/v4/spreadsheets/${MASTER_SPREADSHEET_ID}/values/Pendaftaran Event!A:ZZ?key=${API_KEY}`;
+      const masterData = await fetchViaProxy(masterUrl);
+
+      if (masterData.values && masterData.values.length >= 2) {
+        const masterRows: string[][] = masterData.values;
+        const masterHeaders: string[] = masterRows[0] || [];
+        let colIdPeserta = -1, colKategori = -1;
+        for (let i = 0; i < masterHeaders.length; i++) {
+          const h = masterHeaders[i].toString().trim().toLowerCase();
+          if (h === "id peserta") colIdPeserta = i;
+          if (h === "kategori") colKategori = i;
+        }
+
+        const matchedRow = masterRows.slice(1).find((row) => (row[colIdPeserta] || "").toString().trim() === id);
+        if (matchedRow && colKategori !== -1) {
+          const kategoriRaw = (matchedRow[colKategori] || "").toString().trim();
+          kategoriKeys = kategoriRaw.split(/[,;\s]+/).map((k: string) => k.trim()).filter(Boolean);
+        }
+      }
     }
-
-    const matchedRow = masterRows.slice(1).find((row) => (row[colIdPeserta] || "").toString().trim() === id);
-    if (!matchedRow) return NextResponse.json({ success: false, message: "ID Peserta tidak ditemukan" }, { status: 404 });
-
-    const kategoriRaw = (matchedRow[colKategori] || "").toString().trim();
-    const kategoriKeys = kategoriRaw.split(/[,;\s]+/).map((k: string) => k.trim()).filter(Boolean);
 
     if (kategoriKeys.length === 0) return NextResponse.json({ success: true, data: [] });
 

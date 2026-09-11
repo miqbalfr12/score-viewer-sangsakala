@@ -31,11 +31,18 @@ export default function CollectiveDashboard({id}: {id: string}) {
  // Ambil kategoriKeys per peserta dari raw participants data
  const buildParticipantPayload = (rawParticipants: any[]) => {
   return rawParticipants.map((p: any) => {
-   const kategoriRaw = (p["Kategori"] || "").toString().trim();
-   const kategoriKeys = kategoriRaw
-    .split(/[,;\s]+/)
-    .map((k: string) => k.trim())
-    .filter(Boolean);
+   let kategoriKeys: string[] = [];
+   if (Array.isArray(p.kategoriSlugs) && p.kategoriSlugs.length > 0) {
+     kategoriKeys = p.kategoriSlugs;
+   } else if (p.kategoriKeys) {
+     kategoriKeys = p.kategoriKeys.split(/[,;\s]+/).map((k: string) => k.trim()).filter(Boolean);
+   } else {
+     const kategoriRaw = (p["Kategori"] || "").toString().trim();
+     kategoriKeys = kategoriRaw
+      .split(/[,;\s]+/)
+      .map((k: string) => k.trim())
+      .filter(Boolean);
+   }
    return { id: p["ID Peserta"], kategoriKeys };
   });
  };
