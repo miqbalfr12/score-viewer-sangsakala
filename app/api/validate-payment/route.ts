@@ -120,15 +120,46 @@ export async function POST(request: Request) {
    );
   }
 
-  // Ambil nomor koordinator dari baris pertama sebagai acuan Order ini
-  const p0Base = participants[0];
-  const rawCoordPhone = p0Base["WhatsApp"] || p0Base["No kontak"] || "";
-  const coordPhone = rawCoordPhone.toString().replace(/'/g, "");
-  const koordinatorName =
-   p0Base["Koordinator"] ||
-   p0Base["Nama Atlet"] ||
-   p0Base["Name"] ||
-   "Koordinator";
+  // Ambil nomor koordinator yang benar sebagai acuan Order ini
+  // Cari apakah ada field koordinatorWhatsapp yang terisi atau cari peserta yang bertindak sebagai koordinator
+  let rawCoordPhone = "";
+  let koordinatorName = "";
+
+  for (const p of participants) {
+    if (p["Koordinator WhatsApp"] || p["koordinatorWhatsapp"]) {
+      rawCoordPhone = p["Koordinator WhatsApp"] || p["koordinatorWhatsapp"];
+      koordinatorName = p["Koordinator"] || "";
+      break;
+    }
+  }
+
+  if (!rawCoordPhone) {
+    // Fallback: cari peserta yang namanya sama dengan koordinator
+    const coordMatch = participants.find(
+      (p: any) =>
+        p["Koordinator"] &&
+        (p["Nama Atlet"] === p["Koordinator"] ||
+          p["Name"] === p["Koordinator"] ||
+          p["Nama Peserta"] === p["Koordinator"])
+    );
+    if (coordMatch) {
+      rawCoordPhone = coordMatch["WhatsApp"] || coordMatch["No kontak"] || "";
+      koordinatorName = coordMatch["Koordinator"] || coordMatch["Nama Atlet"] || "";
+    }
+  }
+
+  if (!rawCoordPhone) {
+    // Fallback terakhir: ambil dari peserta pertama
+    const p0Base = participants[0];
+    rawCoordPhone = p0Base["WhatsApp"] || p0Base["No kontak"] || "";
+    koordinatorName =
+      p0Base["Koordinator"] ||
+      p0Base["Nama Atlet"] ||
+      p0Base["Name"] ||
+      "Koordinator";
+  }
+
+  const coordPhone = rawCoordPhone.toString().replace(/[^0-9]/g, "");
 
   // 1. Kirim Laporan Rekap ke Koordinator (assume coordPhone exists)
   if (coordPhone) {

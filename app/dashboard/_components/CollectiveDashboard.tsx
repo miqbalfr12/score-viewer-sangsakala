@@ -334,8 +334,34 @@ export default function CollectiveDashboard({id}: {id: string}) {
      <p className="text-blue-400 font-bold text-sm sm:text-base tracking-widest uppercase">
       KONTINGEN / KOLEKTIF
      </p>
-     <div className="inline-block mt-4 px-4 py-1.5 rounded-full bg-gray-800 border border-gray-700 text-gray-400 text-sm font-mono tracking-widest shadow-inner">
-      ORDER ID: {data.orderId}
+     
+     <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+      <div className="px-4 py-1.5 rounded-full bg-gray-800 border border-gray-700 text-gray-400 text-sm font-mono tracking-widest shadow-inner">
+       ORDER ID: {data.orderId}
+      </div>
+      {(() => {
+        const p0 = data.participants?.[0] || {};
+        const asalSekolah = p0["Asal Sekolah"] && p0["Asal Sekolah"] !== "-" ? p0["Asal Sekolah"] : (p0["asalSekolah"] && p0["asalSekolah"] !== "-" ? p0["asalSekolah"] : "");
+        const prov = p0["Provinsi"] && p0["Provinsi"] !== "-" ? p0["Provinsi"] : "";
+        const kab = p0["Kabupaten/Kota"] && p0["Kabupaten/Kota"] !== "-" ? p0["Kabupaten/Kota"] : "";
+        const wilayah = [kab, prov].filter(Boolean).join(", ");
+        return (
+          <>
+            {asalSekolah && (
+              <div className="px-4 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs font-semibold tracking-wide shadow-inner flex items-center gap-1.5">
+               <span>🏫</span>
+               <span>{asalSekolah}</span>
+              </div>
+            )}
+            {wilayah && (
+              <div className="px-4 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 text-xs font-semibold tracking-wide shadow-inner flex items-center gap-1.5">
+               <span>📍</span>
+               <span>{wilayah}</span>
+              </div>
+            )}
+          </>
+        );
+      })()}
      </div>
     </div>
    </motion.div>

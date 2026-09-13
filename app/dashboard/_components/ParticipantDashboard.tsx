@@ -643,6 +643,53 @@ export default function ParticipantDashboard({
 
   const [formNisn, setFormNisn] = useState("");
   const [isSubmittingNisn, setIsSubmittingNisn] = useState(false);
+  const [uploadingOfficialPhoto, setUploadingOfficialPhoto] = useState(false);
+
+  const handleUploadOfficialPhoto = async (e: React.ChangeEvent<HTMLInputElement>, targetPartId: string) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingOfficialPhoto(true);
+    try {
+      const base64Data = await compressImage(file);
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
+      const res = await fetch(`${API_URL}/register/upload-foto-official`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uniqueId: targetPartId,
+          fileBase64: base64Data,
+          mimeType: "image/jpeg",
+        }),
+      });
+      const resJson = await res.json().catch(() => null);
+      if (res.ok && resJson?.success) {
+        showModal("Foto ID Card Official berhasil diunggah dan disimpan!");
+        setData((prev: any) => {
+          if (!prev || !prev.participants) return prev;
+          return {
+            ...prev,
+            participants: prev.participants.map((item: any) => {
+              if (item["ID Peserta"] === targetPartId || item["uniqueId"] === targetPartId) {
+                return {
+                  ...item,
+                  Foto: resJson.fotoUrl,
+                  fotoUrl: resJson.fotoUrl,
+                };
+              }
+              return item;
+            }),
+          };
+        });
+        await fetchDashboard();
+      } else {
+        showModal(resJson?.message || "Gagal mengunggah foto official.");
+      }
+    } catch (err: any) {
+      showModal("Terjadi kesalahan: " + err.message);
+    } finally {
+      setUploadingOfficialPhoto(false);
+    }
+  };
 
   const handleUpdateWilayah = async () => {
     if (!formProvinsi || !formKabupaten) {
@@ -1024,15 +1071,27 @@ export default function ParticipantDashboard({
   {label: "Sertifikat Elektronik", status: getStatus(globalState.sertifikat)},
  ];
 
- const nama = p["Nama Atlet"] || p["Name"] || p["Nama Peserta"] || "-";
- const kontingen = p["Klub"] || p["Kontingen"] || data.koordinator || "-";
+  const nama = p["Nama Atlet"] || p["Name"] || p["Nama Peserta"] || "-";
+  const kontingen = p["Klub"] || p["Kontingen"] || data.koordinator || "-";
+  const asalSekolah = p["Asal Sekolah"] && p["Asal Sekolah"] !== "-" ? p["Asal Sekolah"] : (p["asalSekolah"] && p["asalSekolah"] !== "-" ? p["asalSekolah"] : "");
+  const provVal = p["Provinsi"] && p["Provinsi"] !== "-" ? p["Provinsi"] : "";
+  const kabVal = p["Kabupaten/Kota"] && p["Kabupaten/Kota"] !== "-" ? p["Kabupaten/Kota"] : "";
+  const wilayahStr = [kabVal, provVal].filter(Boolean).join(", ");
 
-    const isProvinsiMissing = !p["Provinsi"] || p["Provinsi"] === "-" || p["Provinsi"].trim() === "";
-    const isKabupatenMissing = !p["Kabupaten/Kota"] || p["Kabupaten/Kota"] === "-" || p["Kabupaten/Kota"].trim() === "";
-    const isProfileIncomplete = isProvinsiMissing || isKabupatenMissing;
+  const isOfficial =
+    Boolean(p.isOfficial) ||
+    (p["Kategori"] || "").toString().toLowerCase().includes("official") ||
+    (p["Kategori"] || "").toString().toLowerCase().includes("pendamping") ||
+    (p.kategoriSlugs || []).some((s: string) => s.includes("official"));
 
-    const rawNisn = p["NISN"] !== undefined ? p["NISN"] : (p["nisn"] !== undefined ? p["nisn"] : "");
-    const isNisnMissing = rawNisn === null || rawNisn === undefined || rawNisn.toString().trim() === "";
+  const fotoUploaded = p["Foto"] || p["fotoUrl"] || "";
+
+  const isProvinsiMissing = !p["Provinsi"] || p["Provinsi"] === "-" || p["Provinsi"].trim() === "";
+  const isKabupatenMissing = !p["Kabupaten/Kota"] || p["Kabupaten/Kota"] === "-" || p["Kabupaten/Kota"].trim() === "";
+  const isProfileIncomplete = isProvinsiMissing || isKabupatenMissing;
+
+  const rawNisn = p["NISN"] !== undefined ? p["NISN"] : (p["nisn"] !== undefined ? p["nisn"] : "");
+  const isNisnMissing = rawNisn === null || rawNisn === undefined || rawNisn.toString().trim() === "";
 
   return (
    <div
@@ -1156,10 +1215,10 @@ export default function ParticipantDashboard({
     <div
      className={`relative flex flex-col items-center text-center ${isNested ? "p-6 sm:p-8" : "p-8 sm:p-12"}`}>
      <div className="relative mb-6">
-      {isHadir && p["Foto"] ? (
+      {fotoUploaded ? (
        <img
-        src={getDirectImageUrl(p["Foto"])}
-        alt="Atlet"
+        src={getDirectImageUrl(fotoUploaded)}
+        alt="Foto"
         className="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover ring-4 ring-gray-800 shadow-2xl bg-gray-800"
        />
       ) : (
@@ -1177,7 +1236,7 @@ export default function ParticipantDashboard({
        </div>
       )}
       {isHadir && (
-       <div className="absolute bottom-0 right-1  sm:right-2 w-10 h-10 bg-green-500 rounded-full border-4 border-gray-900 flex items-center justify-center shadow-lg transform transition-transform hover:scale-110">
+       <div className="absolute bottom-0 right-1 sm:right-2 w-10 h-10 bg-green-500 rounded-full border-4 border-gray-900 flex items-center justify-center shadow-lg transform transition-transform hover:scale-110">
         <svg
          className="w-5 h-5 text-white"
          fill="currentColor"
@@ -1198,6 +1257,8 @@ export default function ParticipantDashboard({
      <p className="text-red-500 font-bold text-sm sm:text-base tracking-widest uppercase">
       {kontingen}
      </p>
+
+     {/* Badges Info: ID, NISN, Asal Sekolah, Wilayah */}
      <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
       <div className="px-4 py-1.5 rounded-full bg-gray-800 border border-gray-700 text-gray-400 text-sm font-mono tracking-widest shadow-inner">
        ID: {p["ID Peserta"]}
@@ -1205,6 +1266,18 @@ export default function ParticipantDashboard({
       {!isNisnMissing && rawNisn && (
        <div className="px-4 py-1.5 rounded-full bg-blue-950/60 border border-blue-800 text-blue-300 text-sm font-mono tracking-wider shadow-inner">
         NISN: {rawNisn}
+       </div>
+      )}
+      {asalSekolah && (
+       <div className="px-4 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs font-semibold tracking-wide shadow-inner flex items-center gap-1.5">
+        <span>🏫</span>
+        <span>{asalSekolah}</span>
+       </div>
+      )}
+      {wilayahStr && (
+       <div className="px-4 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 text-xs font-semibold tracking-wide shadow-inner flex items-center gap-1.5">
+        <span>📍</span>
+        <span>{wilayahStr}</span>
        </div>
       )}
      </div>
@@ -1421,9 +1494,9 @@ export default function ParticipantDashboard({
      ) : (
       <div className="relative bg-white rounded-[2rem] shadow-xl shadow-gray-200/50 border border-gray-200 overflow-hidden">
        <div
-        className={`px-6 py-4 text-center ${isHadir ? "bg-green-600" : "bg-gray-900"}`}>
+        className={`px-6 py-4 text-center ${isHadir ? "bg-green-600" : isOfficial ? "bg-blue-600" : "bg-gray-900"}`}>
         <h3 className="text-white font-black tracking-[0.2em] uppercase text-sm drop-shadow-sm">
-         {isHadir ? "✓ AKSES PERTANDINGAN DIBERIKAN" : "E-TICKET REGISTRASI"}
+         {isHadir ? "✓ AKSES PERTANDINGAN DIBERIKAN" : isOfficial ? "PASS RESMI OFFICIAL / PENDAMPING" : "E-TICKET REGISTRASI"}
         </h3>
        </div>
        <div className="p-8 sm:p-12 flex flex-col items-center relative">
@@ -1447,9 +1520,81 @@ export default function ParticipantDashboard({
            Daftar Ulang / Pengecekan Alat / Absen!
           </h3>
           <p className="text-gray-500 font-medium max-w-sm mx-auto">
-           Silakan menuju area pertandingan. Semoga mendapatkan hasil yang
-           terbaik di ajang ini.
+           Akses masuk arena diberikan. Selamat mendampingi dan mendukung atlet Anda!
           </p>
+         </div>
+        ) : isOfficial ? (
+         /* ========================================================================= */
+         /* KARTU RESMI OFFICIAL / PENDAMPING DENGAN FOTO DAN QR UNTUK ABSEN */
+         /* ========================================================================= */
+         <div className="relative z-10 flex flex-col items-center w-full max-w-md text-center">
+          <div className="mb-4">
+           <span className="inline-block bg-blue-100 text-blue-800 text-[11px] font-extrabold uppercase px-3 py-1 rounded-full mb-2 tracking-wider">
+            ID Card & Pass Official
+           </span>
+           <p className="text-xs text-gray-500 max-w-xs mx-auto">
+            Foto ini akan dicetak di <strong className="text-gray-700">Pusat Cetak Dokumen</strong> panitia sebagai tanda pengenal resmi Anda di arena.
+           </p>
+          </div>
+
+          {/* Preview Foto Official */}
+          <div className="relative mb-4 group">
+           {fotoUploaded ? (
+            <div className="w-36 h-44 rounded-2xl overflow-hidden border-4 border-blue-500 shadow-xl bg-gray-100 flex items-center justify-center">
+             <img
+              src={getDirectImageUrl(fotoUploaded)}
+              alt="Foto Official"
+              className="w-full h-full object-cover"
+             />
+            </div>
+           ) : (
+            <div className="w-36 h-44 rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/50 flex flex-col items-center justify-center p-3 text-blue-400">
+             <span className="text-4xl mb-2">📸</span>
+             <span className="text-xs font-bold text-blue-700">Belum Ada Foto</span>
+             <span className="text-[10px] text-blue-500 mt-1">Upload foto santai / sopan</span>
+            </div>
+           )}
+          </div>
+
+          {/* Tombol Upload Foto Official */}
+          <div className="w-full max-w-xs mb-6">
+           <label className="w-full flex items-center justify-center gap-2 cursor-pointer px-4 py-2.5 bg-blue-600 hover:bg-blue-700 active:scale-98 text-white rounded-xl font-bold text-xs shadow-md shadow-blue-500/20 transition-all">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>{uploadingOfficialPhoto ? "Menyimpan Foto..." : fotoUploaded ? "Ganti Foto Official" : "Upload Foto Official"}</span>
+            <input
+             type="file"
+             accept="image/*"
+             disabled={uploadingOfficialPhoto}
+             onChange={(e) => handleUploadOfficialPhoto(e, p["ID Peserta"] || id)}
+             className="hidden"
+            />
+           </label>
+           <p className="text-[10px] text-gray-400 mt-1.5">
+            Format formal / non-formal tapi sopan & nyantai (Maks. 5MB)
+           </p>
+          </div>
+
+          {/* QR Code Kecil untuk Absen Registrasi Panitia */}
+          <div className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-4 text-left">
+           <div className="flex-1">
+            <span className="text-xs font-bold text-gray-800 block">QR Absen Masuk Arena</span>
+            <p className="text-[11px] text-gray-500 mt-0.5">
+             Tunjukkan QR ini ke panitia di meja registrasi untuk absen kehadiran.
+            </p>
+            <span className="inline-block mt-2 font-mono text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+             {p["ID Peserta"]}
+            </span>
+           </div>
+           <div className="w-20 h-20 bg-white border border-gray-200 rounded-xl p-1 shadow-sm shrink-0 flex items-center justify-center">
+            {qrCode ? (
+             <img src={qrCode} alt="QR Absen" className="w-full h-full object-contain" />
+            ) : (
+             <div className="text-[9px] text-gray-400 font-bold text-center">QR...</div>
+            )}
+           </div>
+          </div>
          </div>
         ) : (
          <div className="relative z-10 flex flex-col items-center">
