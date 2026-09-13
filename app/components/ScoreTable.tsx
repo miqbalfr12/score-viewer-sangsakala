@@ -12,6 +12,7 @@ export type RambahanData = {
 export type PesertaData = {
  gelombang: string;
  bantalan: string;
+ gbt?: string;
  nama: string;
  kontingen: string;
  totalSkor: string | number;
@@ -55,8 +56,8 @@ export default function ScoreTable({data, title}: Props) {
 
   if (sortConfig !== null) {
    sortableItems.sort((a, b) => {
-    let aValue = a[sortConfig.key];
-    let bValue = b[sortConfig.key];
+    let aValue = a[sortConfig.key] ?? "";
+    let bValue = b[sortConfig.key] ?? "";
 
     // Penanganan khusus untuk angka (Total Skor & Rank)
     if (sortConfig.key === "totalSkor" || sortConfig.key === "rank") {
@@ -178,7 +179,13 @@ export default function ScoreTable({data, title}: Props) {
           </td>
           {/* G-BT (Mobile) */}
           <td className="p-3 border border-gray-300 whitespace-nowrap text-center text-xs md:hidden font-mono">
-           {peserta.gelombang || "-"}-{(peserta.bantalan || "").replace(/-/g, "") || "-"}
+           {peserta.gbt && peserta.gbt !== "-"
+             ? peserta.gbt
+             : (peserta.bantalan && peserta.bantalan.includes("-")
+               ? peserta.bantalan
+               : (peserta.gelombang && peserta.bantalan && peserta.gelombang !== "-" && peserta.bantalan !== "-"
+                 ? `${peserta.gelombang}-${peserta.bantalan}`
+                 : (peserta.bantalan && peserta.bantalan !== "-" ? peserta.bantalan : (peserta.gelombang || "-"))))}
           </td>
           {/* Gelombang (Desktop) */}
           <td className="p-3 border border-gray-300 whitespace-nowrap text-center hidden md:table-cell">
@@ -186,7 +193,9 @@ export default function ScoreTable({data, title}: Props) {
           </td>
           {/* Bantalan (Desktop) */}
           <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold hidden md:table-cell">
-           {peserta.bantalan || "-"}
+           {peserta.bantalan && peserta.bantalan.includes("-")
+             ? peserta.bantalan.split("-").slice(1).join("-")
+             : (peserta.bantalan || "-")}
           </td>
           {/* Skor */}
           <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold text-red-700">
@@ -219,7 +228,8 @@ export default function ScoreTable({data, title}: Props) {
              <div className="md:hidden flex flex-col gap-2 mb-4 p-3 bg-white border border-gray-200 rounded-md shadow-sm text-sm">
                <div><span className="font-semibold text-gray-500">Asal Kontingen:</span> {peserta.kontingen || "-"}</div>
                <div><span className="font-semibold text-gray-500">Gelombang:</span> {peserta.gelombang || "-"}</div>
-               <div><span className="font-semibold text-gray-500">Bantalan:</span> {peserta.bantalan || "-"}</div>
+               <div><span className="font-semibold text-gray-500">Bantalan:</span> {peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan.split("-").slice(1).join("-") : (peserta.bantalan || "-")}</div>
+               <div><span className="font-semibold text-gray-500">G-BT:</span> {peserta.gbt && peserta.gbt !== "-" ? peserta.gbt : (peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan : (peserta.gelombang && peserta.bantalan ? `${peserta.gelombang}-${peserta.bantalan}` : "-"))}</div>
              </div>
              
              <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">

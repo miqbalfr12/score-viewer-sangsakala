@@ -844,19 +844,26 @@ export default async function Home({searchParams}: Props) {
        const gelombang = cGel !== -1 ? row[cGel] || "" : "";
        const ban = cBan !== -1 ? row[cBan] || "" : "";
        const tgt = cTgt !== -1 ? row[cTgt] || "" : "";
-       let bt = "";
-       if (ban || tgt) {
-        bt = `${ban}-${tgt}`;
-       }
-       parsedPendaftarData.push({
-        originalIndex: i,
-        noUrut: cUrut !== -1 ? row[cUrut] || "" : "",
-        nama,
-        kontingen: cKontingen !== -1 ? row[cKontingen] || "" : "",
-        sekolah: cSekolah !== -1 ? row[cSekolah] || "" : "",
-        gelombang,
-        bt,
-       });
+        let bt = "";
+        let gbt = "";
+        if (ban && tgt) {
+         bt = `${ban}${tgt}`;
+        } else if (ban) {
+         bt = ban;
+        }
+        if (gelombang && bt) {
+         gbt = `${gelombang}-${bt}`;
+        }
+        parsedPendaftarData.push({
+         originalIndex: i,
+         noUrut: cUrut !== -1 ? row[cUrut] || "" : "",
+         nama,
+         kontingen: cKontingen !== -1 ? row[cKontingen] || "" : "",
+         sekolah: cSekolah !== -1 ? row[cSekolah] || "" : "",
+         gelombang,
+         bt,
+         gbt,
+        });
       }
      }
     }

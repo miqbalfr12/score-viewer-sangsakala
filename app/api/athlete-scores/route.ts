@@ -377,7 +377,7 @@ export async function POST(request: Request) {
 
         const dbKualifikasi = cd.kualifikasi || (fallbackGbt !== "-" ? {
           gelombang: fallbackGbt.split("-")[0] || "",
-          bantalan: fallbackGbt.split("-")[1] || "",
+          bantalan: fallbackGbt.split("-").slice(1).join("-") || "",
           totalSkor: "0",
           rank: "-",
           rambahanData: Array.from({ length: numRambahanKual }, (_, i) => ({
@@ -415,7 +415,7 @@ export async function POST(request: Request) {
 
       const dbKualifikasi = (fallbackGbt !== "-" ? {
         gelombang: fallbackGbt.split("-")[0] || "",
-        bantalan: fallbackGbt.split("-")[1] || "",
+        bantalan: fallbackGbt.split("-").slice(1).join("-") || "",
         totalSkor: "0",
         rank: "-",
         rambahanData: Array.from({ length: numRambahanKual }, (_, i) => ({
@@ -476,13 +476,20 @@ export async function POST(request: Request) {
         }
         
         const gelombang = athleteScore.kualifikasi?.gelombang || "";
-        const bantalan = (athleteScore.kualifikasi?.bantalan || "").replace(/-/g, "");
-        const sheetGbt = (gelombang && bantalan && `${gelombang}-${bantalan}` !== "-") ? `${gelombang}-${bantalan}` : "";
+        const rawBantalan = athleteScore.kualifikasi?.bantalan || "";
+        const cleanBantalan = rawBantalan.includes("-")
+          ? rawBantalan.split("-").slice(1).join("-")
+          : rawBantalan;
+        const sheetGbt = rawBantalan.includes("-")
+          ? rawBantalan
+          : (gelombang && cleanBantalan && `${gelombang}-${cleanBantalan}` !== "-")
+            ? `${gelombang}-${cleanBantalan}`
+            : "";
         const gbt = sheetGbt || fallbackGbt || "-";
 
         if (athleteScore.kualifikasi && (!athleteScore.kualifikasi.gelombang || !athleteScore.kualifikasi.bantalan) && fallbackGbt !== "-") {
           if (!athleteScore.kualifikasi.gelombang) athleteScore.kualifikasi.gelombang = fallbackGbt.split("-")[0] || "";
-          if (!athleteScore.kualifikasi.bantalan) athleteScore.kualifikasi.bantalan = fallbackGbt.split("-")[1] || "";
+          if (!athleteScore.kualifikasi.bantalan) athleteScore.kualifikasi.bantalan = fallbackGbt.split("-").slice(1).join("-") || "";
         }
         
         results.push({

@@ -327,9 +327,15 @@ function CategoryCard({card}: {card: CategoryScore}) {
  let stageTitle = "Kualifikasi";
 
  if (activeTab === "eliminasi" && card.eliminasi) {
-  currentGBT =
-   (card.eliminasi.gelombang || "-") + "-" + (card.eliminasi.bantalan || "-");
-  if (currentGBT === "--" || currentGBT === "-") currentGBT = "-";
+   const rawBan = card.eliminasi.bantalan || "-";
+   const cleanBan = rawBan.includes("-") ? rawBan.split("-").slice(1).join("-") : rawBan;
+   currentGBT =
+    rawBan.includes("-")
+     ? rawBan
+     : (card.eliminasi.gelombang && cleanBan && card.eliminasi.gelombang !== "-" && cleanBan !== "-"
+       ? `${card.eliminasi.gelombang}-${cleanBan}`
+       : (cleanBan !== "-" ? cleanBan : (card.eliminasi.gelombang || "-")));
+   if (currentGBT === "--" || currentGBT === "-") currentGBT = "-";
   currentRank = card.eliminasi.rank;
   currentTotal = card.eliminasi.totalSkor;
   currentRambahanData = card.eliminasi.rambahanData;

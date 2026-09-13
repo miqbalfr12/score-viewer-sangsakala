@@ -11,6 +11,7 @@ export interface PendaftarData {
   sekolah: string;
   gelombang: string;
   bt: string; 
+  gbt?: string;
 }
 
 interface Props {
@@ -145,14 +146,23 @@ export default function DaftarPesertaTable({ data }: Props) {
                 <td className="p-3 border border-gray-300 whitespace-nowrap hidden lg:table-cell">
                   {peserta.sekolah || "-"}
                 </td>
+                {/* G-BT (Mobile) */}
                 <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-mono text-xs md:hidden">
-                  {peserta.gelombang || "-"}-{(peserta.bt || "").replace(/-/g, "") || "-"}
+                  {peserta.gbt && peserta.gbt !== "-"
+                    ? peserta.gbt
+                    : (peserta.bt && peserta.bt.includes("-")
+                      ? peserta.bt
+                      : (peserta.gelombang && peserta.bt && peserta.gelombang !== "-" && peserta.bt !== "-"
+                        ? `${peserta.gelombang}-${peserta.bt}`
+                        : (peserta.bt && peserta.bt !== "-" ? peserta.bt : (peserta.gelombang || "-"))))}
                 </td>
                 <td className="p-3 border border-gray-300 whitespace-nowrap text-center hidden md:table-cell">
                   {peserta.gelombang || "-"}
                 </td>
                 <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold hidden md:table-cell">
-                  {peserta.bt || "-"}
+                  {peserta.bt && peserta.bt.includes("-")
+                    ? peserta.bt.split("-").slice(1).join("-")
+                    : (peserta.bt || "-")}
                 </td>
                 {/* Icon Expand (hanya mobile) */}
                 <td className="p-3 border border-gray-300 text-center text-gray-400 group-hover:text-red-600 transition-colors w-8 md:hidden">
@@ -176,6 +186,9 @@ export default function DaftarPesertaTable({ data }: Props) {
                       <div className="p-4 flex flex-col gap-2 border-b border-gray-300">
                         <div><span className="font-semibold text-gray-500">Asal Kontingen:</span> {peserta.kontingen || "-"}</div>
                         <div><span className="font-semibold text-gray-500">Asal Sekolah:</span> {peserta.sekolah || "-"}</div>
+                        <div><span className="font-semibold text-gray-500">Gelombang:</span> {peserta.gelombang || "-"}</div>
+                        <div><span className="font-semibold text-gray-500">Bantalan:</span> {peserta.bt && peserta.bt.includes("-") ? peserta.bt.split("-").slice(1).join("-") : (peserta.bt || "-")}</div>
+                        <div><span className="font-semibold text-gray-500">G-BT:</span> {peserta.gbt && peserta.gbt !== "-" ? peserta.gbt : (peserta.bt && peserta.bt.includes("-") ? peserta.bt : (peserta.gelombang && peserta.bt ? `${peserta.gelombang}-${peserta.bt}` : "-"))}</div>
                       </div>
                     </div>
                   </div>
