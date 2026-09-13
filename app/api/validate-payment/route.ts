@@ -214,7 +214,7 @@ export async function POST(request: Request) {
    const qrDataUrl = await QRCode.toDataURL(encryptedPayload, {
     errorCorrectionLevel: "M",
     margin: 1,
-    width: 300,
+    width: 500,
    });
    const pdfBuffer = await renderToBuffer(
     React.createElement(ETicketPDF, {participant: p, qrDataUrl}) as any,
