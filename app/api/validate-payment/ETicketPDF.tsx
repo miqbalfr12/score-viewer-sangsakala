@@ -94,8 +94,26 @@ export const ETicketPDF = ({ participant, qrDataUrl }: { participant: any, qrDat
 
         <View style={styles.row}>
           <Text style={styles.label}>Asal Kontingen</Text>
-          <Text style={styles.value}>{participant['Asal Kontingen'] || '-'}</Text>
+          <Text style={styles.value}>{participant['Asal Kontingen'] || participant['Kontingen'] || participant['Klub'] || '-'}</Text>
         </View>
+
+        {Boolean(participant['Asal Sekolah'] || participant['asalSekolah']) && (
+          <View style={styles.row}>
+            <Text style={styles.label}>Asal Sekolah</Text>
+            <Text style={styles.value}>{participant['Asal Sekolah'] || participant['asalSekolah'] || '-'}</Text>
+          </View>
+        )}
+
+        {Boolean(participant['Provinsi'] || participant['Kabupaten/Kota']) && (
+          <View style={styles.row}>
+            <Text style={styles.label}>Wilayah</Text>
+            <Text style={styles.value}>
+              {[participant['Kabupaten/Kota'], participant['Provinsi']]
+                .filter((v) => Boolean(v) && v !== '-')
+                .join(', ') || '-'}
+            </Text>
+          </View>
+        )}
 
         <View style={styles.row}>
           <Text style={styles.label}>Order ID</Text>
