@@ -22,26 +22,53 @@ export async function POST(req: Request) {
    );
   }
 
-  // 2. Decode QR Securely
+  // 2. Decode QR Securely (dukung format AES terenkripsi maupun ID langsung)
   const QR_SECRET = process.env.QR_SECRET || "sangsakala-secure-qr-2026";
-  const bytes = CryptoJS.AES.decrypt(encryptedData, QR_SECRET);
-  const decryptedString = bytes.toString(CryptoJS.enc.Utf8);
+  let payload: any = null;
 
-  if (!decryptedString) {
-   return NextResponse.json(
-    {success: false, message: "QR Code tidak valid atau dari event lain."},
-    {status: 400},
-   );
+  try {
+    const bytes = CryptoJS.AES.decrypt(encryptedData, QR_SECRET);
+    const decryptedString = bytes.toString(CryptoJS.enc.Utf8);
+    if (decryptedString) {
+      payload = JSON.parse(decryptedString);
+    }
+  } catch (e) {
+    // bukan AES
   }
 
-  const payload = JSON.parse(decryptedString);
+  // Fallback 1: Jika payload berupa JSON polos
+  if (!payload) {
+    try {
+      const parsed = JSON.parse(encryptedData);
+      if (parsed && (parsed.id || parsed.ID)) {
+        payload = { id: parsed.id || parsed.ID, ...parsed };
+      }
+    } catch (e) {
+      // bukan JSON polos
+    }
+  }
 
-  return NextResponse.json({success: true, payload});
+  // Fallback 2: Jika QR berisi teks ID polos (misal P-XXXXX)
+  if (!payload && typeof encryptedData === "string" && encryptedData.trim().length > 0) {
+    const cleanId = encryptedData.trim();
+    if (cleanId.startsWith("P-") || cleanId.startsWith("ORD-") || cleanId.length >= 3) {
+      payload = { id: cleanId };
+    }
+  }
+
+  if (!payload || !payload.id) {
+    return NextResponse.json(
+      { success: false, message: "QR Code tidak valid atau format tidak dikenali." },
+      { status: 400 }
+    );
+  }
+
+  return NextResponse.json({ success: true, payload });
  } catch (error) {
   console.error("Failed to decode QR:", error);
   return NextResponse.json(
-   {success: false, message: "Gagal memproses QR Code"},
-   {status: 500},
+   { success: false, message: "Gagal memproses QR Code" },
+   { status: 500 }
   );
  }
 }

@@ -17,6 +17,7 @@ export default function ControllerPage() {
  const [tanding, setTanding] = useState(false);
  const [upp, setUpp] = useState(false);
  const [sertifikat, setSertifikat] = useState(false);
+ const [allowRunnerManualRambahan, setAllowRunnerManualRambahan] = useState(false);
  const [notifTitle, setNotifTitle] = useState("");
  const [notifBody, setNotifBody] = useState("");
 
@@ -98,6 +99,7 @@ export default function ControllerPage() {
     if (typeof state.tanding !== "undefined") setTanding(state.tanding);
     if (typeof state.upp !== "undefined") setUpp(state.upp);
     if (typeof state.sertifikat !== "undefined") setSertifikat(state.sertifikat);
+    if (typeof state.allowRunnerManualRambahan !== "undefined") setAllowRunnerManualRambahan(state.allowRunnerManualRambahan);
    }
   });
 
@@ -107,6 +109,7 @@ export default function ControllerPage() {
     if (typeof state.tanding !== "undefined") setTanding(state.tanding);
     if (typeof state.upp !== "undefined") setUpp(state.upp);
     if (typeof state.sertifikat !== "undefined") setSertifikat(state.sertifikat);
+    if (typeof state.allowRunnerManualRambahan !== "undefined") setAllowRunnerManualRambahan(state.allowRunnerManualRambahan);
    }
   });
 
@@ -122,7 +125,7 @@ export default function ControllerPage() {
   socket.emit("set_global_state", {rambahan: rambahanName});
  };
 
- const handleToggle = (field: "tanding" | "upp" | "sertifikat", value: boolean) => {
+ const handleToggle = (field: "tanding" | "upp" | "sertifikat" | "allowRunnerManualRambahan", value: boolean) => {
   if (!socket) return;
   socket.emit("set_global_state", { [field]: value });
  };
@@ -259,26 +262,49 @@ export default function ControllerPage() {
      </div>
     </div>
 
-    <div className="space-y-4">
-     <h3 className="text-xl font-bold border-b border-gray-800 pb-2">
-      Ganti Status / Rambahan
-     </h3>
-     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-      {rambahanOptions.map((opt) => (
+     <div className="space-y-4">
+      <h3 className="text-xl font-bold border-b border-gray-800 pb-2">
+       Ganti Status / Rambahan
+      </h3>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+       {rambahanOptions.map((opt) => (
+        <button
+         key={opt}
+         type="button"
+         onClick={() => handleSetRambahan(opt)}
+         className={`h-16 rounded-md text-lg font-bold transition-all border ${
+          currentRambahan === opt
+           ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-500 shadow-[0_0_15px_rgba(37,99,235,0.5)]"
+           : "bg-gray-900 border-gray-700 text-gray-300 hover:bg-gray-800 hover:text-white"
+         }`}>
+         {opt}
+        </button>
+       ))}
+      </div>
+
+      {/* Toggle Izinkan Runner Ubah Manual Rambahan */}
+      <div className={`flex items-center justify-between p-4 rounded-lg border transition-all mt-4 ${allowRunnerManualRambahan ? "border-purple-500 bg-purple-950/40" : "border-gray-700 bg-gray-900"}`}>
+       <div>
+        <div className="font-bold text-white text-sm flex items-center gap-2">
+         🏃 Izinkan Runner Ubah Rambahan Manual
+         {allowRunnerManualRambahan ? (
+          <span className="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded font-bold uppercase">Aktif</span>
+         ) : (
+          <span className="text-[10px] bg-gray-700 text-gray-400 px-2 py-0.5 rounded font-bold uppercase">Terkunci</span>
+         )}
+        </div>
+        <div className="text-xs text-gray-400 mt-1">
+         Jika aktif, tombol &quot;✏️ Ubah Manual&quot; akan muncul di HP runner lapangan. Jika dimatikan, runner hanya mengikuti rambahan dari Controller ini.
+        </div>
+       </div>
        <button
-        key={opt}
-        type="button"
-        onClick={() => handleSetRambahan(opt)}
-        className={`h-16 rounded-md text-lg font-bold transition-all border ${
-         currentRambahan === opt
-          ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-500 shadow-[0_0_15px_rgba(37,99,235,0.5)]"
-          : "bg-gray-900 border-gray-700 text-gray-300 hover:bg-gray-800 hover:text-white"
-        }`}>
-        {opt}
+        onClick={() => handleToggle("allowRunnerManualRambahan", !allowRunnerManualRambahan)}
+        className={`w-14 h-7 rounded-full transition-all relative shrink-0 ml-4 ${allowRunnerManualRambahan ? "bg-purple-600" : "bg-gray-700"}`}
+       >
+        <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all ${allowRunnerManualRambahan ? "right-0.5" : "left-0.5"}`} />
        </button>
-      ))}
+      </div>
      </div>
-    </div>
 
     {/* ── STATUS ACARA ── */}
     <div className="space-y-4 pt-8">

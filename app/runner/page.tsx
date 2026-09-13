@@ -104,6 +104,7 @@ export default function RunnerPage() {
  const [ssId, setSsId] = useState("");
  const [rambahan, setRambahan] = useState("Menunggu Pusat...");
  const [showRambahanPicker, setShowRambahanPicker] = useState(false);
+ const [allowManualRambahan, setAllowManualRambahan] = useState(false);
 
  const [photoBase64, setPhotoBase64] = useState("");
  const [photoMimeType, setPhotoMimeType] = useState("image/jpeg");
@@ -152,17 +153,23 @@ export default function RunnerPage() {
    setIsSocketConnected(false);
   });
 
-  newSocket.on("sync_global_state", (state) => {
-    if (state && state.rambahan) {
-      setRambahan(state.rambahan);
-    }
-  });
+   newSocket.on("sync_global_state", (state) => {
+     if (state && state.rambahan) {
+       setRambahan(state.rambahan);
+     }
+     if (state && typeof state.allowRunnerManualRambahan !== "undefined") {
+       setAllowManualRambahan(!!state.allowRunnerManualRambahan);
+     }
+   });
 
-  newSocket.on("global_state_changed", (state) => {
-    if (state && state.rambahan) {
-      setRambahan(state.rambahan);
-    }
-  });
+   newSocket.on("global_state_changed", (state) => {
+     if (state && state.rambahan) {
+       setRambahan(state.rambahan);
+     }
+     if (state && typeof state.allowRunnerManualRambahan !== "undefined") {
+       setAllowManualRambahan(!!state.allowRunnerManualRambahan);
+     }
+   });
 
   setSocket(newSocket);
 
@@ -832,24 +839,32 @@ export default function RunnerPage() {
       className="w-full h-full overflow-hidden bg-black relative"
      />
       <div className="absolute top-4 left-4 right-4 z-30 bg-black/85 rounded-xl p-3 border-2 border-blue-500 shadow-lg flex flex-col items-center">
-       <div className="flex items-center justify-between w-full mb-1">
-        <label className="text-blue-300 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-         STATUS RAMBAHAN
-         <div className={`w-2 h-2 rounded-full ${isSocketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-        </label>
-        <button
-         onClick={() => setShowRambahanPicker(!showRambahanPicker)}
-         className="text-[10px] text-gray-300 hover:text-white bg-gray-800 hover:bg-gray-700 px-2 py-0.5 rounded border border-gray-600">
-         {showRambahanPicker ? "Tutup" : "✏️ Ubah Manual"}
-        </button>
-       </div>
-       <div 
-        onClick={() => setShowRambahanPicker(!showRambahanPicker)}
-        className="w-full bg-transparent text-white font-bold text-center text-xl cursor-pointer hover:text-blue-300 transition-colors">
-        {rambahan}
-       </div>
+        <div className="flex items-center justify-between w-full mb-1">
+         <label className="text-blue-300 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+          STATUS RAMBAHAN
+          <div className={`w-2 h-2 rounded-full ${isSocketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+         </label>
+         {allowManualRambahan ? (
+          <button
+           onClick={() => setShowRambahanPicker(!showRambahanPicker)}
+           className="text-[10px] text-gray-300 hover:text-white bg-gray-800 hover:bg-gray-700 px-2 py-0.5 rounded border border-gray-600">
+           {showRambahanPicker ? "Tutup" : "✏️ Ubah Manual"}
+          </button>
+         ) : (
+          <span className="text-[10px] text-gray-400 bg-gray-900/80 px-2 py-0.5 rounded border border-gray-700 flex items-center gap-1">
+           🔒 Pusat
+          </span>
+         )}
+        </div>
+        <div 
+         onClick={() => {
+          if (allowManualRambahan) setShowRambahanPicker(!showRambahanPicker);
+         }}
+         className={`w-full bg-transparent text-white font-bold text-center text-xl transition-colors ${allowManualRambahan ? "cursor-pointer hover:text-blue-300" : "cursor-default"}`}>
+         {rambahan}
+        </div>
 
-       {showRambahanPicker && (
+        {allowManualRambahan && showRambahanPicker && (
         <div className="mt-2 pt-2 border-t border-gray-700 w-full grid grid-cols-3 gap-1.5 animate-in fade-in">
          {["Rambahan 1", "Rambahan 2", "Rambahan 3", "Rambahan 4", "Rambahan 5", "Rambahan 6"].map((r) => (
           <button
