@@ -4,7 +4,7 @@ import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/render
 const styles = StyleSheet.create({
   page: {
     flexDirection: 'column',
-    backgroundColor: '#0F172A', // Slate-900 modern dark aesthetic
+    backgroundColor: '#FFFFFF', // Clean white background for printing (saves ink)
     padding: 30,
     alignItems: 'center',
     justifyContent: 'center',
@@ -13,7 +13,8 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 440,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 12,
+    border: '1.5pt solid #CBD5E1', // Elegant outline border
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
