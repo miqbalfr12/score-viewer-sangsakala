@@ -128,7 +128,7 @@ export function AthleteTimeline({steps}: {steps: TimelineStep[]}) {
     d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h3v3h-3v-3zM16.5 19.5h3v-3h-3v3zM19.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75z"
    />
   </svg>,
-  // 5. Tanding
+  // 5. Pertandingan (Busur & Panah)
   <svg
    key="5"
    className="w-8 h-8 sm:w-10 sm:h-10"
@@ -136,10 +136,24 @@ export function AthleteTimeline({steps}: {steps: TimelineStep[]}) {
    viewBox="0 0 24 24"
    stroke="currentColor"
    strokeWidth={1.5}>
+   {/* Lengkungan Busur */}
    <path
     strokeLinecap="round"
     strokeLinejoin="round"
-    d="M13 10V3L4 14h7v7l9-11h-7z"
+    d="M5 4c8 2 13 7 15 15"
+   />
+   {/* Tali Busur */}
+   <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    strokeDasharray="2 1"
+    d="M5 4l15 15"
+   />
+   {/* Anak Panah & Mata Panah */}
+   <path
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    d="M6 18L18 6m0 0h-4.5m4.5 0v4.5"
    />
   </svg>,
   // 6. Pengumuman
@@ -1071,7 +1085,7 @@ export default function ParticipantDashboard({
    {label: "Pembayaran & Bukti", status: getStatus(hasBukti || isLunas)},
    {label: "Validasi Panitia", status: getStatus(isLunas, isMenungguValidasi)},
    {label: "Daftar Ulang (Absen)", status: getStatus(isHadir)},
-   {label: "Pertandingan Dimulai", status: getStatus(globalState.tanding)},
+   {label: "Pertandingan", status: getStatus(globalState.tanding)},
    {label: "Pengumuman / UPP", status: getStatus(globalState.upp)},
    {label: "Sertifikat Elektronik", status: getStatus(globalState.sertifikat)},
   ];

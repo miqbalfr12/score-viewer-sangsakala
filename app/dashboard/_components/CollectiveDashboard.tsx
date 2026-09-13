@@ -292,7 +292,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
   {label: "Pembayaran & Bukti", status: getStatus(hasBukti || isLunas)},
   {label: "Validasi Panitia", status: getStatus(isLunas, isMenungguValidasi)},
   {label: "E-Ticket Diterbitkan", status: getStatus(isLunas)},
-  {label: "Pertandingan Dimulai", status: getStatus(globalState.tanding)},
+  {label: "Pertandingan", status: getStatus(globalState.tanding)},
   {label: "Pengumuman / UPP", status: getStatus(globalState.upp)},
   {label: "Sertifikat Elektronik", status: getStatus(globalState.sertifikat)},
  ];
