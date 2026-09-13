@@ -1060,21 +1060,21 @@ export default function ParticipantDashboard({
   return url;
  };
 
- const getStatus = (done: boolean, loading?: boolean): StepStatus => {
-  if (done) return "done";
-  if (loading) return "loading";
-  return "pending";
- };
+  const getStatus = (done: boolean | string, loading?: boolean): StepStatus => {
+   if (done === "done" || done === true) return "done";
+   if (done === "loading" || loading) return "loading";
+   return "pending";
+  };
 
- const timelineSteps: TimelineStep[] = [
-  {label: "Pendaftaran Online", status: "done"},
-  {label: "Pembayaran & Bukti", status: getStatus(hasBukti || isLunas)},
-  {label: "Validasi Panitia", status: getStatus(isLunas, isMenungguValidasi)},
-  {label: "Daftar Ulang (Absen)", status: getStatus(isHadir)},
-  {label: "Pertandingan Dimulai", status: getStatus(globalState.tanding)},
-  {label: "Pengumuman / UPP", status: getStatus(globalState.upp)},
-  {label: "Sertifikat Elektronik", status: getStatus(globalState.sertifikat)},
- ];
+  const timelineSteps: TimelineStep[] = [
+   {label: "Pendaftaran Online", status: "done"},
+   {label: "Pembayaran & Bukti", status: getStatus(hasBukti || isLunas)},
+   {label: "Validasi Panitia", status: getStatus(isLunas, isMenungguValidasi)},
+   {label: "Daftar Ulang (Absen)", status: getStatus(isHadir)},
+   {label: "Pertandingan Dimulai", status: getStatus(globalState.tanding)},
+   {label: "Pengumuman / UPP", status: getStatus(globalState.upp)},
+   {label: "Sertifikat Elektronik", status: getStatus(globalState.sertifikat)},
+  ];
 
   const nama = p["Nama Atlet"] || p["Name"] || p["Nama Peserta"] || "-";
   const kontingen = p["Klub"] || p["Kontingen"] || data.koordinator || "-";

@@ -268,9 +268,9 @@ export default function CollectiveDashboard({id}: {id: string}) {
   pClasses = "text-blue-700";
  }
 
- const getStatus = (done: boolean, loading?: boolean): StepStatus => {
-  if (done) return "done";
-  if (loading) return "loading";
+ const getStatus = (done: boolean | string, loading?: boolean): StepStatus => {
+  if (done === "done" || done === true) return "done";
+  if (done === "loading" || loading) return "loading";
   return "pending";
  };
 

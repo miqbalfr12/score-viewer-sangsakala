@@ -14,9 +14,9 @@ export default function ControllerPage() {
  const [currentRambahan, setCurrentRambahan] = useState("Memuat...");
  const [isConnected, setIsConnected] = useState(false);
  const [panitiaNama, setPanitiaNama] = useState("Komandan");
- const [tanding, setTanding] = useState(false);
- const [upp, setUpp] = useState(false);
- const [sertifikat, setSertifikat] = useState(false);
+ const [tanding, setTanding] = useState<"pending" | "loading" | "done">("pending");
+ const [upp, setUpp] = useState<"pending" | "loading" | "done">("pending");
+ const [sertifikat, setSertifikat] = useState<"pending" | "loading" | "done">("pending");
  const [allowRunnerManualRambahan, setAllowRunnerManualRambahan] = useState(false);
  const [notifTitle, setNotifTitle] = useState("");
  const [notifBody, setNotifBody] = useState("");
@@ -93,12 +93,18 @@ export default function ControllerPage() {
    setIsConnected(false);
   });
 
+  const parseStageState = (val: any): "pending" | "loading" | "done" => {
+   if (val === "done" || val === true) return "done";
+   if (val === "loading") return "loading";
+   return "pending";
+  };
+
   newSocket.on("sync_global_state", (state) => {
    if (state && state.rambahan) setCurrentRambahan(state.rambahan);
    if (state) {
-    if (typeof state.tanding !== "undefined") setTanding(state.tanding);
-    if (typeof state.upp !== "undefined") setUpp(state.upp);
-    if (typeof state.sertifikat !== "undefined") setSertifikat(state.sertifikat);
+    if (typeof state.tanding !== "undefined") setTanding(parseStageState(state.tanding));
+    if (typeof state.upp !== "undefined") setUpp(parseStageState(state.upp));
+    if (typeof state.sertifikat !== "undefined") setSertifikat(parseStageState(state.sertifikat));
     if (typeof state.allowRunnerManualRambahan !== "undefined") setAllowRunnerManualRambahan(state.allowRunnerManualRambahan);
    }
   });
@@ -106,9 +112,9 @@ export default function ControllerPage() {
   newSocket.on("global_state_changed", (state) => {
    if (state && state.rambahan) setCurrentRambahan(state.rambahan);
    if (state) {
-    if (typeof state.tanding !== "undefined") setTanding(state.tanding);
-    if (typeof state.upp !== "undefined") setUpp(state.upp);
-    if (typeof state.sertifikat !== "undefined") setSertifikat(state.sertifikat);
+    if (typeof state.tanding !== "undefined") setTanding(parseStageState(state.tanding));
+    if (typeof state.upp !== "undefined") setUpp(parseStageState(state.upp));
+    if (typeof state.sertifikat !== "undefined") setSertifikat(parseStageState(state.sertifikat));
     if (typeof state.allowRunnerManualRambahan !== "undefined") setAllowRunnerManualRambahan(state.allowRunnerManualRambahan);
    }
   });
@@ -125,7 +131,12 @@ export default function ControllerPage() {
   socket.emit("set_global_state", {rambahan: rambahanName});
  };
 
- const handleToggle = (field: "tanding" | "upp" | "sertifikat" | "allowRunnerManualRambahan", value: boolean) => {
+ const handleSetStageStatus = (field: "tanding" | "upp" | "sertifikat", value: "pending" | "loading" | "done") => {
+  if (!socket) return;
+  socket.emit("set_global_state", { [field]: value });
+ };
+
+ const handleToggle = (field: "allowRunnerManualRambahan", value: boolean) => {
   if (!socket) return;
   socket.emit("set_global_state", { [field]: value });
  };
@@ -308,28 +319,90 @@ export default function ControllerPage() {
 
     {/* ── STATUS ACARA ── */}
     <div className="space-y-4 pt-8">
-     <h3 className="text-xl font-bold border-b border-gray-800 pb-2 text-yellow-400">
-      🏁 Status Acara (Live ke Dashboard Peserta)
-     </h3>
-     <p className="text-xs text-gray-500">Toggle ini langsung dirasakan di halaman dashboard seluruh peserta secara real-time.</p>
+     <div className="border-b border-gray-800 pb-2 flex items-center justify-between">
+      <h3 className="text-xl font-bold text-yellow-400">
+       🏁 Status Acara (Live ke Dashboard Peserta)
+      </h3>
+      <span className="text-xs text-gray-400 bg-gray-900 border border-gray-700 px-2.5 py-1 rounded-full">
+       3 Tahap Timeline
+      </span>
+     </div>
+     <p className="text-xs text-gray-400">
+      Pilih status untuk tahapan acara ini. Perubahan akan langsung tercermin di icon & badge timeline seluruh peserta secara real-time.
+     </p>
      {([ 
-      { field: "tanding" as const, label: "⚔️ Tanding Dimulai", desc: "Aktifkan saat pertandingan resmi dimulai" },
-      { field: "upp" as const, label: "🏆 UPP Dimulai", desc: "Aktifkan saat Upacara Penerimaan Piagam dimulai" },
-      { field: "sertifikat" as const, label: "📜 Sertifikat Tersedia", desc: "Aktifkan setelah sertifikat bisa diambil" },
+      { field: "tanding" as const, label: "⚔️ Pertandingan", desc: "Status berlangsungnya kompetisi memanah di lapangan" },
+      { field: "upp" as const, label: "🏆 Pengumuman / UPP", desc: "Upacara Penerimaan Piagam & pembacaan juara" },
+      { field: "sertifikat" as const, label: "📜 Sertifikat Elektronik", desc: "Ketersediaan E-Sertifikat untuk diunduh peserta" },
      ] as const).map(({ field, label, desc }) => {
-      const isOn = field === "tanding" ? tanding : field === "upp" ? upp : sertifikat;
+      const currentVal = field === "tanding" ? tanding : field === "upp" ? upp : sertifikat;
       return (
-       <div key={field} className={`flex items-center justify-between p-4 rounded-lg border transition-all ${isOn ? "border-yellow-600 bg-yellow-950/40" : "border-gray-700 bg-gray-900"}`}>
-        <div>
-         <div className="font-bold text-white text-sm">{label}</div>
-         <div className="text-xs text-gray-500 mt-0.5">{desc}</div>
+       <div key={field} className="p-4 rounded-xl border border-gray-800 bg-gray-900/90 space-y-3">
+        <div className="flex items-center justify-between">
+         <div>
+          <div className="font-bold text-white text-sm flex items-center gap-2">
+           {label}
+           {currentVal === "done" && (
+            <span className="text-[10px] bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded font-bold uppercase">
+             ✅ Selesai
+            </span>
+           )}
+           {currentVal === "loading" && (
+            <span className="text-[10px] bg-red-500/20 text-red-400 border border-red-500/30 px-2 py-0.5 rounded font-bold uppercase animate-pulse">
+             ⚡ Sedang Berlangsung
+            </span>
+           )}
+           {currentVal === "pending" && (
+            <span className="text-[10px] bg-gray-800 text-gray-400 border border-gray-700 px-2 py-0.5 rounded font-bold uppercase">
+             ⏳ Menunggu
+            </span>
+           )}
+          </div>
+          <div className="text-xs text-gray-400 mt-0.5">{desc}</div>
+         </div>
         </div>
-        <button
-         onClick={() => handleToggle(field, !isOn)}
-         className={`w-14 h-7 rounded-full transition-all relative ${isOn ? "bg-yellow-500" : "bg-gray-700"}`}
-        >
-         <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all ${isOn ? "right-0.5" : "left-0.5"}`} />
-        </button>
+
+        {/* 3-State Segmented Control */}
+        <div className="grid grid-cols-3 gap-2 bg-gray-950 p-1.5 rounded-lg border border-gray-800">
+         <button
+          type="button"
+          onClick={() => handleSetStageStatus(field, "pending")}
+          className={`py-2 px-2 rounded text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+           currentVal === "pending"
+            ? "bg-gray-800 text-white shadow border border-gray-600"
+            : "text-gray-400 hover:text-gray-200 hover:bg-gray-900/60"
+          }`}
+         >
+          <span>⏳</span>
+          <span>Menunggu</span>
+         </button>
+
+         <button
+          type="button"
+          onClick={() => handleSetStageStatus(field, "loading")}
+          className={`py-2 px-2 rounded text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+           currentVal === "loading"
+            ? "bg-red-600 text-white shadow-lg shadow-red-900/50 border border-red-400 animate-pulse"
+            : "text-red-400/80 hover:text-red-300 hover:bg-red-950/30"
+          }`}
+         >
+          <span>⚡</span>
+          <span>Sedang Jalan</span>
+         </button>
+
+         <button
+          type="button"
+          onClick={() => handleSetStageStatus(field, "done")}
+          className={`py-2 px-2 rounded text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+           currentVal === "done"
+            ? "bg-green-600 text-white shadow-lg shadow-green-900/50 border border-green-400"
+            : "text-green-400/80 hover:text-green-300 hover:bg-green-950/30"
+          }`}
+         >
+          <span>✅</span>
+          <span>Selesai</span>
+         </button>
+        </div>
        </div>
       );
      })}
