@@ -832,11 +832,11 @@ export default function ParticipantDashboard({
       (item: any) =>
        item["ID Peserta"] === id || item["uniqueId"] === id,
      ) ||
-     result.data.participants?.find(
-      (item: any) => item["Order ID"] === id,
-     ) ||
-     result.data.participants?.[0];
-    if (currentParticipant) {
+      result.data.participants?.find(
+       (item: any) => item["Order ID"] === id,
+      ) ||
+      result.data.participants?.[0];
+     if (currentParticipant) {
      generateQR(currentParticipant);
     }
     // Hanya fetch scores sendiri jika tidak ada prefetchedScores dari parent
@@ -963,10 +963,31 @@ export default function ParticipantDashboard({
      });
     }
 
+    const activePart =
+     data?.participants?.find(
+      (item: any) =>
+       item["ID Peserta"] === id || item["uniqueId"] === id,
+     ) ||
+     data?.participants?.find(
+      (item: any) => item["Order ID"] === id,
+     ) ||
+     data?.participants?.[0];
+
+    const partTagihan = Number(activePart?.["Total Tagihan"] || data?.totalBelumBayar || data?.total || 0);
+
     const res = await fetch("/api/upload-bukti", {
      method: "POST",
      headers: {"Content-Type": "application/json"},
-     body: JSON.stringify({ orderId: data?.orderId || id, koordinator: data?.koordinator || "-", klub: data?.participants?.[0]?.["Klub"] || data?.participants?.[0]?.["Kontingen"] || "-", provinsi: data?.participants?.[0]?.["Provinsi"] || "-", kabupatenKota: data?.participants?.[0]?.["Kabupaten/Kota"] || "-", totalTagihan: data?.total || 0, files: filesPayload }),
+     body: JSON.stringify({ 
+       orderId: data?.orderId || id, 
+       participantId: activePart?.["ID Peserta"] || activePart?.["uniqueId"] || id,
+       koordinator: data?.koordinator || "-", 
+       klub: activePart?.["Klub"] || activePart?.["Kontingen"] || data?.participants?.[0]?.["Klub"] || data?.participants?.[0]?.["Kontingen"] || "-", 
+       provinsi: activePart?.["Provinsi"] || data?.participants?.[0]?.["Provinsi"] || "-", 
+       kabupatenKota: activePart?.["Kabupaten/Kota"] || data?.participants?.[0]?.["Kabupaten/Kota"] || "-", 
+       totalTagihan: partTagihan, 
+       files: filesPayload 
+     }),
     });
     const result = await res.json().catch(() => null);
     if (res.ok && result?.success) {
@@ -1041,19 +1062,6 @@ export default function ParticipantDashboard({
   );
  if (!data) return null;
 
- const isLunas = data.statusTagihan?.toLowerCase() === "lunas";
- const hasBukti = Boolean(data.buktiUrl && data.buktiUrl.trim() !== "");
- const currentStatus = data.statusTagihan?.toLowerCase() || "";
- const isDitolak = currentStatus === "ditolak";
- const isMenungguValidasi =
-  !isLunas &&
-  !isDitolak &&
-  (hasBukti ||
-   currentStatus === "menunggu validasi" ||
-   currentStatus === "menunggu divalidasi" ||
-   currentStatus === "revisi bukti");
- const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
-
   const p =
    data.participants?.find(
     (item: any) =>
@@ -1064,6 +1072,23 @@ export default function ParticipantDashboard({
    ) ||
    data.participants?.[0] ||
    {};
+
+  // Prioritaskan status & bukti pembayaran perorangan peserta yang sedang dilihat
+  const participantStatus = (p["Status Tagihan"] || "").toLowerCase();
+  const currentStatus = participantStatus || data.statusTagihan?.toLowerCase() || "";
+  const isLunas = currentStatus === "lunas";
+  const participantBukti = p["Bukti Pembayaran"] || "";
+  const rawBukti = participantBukti || data.buktiUrl || "";
+  const hasBukti = Boolean(rawBukti && rawBukti.trim() !== "");
+  const isDitolak = currentStatus === "ditolak";
+  const isMenungguValidasi =
+   !isLunas &&
+   !isDitolak &&
+   (hasBukti ||
+    currentStatus === "menunggu validasi" ||
+    currentStatus === "menunggu divalidasi" ||
+    currentStatus === "revisi bukti");
+  const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
  const isHadir = p["Kehadiran"] === "Hadir";
 
  const getDirectImageUrl = (url: string) => {
@@ -1377,7 +1402,7 @@ export default function ParticipantDashboard({
            Total Tagihan:
           </span>
           <span className="text-2xl font-black text-gray-900">
-           Rp {Number(data.total).toLocaleString("id-ID")}
+           Rp {Number(p["Total Tagihan"] || data.totalBelumBayar || data.total || 0).toLocaleString("id-ID")}
           </span>
          </div>
         </div>
@@ -1439,7 +1464,7 @@ export default function ParticipantDashboard({
           </div>
          ) : hasBukti && !isDitolak ? (
           <div className="space-y-2">
-           {data.buktiUrl.split(",").map((urlItem: string, idx: number) => {
+           {rawBukti.split(",").map((urlItem: string, idx: number) => {
             const cleanUrl = urlItem.trim();
             if (!cleanUrl) return null;
             const fullUrl = cleanUrl.startsWith("/") ? `https://api.sangsakala.com${cleanUrl}` : cleanUrl;
@@ -1468,7 +1493,7 @@ export default function ParticipantDashboard({
                 d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
                />
               </svg>
-              {data.buktiUrl.split(",").length > 1
+              {rawBukti.split(",").length > 1
                ? `Lihat Foto Bukti #${idx + 1}`
                : "Lihat Bukti Transfer yang Telah Diunggah"}
              </a>

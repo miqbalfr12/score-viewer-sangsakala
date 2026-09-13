@@ -6,7 +6,7 @@ const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
 export async function POST(request: Request) {
  try {
   const body = await request.json();
-  const {orderId, fileBase64, mimeType, fileName, files, koordinator, klub, provinsi, kabupatenKota, totalTagihan} = body;
+  const {orderId, participantId, fileBase64, mimeType, fileName, files, koordinator, klub, provinsi, kabupatenKota, totalTagihan} = body;
 
   if (!orderId || (!fileBase64 && (!files || files.length === 0))) {
    return NextResponse.json(
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
      ];
 
           let adminMessage = `\uD83D\uDCB0 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* \uD83D\uDCB0\n\n`;
-      adminMessage += `Order ID: *${orderId}* baru saja mengunggah (${fileList.length} file) bukti pembayaran.\n\n`;
+      adminMessage += `Order ID: *${orderId}*${participantId ? ` (Peserta: *${participantId}*)` : ""} baru saja mengunggah (${fileList.length} file) bukti pembayaran.\n\n`;
       adminMessage += `Koordinator: ${koordinator || "-"}\n`;
       adminMessage += `Klub/Utusan: ${klub || "-"}\n`;
       adminMessage += `Wilayah: ${kabupatenKota || "-"}, ${provinsi || "-"}\n`;

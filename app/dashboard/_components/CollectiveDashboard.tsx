@@ -238,35 +238,40 @@ export default function CollectiveDashboard({id}: {id: string}) {
   return <div className="text-center text-red-600 p-8">Error: {error}</div>;
  if (!data) return null;
 
- const isLunas = data.statusTagihan?.toLowerCase() === "lunas";
- const hasBukti = data.buktiUrl && data.buktiUrl.trim() !== "";
- const currentStatus = data.statusTagihan?.toLowerCase() || "";
+  const hasPendingParts = Boolean(
+    data.hasPendingParticipants || 
+    (data.totalBelumBayar !== undefined && data.totalBelumBayar > 0) ||
+    data.participants?.some((pt: any) => (pt["Status Tagihan"] || "").toUpperCase() !== "LUNAS")
+  );
+  const isLunas = data.statusTagihan?.toLowerCase() === "lunas" && !hasPendingParts;
+  const currentStatus = isLunas ? "lunas" : (data.orderStatus?.toLowerCase() || data.statusTagihan?.toLowerCase() || (hasPendingParts ? "pending" : "lunas"));
+  const hasBukti = Boolean(data.buktiUrl && data.buktiUrl.trim() !== "");
 
- let statusText = "Menunggu Pembayaran";
- let boxClasses = "bg-yellow-50 border-yellow-200";
- let titleClasses = "text-yellow-800";
- let pClasses = "text-yellow-700";
+  let statusText = "Menunggu Pembayaran";
+  let boxClasses = "bg-yellow-50 border-yellow-200";
+  let titleClasses = "text-yellow-800";
+  let pClasses = "text-yellow-700";
 
- if (currentStatus === "lunas") {
-  statusText = "Lunas";
-  boxClasses = "bg-green-50 border-green-200";
-  titleClasses = "text-green-800";
-  pClasses = "text-green-700";
- } else if (currentStatus === "ditolak") {
-  statusText = "Bukti Pembayaran Ditolak";
-  boxClasses = "bg-red-50 border-red-200";
-  titleClasses = "text-red-800";
-  pClasses = "text-red-700";
- } else if (
-  currentStatus === "menunggu validasi" ||
-  currentStatus === "revisi bukti" ||
-  (hasBukti && currentStatus !== "lunas")
- ) {
-  statusText = "Menunggu Validasi";
-  boxClasses = "bg-blue-50 border-blue-200";
-  titleClasses = "text-blue-800";
-  pClasses = "text-blue-700";
- }
+  if (currentStatus === "lunas") {
+   statusText = "Lunas";
+   boxClasses = "bg-green-50 border-green-200";
+   titleClasses = "text-green-800";
+   pClasses = "text-green-700";
+  } else if (currentStatus === "ditolak") {
+   statusText = "Bukti Pembayaran Ditolak";
+   boxClasses = "bg-red-50 border-red-200";
+   titleClasses = "text-red-800";
+   pClasses = "text-red-700";
+  } else if (
+   currentStatus === "menunggu validasi" ||
+   currentStatus === "revisi bukti" ||
+   (hasBukti && currentStatus !== "lunas")
+  ) {
+   statusText = "Menunggu Validasi";
+   boxClasses = "bg-blue-50 border-blue-200";
+   titleClasses = "text-blue-800";
+   pClasses = "text-blue-700";
+  }
 
  const getStatus = (done: boolean | string, loading?: boolean): StepStatus => {
   if (done === "done" || done === true) return "done";
@@ -412,44 +417,47 @@ export default function CollectiveDashboard({id}: {id: string}) {
          </p>
         </div>
 
-         <div className="sm:text-right bg-gray-50 sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-gray-200">
-          <span className="text-xs text-gray-500 font-semibold block">
-           Total Tagihan:
-          </span>
-          <span className="text-2xl font-black text-gray-900">
-           Rp {Number(data.total).toLocaleString("id-ID")}
-          </span>
+          <div className="sm:text-right bg-gray-50 sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-gray-200">
+           <span className="text-xs text-gray-500 font-semibold block">
+            {data.totalBelumBayar && data.totalLunas ? "Sisa Tagihan Belum Bayar:" : "Total Tagihan:"}
+           </span>
+           <span className="text-2xl font-black text-gray-900">
+            Rp {Number(data.totalBelumBayar ?? data.total).toLocaleString("id-ID")}
+           </span>
+           {data.totalBelumBayar && data.totalLunas ? (
+            <span className="text-[11px] text-green-700 font-bold block">
+             (Sudah Lunas: Rp {Number(data.totalLunas).toLocaleString("id-ID")})
+            </span>
+           ) : null}
+          </div>
          </div>
-        </div>
 
-        {/* Rincian Pendaftar */}
-        <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 mt-4">
-         <h4 className="text-xs font-bold text-gray-500 mb-3 uppercase tracking-wider">Rincian Pendaftar ({data.participants.length} Orang)</h4>
-         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {Object.entries(
-           data.participants.reduce((acc: any, p: any) => {
-            const kat = p["Kategori"] || p["Kategori Lomba"] || "Kategori Lain";
-            acc[kat] = (acc[kat] || 0) + 1;
-            return acc;
-           }, {})
-          ).map(([kategori, count]: [string, any], idx) => {
-           const price = kategori.toLowerCase().includes("official") || kategori.toLowerCase().includes("pendamping") ? 65000 : 185000;
-           const subtotal = price * count;
-           return (
-            <div key={idx} className="flex flex-col text-sm bg-white px-3 py-2 rounded-lg border border-gray-100 shadow-sm gap-1.5">
-             <div className="flex justify-between items-center">
-              <span className="text-gray-700 font-bold truncate pr-2">{formatKategori(kategori)}</span>
-              <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded text-xs">{count} Orang</span>
+         {/* Rincian Pendaftar */}
+         <div className="bg-gray-50/50 p-4 rounded-xl border border-gray-100 mt-4">
+          <h4 className="text-xs font-bold text-gray-500 mb-3 uppercase tracking-wider">Rincian Pendaftar ({data.participants.length} Orang)</h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+           {data.participants.map((part: any, idx: number) => {
+            const kat = part["Kategori"] || part["Kategori Lomba"] || "Kategori";
+            const partStatus = (part["Status Tagihan"] || "").toUpperCase();
+            const isPartLunas = partStatus === "LUNAS";
+            const price = Number(part["Total Tagihan"]) || (kat.toLowerCase().includes("official") || kat.toLowerCase().includes("pendamping") ? 65000 : 185000);
+            return (
+             <div key={idx} className="flex flex-col text-sm bg-white px-3 py-2.5 rounded-lg border border-gray-100 shadow-sm gap-1">
+              <div className="flex justify-between items-center">
+               <span className="text-gray-800 font-bold truncate pr-2">{part["Nama Atlet"] || part["Nama Peserta"] || part["Name"] || "Peserta"}</span>
+               <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${isPartLunas ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}`}>
+                {isPartLunas ? "✓ Lunas" : "⏳ Belum Bayar"}
+               </span>
+              </div>
+              <div className="flex justify-between items-center text-xs text-gray-500 border-t border-gray-50 pt-1.5 mt-0.5">
+               <span className="truncate pr-2">{formatKategori(kat)}</span>
+               <span className="font-bold text-gray-800">Rp {price.toLocaleString("id-ID")}</span>
+              </div>
              </div>
-             <div className="flex justify-between items-center text-xs text-gray-500 border-t border-gray-50 pt-1.5 mt-0.5">
-              <span>{count} x Rp {price.toLocaleString("id-ID")}</span>
-              <span className="font-bold text-gray-800">Rp {subtotal.toLocaleString("id-ID")}</span>
-             </div>
-            </div>
-           );
-          })}
+            );
+           })}
+          </div>
          </div>
-        </div>
 
        {isBelumBayar && (
         <div className="space-y-4">

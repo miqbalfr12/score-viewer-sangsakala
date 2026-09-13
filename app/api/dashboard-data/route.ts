@@ -57,7 +57,7 @@ export async function POST(request: Request) {
       const pid = row['ID Peserta'];
       
       if (oid === id || pid === id) {
-        if (!foundData) {
+        if (!foundData || pid === id) {
           orderStatus = row['Status Tagihan'] || '';
           buktiUrl = row['Bukti Pembayaran'] || '';
           
