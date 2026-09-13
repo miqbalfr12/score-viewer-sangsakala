@@ -816,10 +816,12 @@ export default function ParticipantDashboard({
     const currentParticipant =
      result.data.participants?.find(
       (item: any) =>
-       item["ID Peserta"] === id ||
-       item["uniqueId"] === id ||
-       item["Order ID"] === id,
-     ) || result.data.participants?.[0];
+       item["ID Peserta"] === id || item["uniqueId"] === id,
+     ) ||
+     result.data.participants?.find(
+      (item: any) => item["Order ID"] === id,
+     ) ||
+     result.data.participants?.[0];
     if (currentParticipant) {
      generateQR(currentParticipant);
     }
@@ -1038,13 +1040,16 @@ export default function ParticipantDashboard({
    currentStatus === "revisi bukti");
  const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
 
- const p =
-  data.participants?.find(
-   (item: any) =>
-    item["ID Peserta"] === id ||
-    item["uniqueId"] === id ||
-    item["Order ID"] === id,
-  ) || data.participants?.[0] || {};
+  const p =
+   data.participants?.find(
+    (item: any) =>
+     item["ID Peserta"] === id || item["uniqueId"] === id,
+   ) ||
+   data.participants?.find(
+    (item: any) => item["Order ID"] === id,
+   ) ||
+   data.participants?.[0] ||
+   {};
  const isHadir = p["Kehadiran"] === "Hadir";
 
  const getDirectImageUrl = (url: string) => {

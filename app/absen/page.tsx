@@ -337,7 +337,12 @@ export default function AbsenScannerPage() {
    const result = await res.json();
 
    if (result.success && result.data.participants?.length > 0) {
-    const p = result.data.participants[0];
+    const p =
+     result.data.participants.find(
+      (item: any) =>
+       item["ID Peserta"] === payload.id ||
+       item["uniqueId"] === payload.id,
+     ) || result.data.participants[0];
     payload.nama =
      p["Nama Atlet"] || p["Name"] || p["Nama Peserta"] || payload.id;
     payload.klub = p["Klub"] || p["Kontingen"] || result.data.koordinator || "";
