@@ -41,6 +41,8 @@ function getCategorySheetId(kategoriString: string): string | null {
  return null;
 }
 
+const activeValidations = new Set<string>();
+
 export async function POST(request: Request) {
  try {
   const body = await request.json();
@@ -61,6 +63,17 @@ export async function POST(request: Request) {
     {status: 400},
    );
   }
+
+  const lockKey = `${orderId}_${isResend ? "resend" : "validate"}`;
+  if (activeValidations.has(lockKey)) {
+    return NextResponse.json(
+      { success: false, message: "Permintaan pengiriman untuk Order ini sedang berjalan. Mohon tunggu." },
+      { status: 429 }
+    );
+  }
+  activeValidations.add(lockKey);
+
+  try {
 
   let participants: any[] | null = null;
   const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
@@ -161,8 +174,9 @@ export async function POST(request: Request) {
 
   const coordPhone = rawCoordPhone.toString().replace(/[^0-9]/g, "");
 
-  // 1. Kirim Laporan Rekap ke Koordinator (assume coordPhone exists)
-  if (coordPhone) {
+  // 1. Kirim Laporan Rekap ke Koordinator HANYA jika peserta kolektif > 1
+  // Untuk individu (1 peserta), JANGAN kirim rekap terpisah agar tidak terkesan double dengan PDF E-Ticket!
+  if (coordPhone && participants.length > 1) {
    let reportMsg = isResend
     ? `✅ *KIRIM ULANG E-TICKET (KOLEKTIF)*\n\n`
     : `✅ *LAPORAN PEMBAYARAN DIVALIDASI*\n\n`;
@@ -178,11 +192,7 @@ export async function POST(request: Request) {
     reportMsg += `${idx + 1}. ${nama} (${id}) - ${kat}\n`;
    });
    reportMsg += `\nCek status & cetak ulang tiket Anda di dashboard:\n`;
-   if (participants.length > 1) {
-    reportMsg += `🔗 Dashboard Kolektif: ${BASE_URL}/dashboard?kolektif=${orderId}\n\n`;
-   } else {
-    reportMsg += `🔗 Dashboard Individu: ${BASE_URL}/dashboard?peserta=${participants[0]["ID Peserta"]}\n\n`;
-   }
+   reportMsg += `🔗 Dashboard Kolektif: ${BASE_URL}/dashboard?kolektif=${orderId}\n\n`;
    reportMsg += `Terima kasih!`;
 
    try {
@@ -200,7 +210,13 @@ export async function POST(request: Request) {
   }
 
   // 2. Kirim PDF E-Ticket masing-masing
-  for (const p of participants) {
+  for (let i = 0; i < participants.length; i++) {
+   const p = participants[i];
+   if (i > 0) {
+    // Jeda 600ms antar pengiriman tiket agar antrean WhatsApp rapi dan tidak spamming
+    await new Promise((r) => setTimeout(r, 600));
+   }
+
    const categorySheetId =
     getCategorySheetId(p["Kategori"] || "") || MASTER_SPREADSHEET_ID;
    const qrPayload = JSON.stringify({
@@ -249,17 +265,17 @@ export async function POST(request: Request) {
          "x-api-key": process.env.WABOT_API_KEY || "SANGSAKALA_RAHASIA_123"
        },
        body: JSON.stringify({
-       nomor: targetPhone,
-       pesan:
-        (isResend ? `[KIRIM ULANG] ` : ``) +
-        `E-Ticket: *${athleteName}* (${idPeserta})\n\nDashboard Individu: ${BASE_URL}/dashboard?peserta=${idPeserta}${extraNote}`,
-       file: {
-        mimetype: "application/pdf",
-        filename: `E-Ticket_${cleanName}.pdf`,
-        data: base64Pdf,
-       },
-      }),
-     });
+        nomor: targetPhone,
+        pesan:
+         (isResend ? `[KIRIM ULANG] ` : ``) +
+         `E-Ticket: *${athleteName}* (${idPeserta})\n\nDashboard Individu: ${BASE_URL}/dashboard?peserta=${idPeserta}${extraNote}`,
+        file: {
+         mimetype: "application/pdf",
+         filename: `E-Ticket_${cleanName}.pdf`,
+         data: base64Pdf,
+        },
+       }),
+      });
     } catch (err) {
      console.error(err);
     }
@@ -271,6 +287,9 @@ export async function POST(request: Request) {
    message:
     "Validasi berhasil. Status LUNAS dan Laporan/E-Ticket telah dikirim.",
   });
+ } finally {
+  activeValidations.delete(lockKey);
+ }
  } catch (error: any) {
   console.error("Validation Error:", error);
   return NextResponse.json(

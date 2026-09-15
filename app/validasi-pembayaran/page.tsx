@@ -75,6 +75,8 @@ export default function ValidasiPembayaranPage() {
  const [belumBayarList, setBelumBayarList] = useState<any[]>([]);
  const [loadingBelumBayar, setLoadingBelumBayar] = useState(true);
  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+ const [processingOrders, setProcessingOrders] = useState<Set<string>>(new Set());
+ const [sendingInvoiceIds, setSendingInvoiceIds] = useState<Set<string>>(new Set());
 
  const sortedLunasList = useMemo(() => {
   return [...lunasList].sort((a, b) => {
@@ -240,6 +242,131 @@ export default function ValidasiPembayaranPage() {
   toast.info("Memproses penolakan di latar belakang...");
  };
 
+ const handleValidate = async (
+  e: React.FormEvent,
+  isResend = false,
+  targetOrderId?: string,
+ ) => {
+  if (e) e.preventDefault();
+  const idToValidate = targetOrderId || orderId;
+  if (!idToValidate) return;
+  if (processingOrders.has(idToValidate)) return;
+
+  playBeep("click");
+
+  setProcessingOrders((prev) => new Set(prev).add(idToValidate));
+  if (!targetOrderId) {
+   setIsLoading(true);
+   setIsResending(isResend);
+  }
+
+  // UI Updates immediately
+  if (!targetOrderId) {
+   setOrderId("");
+   setStatus({type: "success", message: "Memproses di latar belakang..."});
+   setTimeout(() => setStatus({type: "idle", message: ""}), 3000);
+  } else if (!isResend) {
+   const item = pendingList.find((p) => p.orderId === targetOrderId) || belumBayarList.find((p) => p.orderId === targetOrderId);
+   if (item) {
+    setPendingList((prev) => prev.filter((p) => p.orderId !== targetOrderId));
+    setBelumBayarList((prev) => prev.filter((p) => p.orderId !== targetOrderId));
+    setLunasList((prev) => [{...item, statusTagihan: "lunas"}, ...prev]);
+   }
+  }
+
+  // Background Task
+  const task = async () => {
+   try {
+    const response = await fetch("/api/validate-payment", {
+     method: "POST",
+     headers: {"Content-Type": "application/json"},
+     body: JSON.stringify({
+      orderId: idToValidate,
+      isResend,
+      pin: sessionStorage.getItem("panitia_pin") || "",
+     }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success)
+     throw new Error(data.message || "Gagal memvalidasi pembayaran");
+
+    playBeep("success");
+    toast.success(
+     isResend
+      ? `E-Ticket ${idToValidate} berhasil dikirim ulang!`
+      : `Pembayaran ${idToValidate} berhasil divalidasi!`,
+    );
+    // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
+    try {
+     fetch(`${process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002"}/clear-cache`, {method: "POST"});
+    } catch (_) {}
+    if (!isResend) fetchData();
+   } catch (error: any) {
+    playBeep("error");
+    toast.error("Error (Validasi): " + error.message);
+    fetchData(); // rollback optimistic update
+   } finally {
+    setProcessingOrders((prev) => {
+     const next = new Set(prev);
+     next.delete(idToValidate);
+     return next;
+    });
+    if (!targetOrderId) {
+     setIsLoading(false);
+     setIsResending(false);
+    }
+   }
+  };
+  task();
+  if (targetOrderId) {
+   toast.info(
+    isResend
+     ? "Mengirim ulang E-Ticket..."
+     : "Memvalidasi pembayaran di latar belakang...",
+   );
+  }
+ };
+
+ const handleSendInvoice = async (item: any) => {
+  if (sendingInvoiceIds.has(item.orderId)) return;
+  playBeep("click");
+  setSendingInvoiceIds((prev) => new Set(prev).add(item.orderId));
+  toast.info("Mengirim pemberitahuan pembayaran...");
+  try {
+   const response = await fetch("/api/send-invoice", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+     orderId: item.orderId,
+     koordinator: item.koordinator,
+     total: item.total,
+     email: item.email,
+     participants: item.pesertaList,
+     pin: sessionStorage.getItem("panitia_pin") || "",
+     whatsapp: item.whatsapp,
+     totalLunas: item.totalLunas,
+     totalBelumBayar: item.totalBelumBayar,
+     tipe: item.tipe,
+    }),
+   });
+   const data = await response.json();
+   if (!response.ok || !data.success) {
+    throw new Error(data.message || "Gagal mengirim pesan WhatsApp");
+   }
+   playBeep("success");
+   toast.success(data.message || "Pemberitahuan berhasil dikirim!");
+  } catch (error: any) {
+   playBeep("error");
+   toast.error("Error: " + error.message);
+  } finally {
+   setSendingInvoiceIds((prev) => {
+    const next = new Set(prev);
+    next.delete(item.orderId);
+    return next;
+   });
+  }
+ };
+
  const handleFreeBypass = async (item: any) => {
   const isCurrentlyFree = !!item.isFreeBypass;
   const actionText = isCurrentlyFree ? "membatalkan Free Bypass" : "mengaktifkan Free Bypass (Rp 0)";
@@ -390,102 +517,6 @@ export default function ValidasiPembayaranPage() {
       return () => { socket.disconnect(); };
     }
   }, [isAuthenticated]);
-  
-  const handleValidate = async (
-  e: React.FormEvent,
-  isResend = false,
-  targetOrderId?: string,
- ) => {
-  if (e) e.preventDefault();
-  const idToValidate = targetOrderId || orderId;
-  if (!idToValidate) return;
-
-  playBeep("click");
-
-  // UI Updates immediately
-  if (!targetOrderId) {
-   setOrderId("");
-   setStatus({type: "success", message: "Memproses di latar belakang..."});
-   setTimeout(() => setStatus({type: "idle", message: ""}), 3000);
-   } else if (!isResend) {
-    const item = pendingList.find((p) => p.orderId === targetOrderId) || belumBayarList.find((p) => p.orderId === targetOrderId);
-    if (item) {
-     setPendingList((prev) => prev.filter((p) => p.orderId !== targetOrderId));
-     setBelumBayarList((prev) => prev.filter((p) => p.orderId !== targetOrderId));
-     setLunasList((prev) => [{...item, statusTagihan: "lunas"}, ...prev]);
-    }
-   }
-
-  // Background Task
-  const task = async () => {
-   try {
-    const response = await fetch("/api/validate-payment", {
-     method: "POST",
-     headers: {"Content-Type": "application/json"},
-     body: JSON.stringify({
-      orderId: idToValidate,
-      isResend,
-      pin: sessionStorage.getItem("panitia_pin") || "",
-     }),
-    });
-    const data = await response.json();
-    if (!response.ok || !data.success)
-     throw new Error(data.message || "Gagal memvalidasi pembayaran");
-
-    playBeep("success");
-    toast.success(
-     isResend
-      ? `E-Ticket ${idToValidate} berhasil dikirim ulang!`
-      : `Pembayaran ${idToValidate} berhasil divalidasi!`,
-    );
-    // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
-    try {
-     fetch(`${process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002"}/clear-cache`, {method: "POST"});
-    } catch (_) {}
-    if (!isResend) fetchData();
-   } catch (error: any) {
-    playBeep("error");
-    toast.error("Error (Validasi): " + error.message);
-    fetchData(); // rollback optimistic update
-   }
-  };
-  task();
-  if (targetOrderId) {
-   toast.info(
-    isResend
-     ? "Mengirim ulang E-Ticket..."
-     : "Memvalidasi pembayaran di latar belakang...",
-   );
-  }
- };
-
- const handleSendInvoice = async (item: any) => {
-  playBeep("click");
-  toast.info("Mengirim pemberitahuan pembayaran...");
-  try {
-   const response = await fetch("/api/send-invoice", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-     orderId: item.orderId,
-     koordinator: item.koordinator,
-     total: item.total,
-     email: item.email,
-     participants: item.pesertaList,
-     pin: sessionStorage.getItem("panitia_pin") || "",
-    }),
-   });
-   const data = await response.json();
-   if (!response.ok || !data.success) {
-    throw new Error(data.message || "Gagal mengirim pesan WhatsApp");
-   }
-   playBeep("success");
-   toast.success("Pemberitahuan berhasil dikirim!");
-  } catch (error: any) {
-   playBeep("error");
-   toast.error("Error: " + error.message);
-  }
- };
 
  if (isAuthChecking) {
   return (
@@ -732,9 +763,9 @@ export default function ValidasiPembayaranPage() {
               <div className="flex flex-wrap gap-2">
                <button
                 onClick={(e) => handleValidate(e, false, item.orderId)}
-                disabled={isLoading}
+                disabled={isLoading || processingOrders.has(item.orderId)}
                 className="text-center flex-1 bg-blue-600 text-white hover:bg-blue-700 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50">
-                Validasi
+                {processingOrders.has(item.orderId) ? "Memproses..." : "Validasi"}
                </button>
                <button
                 type="button"
@@ -799,9 +830,9 @@ export default function ValidasiPembayaranPage() {
         <div className="flex flex-col gap-3">
          <button
           type="submit"
-          disabled={isLoading || !orderId}
+          disabled={isLoading || processingOrders.has(orderId) || !orderId}
           className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none disabled:bg-blue-900 disabled:text-blue-500 disabled:cursor-not-allowed transition-colors">
-          {isLoading && !isResending && orderId
+          {isLoading && !isResending
            ? "Memproses..."
            : "Setujui Pembayaran & Kirim Tiket"}
          </button>
@@ -809,9 +840,9 @@ export default function ValidasiPembayaranPage() {
          <button
           type="button"
           onClick={(e) => handleValidate(e, true)}
-          disabled={isLoading || !orderId}
+          disabled={isLoading || processingOrders.has(orderId) || !orderId}
           className="w-full flex justify-center py-2 px-4 border border-blue-700 rounded-md shadow-sm text-sm font-medium text-blue-400 bg-transparent hover:bg-blue-900/30 focus:outline-none disabled:border-gray-700 disabled:text-gray-600 disabled:cursor-not-allowed transition-colors">
-          {isLoading && isResending && orderId
+          {isLoading && isResending
            ? "Meresend..."
            : "Kirim Ulang E-Ticket"}
          </button>
@@ -892,13 +923,30 @@ export default function ValidasiPembayaranPage() {
             </p>
             <p className="text-sm text-gray-400 font-mono mt-1">{item.tipe}</p>
 
-            <div className="flex items-center gap-4">
-             <div className="text-right">
-              <p className="text-sm text-gray-400">Total Tagihan</p>
-              <p className="font-bold text-lg text-white">
-               Rp {Number(item.total).toLocaleString("id-ID")}
-              </p>
-             </div>
+            <div className="flex flex-wrap items-center gap-4 mt-2">
+             {item.totalLunas > 0 ? (
+              <>
+               <div>
+                <p className="text-xs text-gray-400">Sudah Lunas</p>
+                <p className="font-semibold text-sm text-emerald-400">
+                 Rp {Number(item.totalLunas).toLocaleString("id-ID")}
+                </p>
+               </div>
+               <div>
+                <p className="text-xs text-amber-400 font-semibold">Sisa Tagihan</p>
+                <p className="font-bold text-lg text-amber-400">
+                 Rp {Number(item.total).toLocaleString("id-ID")}
+                </p>
+               </div>
+              </>
+             ) : (
+              <div>
+               <p className="text-sm text-gray-400">Total Tagihan</p>
+               <p className="font-bold text-lg text-white">
+                Rp {Number(item.total).toLocaleString("id-ID")}
+               </p>
+              </div>
+             )}
             </div>
            </div>
           </div>
@@ -927,7 +975,7 @@ export default function ValidasiPembayaranPage() {
             </button>
             <button
              onClick={(e) => handleValidate(e, false, item.orderId)}
-             disabled={isLoading}
+             disabled={isLoading || processingOrders.has(item.orderId)}
              className="text-center bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
              <svg
               className="w-4 h-4"
@@ -940,11 +988,11 @@ export default function ValidasiPembayaranPage() {
                strokeWidth="2"
                d="M5 13l4 4L19 7"></path>
              </svg>
-             Validasi Manual
+             {processingOrders.has(item.orderId) ? "Memproses..." : "Validasi Manual"}
             </button>
             <button
              onClick={() => handleSendInvoice(item)}
-             disabled={isLoading}
+             disabled={isLoading || sendingInvoiceIds.has(item.orderId)}
              className="text-center bg-green-600 text-white hover:bg-green-700 px-4 py-2 rounded-md text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
              <svg
               className="w-4 h-4"
@@ -957,7 +1005,7 @@ export default function ValidasiPembayaranPage() {
                strokeWidth="2"
                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
              </svg>
-             Kirim Notif WA
+             {sendingInvoiceIds.has(item.orderId) ? "Mengirim..." : "Kirim Notif WA"}
             </button>
            </div>
           </div>
@@ -1206,10 +1254,10 @@ export default function ValidasiPembayaranPage() {
                      </button>
                      <button
                       onClick={(e) => handleValidate(e, true, item.orderId)}
-                      disabled={isLoading}
+                      disabled={isLoading || processingOrders.has(item.orderId)}
                       className="bg-blue-600 text-white px-4 py-2 rounded-md font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 text-xs transform hover:scale-105 active:scale-95 shadow-md">
-                      {isLoading && isResending && orderId === item.orderId
-                       ? "Memproses..."
+                      {processingOrders.has(item.orderId)
+                       ? "Mengirim..."
                        : "Kirim Ulang E-Tiket"}
                      </button>
                      <button
