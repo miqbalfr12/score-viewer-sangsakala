@@ -973,7 +973,11 @@ export default function ParticipantDashboard({
      ) ||
      data?.participants?.[0];
 
-    const partTagihan = Number(activePart?.["Total Tagihan"] || data?.totalBelumBayar || data?.total || 0);
+    const partTagihan = Number(
+      activePart?.["Total Belum Bayar"] !== undefined && Number(activePart?.["Total Belum Bayar"]) > 0
+        ? activePart?.["Total Belum Bayar"]
+        : (data?.totalBelumBayar || activePart?.["Total Tagihan"] || data?.total || 0)
+    );
 
     const res = await fetch("/api/upload-bukti", {
      method: "POST",
@@ -1397,15 +1401,28 @@ export default function ParticipantDashboard({
           </p>
          </div>
 
-         <div className="sm:text-right bg-gray-50 sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-gray-200">
-          <span className="text-xs text-gray-500 font-semibold block">
-           Total Tagihan:
-          </span>
-          <span className="text-2xl font-black text-gray-900">
-           Rp {Number(p["Total Tagihan"] || data.totalBelumBayar || data.total || 0).toLocaleString("id-ID")}
-          </span>
+          <div className="sm:text-right bg-gray-50 sm:bg-transparent p-3 sm:p-0 rounded-xl border sm:border-0 border-gray-200">
+           <span className="text-xs text-gray-500 font-semibold block">
+            {Number(p["Total Belum Bayar"] ?? data?.totalBelumBayar ?? 0) > 0 && Number(p["Total Lunas"] ?? data?.totalLunas ?? 0) > 0
+             ? "Sisa Tagihan Belum Bayar:"
+             : "Total Tagihan:"}
+           </span>
+           <span className="text-2xl font-black text-gray-900">
+            Rp {Number(
+              p["Total Belum Bayar"] !== undefined && Number(p["Total Belum Bayar"]) > 0
+                ? p["Total Belum Bayar"]
+                : (data?.totalBelumBayar && Number(data.totalBelumBayar) > 0
+                  ? data.totalBelumBayar
+                  : (p["Total Tagihan"] || data?.total || 0))
+            ).toLocaleString("id-ID")}
+           </span>
+           {Number(p["Total Lunas"] ?? data?.totalLunas ?? 0) > 0 && Number(p["Total Belum Bayar"] ?? data?.totalBelumBayar ?? 0) > 0 && (
+             <span className="text-[11px] text-emerald-600 font-semibold block mt-0.5">
+               (Sudah Lunas: Rp {Number(p["Total Lunas"] ?? data?.totalLunas ?? 0).toLocaleString("id-ID")})
+             </span>
+           )}
+          </div>
          </div>
-        </div>
 
         {/* Body: Rekening & Instruksi (jika belum bayar) */}
         {isBelumBayar && (
