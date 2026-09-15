@@ -290,6 +290,91 @@ export default function ValidasiPembayaranPage() {
     fetchData();
   }
  };
+
+ const handleFreeBypassCategory = async (
+  orderId: string,
+  pCatId: string,
+  catName: string,
+  isCurrentlyFree: boolean
+ ) => {
+  const actionText = isCurrentlyFree ? "membatalkan Free Pass" : "mengaktifkan Free Pass (Rp 0)";
+  const confirmMsg = `Apakah Anda yakin ingin ${actionText} untuk kategori "${catName}" pada Order ${orderId}?`;
+  if (!window.confirm(confirmMsg)) return;
+
+  playBeep("click");
+  const newIsFree = !isCurrentlyFree;
+
+  try {
+    const res = await fetch("/api/free-bypass", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId,
+        pCatId,
+        isFree: newIsFree,
+        pin: sessionStorage.getItem("panitia_pin") || "",
+      }),
+    });
+    const resData = await res.json();
+    if (!res.ok || !resData.success) {
+      throw new Error(resData.message || "Gagal memproses free pass kategori");
+    }
+    playBeep("success");
+    toast.success(resData.message || `Kategori ${catName} berhasil di-update!`);
+    fetchData();
+  } catch (err: any) {
+    playBeep("error");
+    toast.error("Gagal Free Pass: " + err.message);
+    fetchData();
+  }
+ };
+
+ const renderCategoryPills = (p: any, item: any) => {
+  if (!p.categories || p.categories.length === 0) {
+    return (
+      <span className="text-blue-400 font-medium">
+        {formatKategori(p.kategori)}
+      </span>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap gap-1.5 items-center mt-1">
+      {p.categories.map((c: any) => (
+        <div
+          key={c.pCatId || c.categoryId}
+          className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] border ${
+            c.isFreePass
+              ? "bg-emerald-950/80 text-emerald-300 border-emerald-700/60"
+              : "bg-gray-800 text-gray-200 border-gray-700"
+          }`}
+        >
+          <span className="font-semibold">{c.name}</span>
+          {c.isFreePass ? (
+            <span className="text-[9px] font-black bg-emerald-800/80 text-emerald-200 px-1 rounded">
+              FREE PASS
+            </span>
+          ) : null}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleFreeBypassCategory(item.orderId, c.pCatId, c.name, !!c.isFreePass);
+            }}
+            title={c.isFreePass ? "Batalkan Free Pass kategori ini" : "Jadikan kategori ini Free Pass (Rp 0)"}
+            className={`text-[10px] px-1.5 py-0.5 rounded font-bold transition-colors cursor-pointer ${
+              c.isFreePass
+                ? "bg-amber-900/60 text-amber-200 hover:bg-amber-800 border border-amber-700/50"
+                : "bg-purple-900/60 text-purple-200 hover:bg-purple-800 border border-purple-700/50"
+            }`}
+          >
+            {c.isFreePass ? "Batal Free" : "+ Free Pass"}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+ };
  
   useEffect(() => {
     if (isAuthenticated) {
@@ -562,11 +647,15 @@ export default function ValidasiPembayaranPage() {
                  Pengajuan Ulang
                 </span>
                )}
-               {item.isFreeBypass && (
+               {item.isFreeBypass ? (
                 <span className="bg-purple-900/60 text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-purple-700 shadow-sm">
                  Free Bypass (Rp 0)
                 </span>
-               )}
+               ) : item.hasPartialFreePass ? (
+                <span className="bg-emerald-950/60 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded uppercase border border-emerald-700 shadow-sm">
+                 🎁 {item.freePassCount} Free Pass
+                </span>
+               ) : null}
               </div>
               <p className="text-xs text-gray-500 font-mono">{item.orderId}</p>
              </div>
@@ -589,16 +678,16 @@ export default function ValidasiPembayaranPage() {
                 <li
                  key={i}
                  className="text-[11px] flex flex-col gap-1 border-b border-gray-700/30 pb-2 last:border-0 last:pb-0">
-                 <div className="flex justify-between items-start">
+                 <div className="flex justify-between items-start flex-wrap gap-1">
                   <span
                    className="text-white font-bold leading-tight mr-2"
                    title={p.nama}>
                    {p.nama}{" "}
                    <span className="text-gray-500 font-normal">({p.id})</span>
                   </span>
-                  <span className="text-blue-400 font-medium whitespace-nowrap text-right">
-                   {formatKategori(p.kategori)}
-                  </span>
+                  <div className="text-right flex-1 flex justify-end">
+                   {renderCategoryPills(p, item)}
+                  </div>
                  </div>
                  <div className="grid grid-cols-1 gap-0.5 text-gray-400 mt-1">
                   <span className="truncate flex items-center gap-1">
@@ -786,11 +875,15 @@ export default function ValidasiPembayaranPage() {
              <span className="bg-red-900/50 text-red-400 text-xs font-bold px-2 py-1 rounded border border-red-800">
               Belum Bayar
              </span>
-             {item.isFreeBypass && (
-              <span className="bg-purple-900/60 text-purple-300 text-xs font-black px-2 py-1 rounded border border-purple-700 shadow-sm animate-pulse">
-               Free Bypass (Rp 0)
-              </span>
-             )}
+              {item.isFreeBypass ? (
+               <span className="bg-purple-900/60 text-purple-300 text-xs font-black px-2 py-1 rounded border border-purple-700 shadow-sm animate-pulse">
+                Free Bypass (Rp 0)
+               </span>
+              ) : item.hasPartialFreePass ? (
+               <span className="bg-emerald-950/60 text-emerald-300 text-xs font-bold px-2 py-1 rounded border border-emerald-700 shadow-sm">
+                🎁 {item.freePassCount} Free Pass
+               </span>
+              ) : null}
             </div>
             <p className="text-sm text-gray-400 font-mono mt-1">
              {item.orderId}
@@ -887,9 +980,9 @@ export default function ValidasiPembayaranPage() {
                   {p.nama}{" "}
                   <span className="text-gray-500 font-normal">({p.id})</span>
                  </p>
-                 <p className="text-xs text-blue-400 font-medium mt-1">
-                  {p.kategori}
-                 </p>
+                  <div className="mt-1">
+                   {renderCategoryPills(p, item)}
+                  </div>
                  <p className="text-xs text-gray-400 mt-2 flex flex-col gap-0.5">
                   <span>Kontingen: {p.kontingen}</span>
                   <span>Sekolah: {p.sekolah}</span>
@@ -980,11 +1073,15 @@ export default function ValidasiPembayaranPage() {
                <td className="p-3 font-mono">{item.orderId}</td>
                <td className="p-3 font-bold text-white">
                 {item.koordinator}
-                {item.isFreeBypass && (
+                {item.isFreeBypass ? (
                  <span className="ml-2 text-[10px] bg-purple-900/60 text-purple-300 font-bold px-1.5 py-0.5 rounded border border-purple-700">
                   FREE PASS
                  </span>
-                )}
+                ) : item.hasPartialFreePass ? (
+                 <span className="ml-2 text-[10px] bg-emerald-950/60 text-emerald-300 font-bold px-1.5 py-0.5 rounded border border-emerald-700">
+                  🎁 {item.freePassCount} FREE PASS
+                 </span>
+                ) : null}
                </td>
                <td className="p-3">{item.jumlahPeserta}</td>
                <td className="p-3">
@@ -1035,9 +1132,9 @@ export default function ValidasiPembayaranPage() {
                           <div className="font-bold text-white">{p.nama}</div>
                           <div className="text-gray-500">{p.id}</div>
                          </td>
-                         <td className="py-2 pr-2 text-blue-400 font-medium">
-                          {formatKategori(p.kategori)}
-                         </td>
+                          <td className="py-2 pr-2">
+                           {renderCategoryPills(p, item)}
+                          </td>
                          <td className="py-2 pr-2">{p.noKontak}</td>
                          <td className="py-2 pr-2">{p.kontingen}</td>
                          <td className="py-2 pr-2">{p.sekolah}</td>

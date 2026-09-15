@@ -4,7 +4,7 @@ import { verifyRole } from "@/app/lib/auth";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { orderId, isFree = true, pin } = body;
+    const { orderId, pCatId, isFree = true, pin } = body;
 
     // Auth check
     const authorized = await verifyRole(pin || "", "validasi");
@@ -15,9 +15,9 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!orderId) {
+    if (!orderId && !pCatId) {
       return NextResponse.json(
-        { success: false, message: "Order ID harus diisi." },
+        { success: false, message: "Order ID atau ID Kategori Peserta (pCatId) harus diisi." },
         { status: 400 }
       );
     }
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
         "x-pin": pin || "",
       },
-      body: JSON.stringify({ orderId, isFree, pin }),
+      body: JSON.stringify({ orderId, pCatId, isFree, pin }),
     });
 
     const apiData = await apiRes.json();
