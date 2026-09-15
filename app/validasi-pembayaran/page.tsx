@@ -204,6 +204,7 @@ export default function ValidasiPembayaranPage() {
 
   // Optimistic UI update
   setPendingList((prev) => prev.filter((p) => p.orderId !== targetOrderId));
+  setBelumBayarList((prev) => prev.filter((p) => p.orderId !== targetOrderId));
   setLunasList((prev) => prev.filter((p) => p.orderId !== targetOrderId));
 
   // Background Task
@@ -406,13 +407,14 @@ export default function ValidasiPembayaranPage() {
    setOrderId("");
    setStatus({type: "success", message: "Memproses di latar belakang..."});
    setTimeout(() => setStatus({type: "idle", message: ""}), 3000);
-  } else if (!isResend) {
-   const item = pendingList.find((p) => p.orderId === targetOrderId);
-   if (item) {
-    setPendingList((prev) => prev.filter((p) => p.orderId !== targetOrderId));
-    setLunasList((prev) => [{...item, statusTagihan: "lunas"}, ...prev]);
+   } else if (!isResend) {
+    const item = pendingList.find((p) => p.orderId === targetOrderId) || belumBayarList.find((p) => p.orderId === targetOrderId);
+    if (item) {
+     setPendingList((prev) => prev.filter((p) => p.orderId !== targetOrderId));
+     setBelumBayarList((prev) => prev.filter((p) => p.orderId !== targetOrderId));
+     setLunasList((prev) => [{...item, statusTagihan: "lunas"}, ...prev]);
+    }
    }
-  }
 
   // Background Task
   const task = async () => {
