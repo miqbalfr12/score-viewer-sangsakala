@@ -347,6 +347,8 @@ export default function ValidasiPembayaranPage() {
      totalLunas: item.totalLunas,
      totalBelumBayar: item.totalBelumBayar,
      tipe: item.tipe,
+      jumlahPeserta: item.jumlahPeserta,
+      jumlahSlotsOfficial: item.jumlahSlotsOfficial,
     }),
    });
    const data = await response.json();

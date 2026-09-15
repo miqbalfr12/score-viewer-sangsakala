@@ -20,6 +20,8 @@ export async function POST(request: Request) {
    participants,
    whatsapp,
    pin,
+   jumlahPeserta,
+   jumlahSlotsOfficial,
   } = await request.json();
 
   // ── Auth: hanya role "validasi" atau master PIN ──
@@ -76,9 +78,14 @@ export async function POST(request: Request) {
    const nominalSisa =
     totalBelumBayar !== undefined ? Number(totalBelumBayar) : Number(total);
 
-   const isIndividu =
-    (tipe === "Individu" || (!tipe && participants?.length === 1)) &&
-    participants?.[0]?.id;
+   // Hitung total kepala dalam order (peserta + official).
+   // Jika ada official ATAU total > 1, gunakan link kolektif.
+   // Fallback ke participants.length hanya jika data jumlah tidak dikirim.
+   const totalHeads =
+    (Number(jumlahPeserta) || 0) + (Number(jumlahSlotsOfficial) || 0);
+   const resolvedTotalHeads =
+    totalHeads > 0 ? totalHeads : (participants?.length ?? 0);
+   const isIndividu = resolvedTotalHeads === 1 && participants?.[0]?.id;
    const dashboardUrl = isIndividu
     ? `${BASE_URL}/dashboard?peserta=${participants[0].id}`
     : `${BASE_URL}/dashboard?kolektif=${orderId}`;
