@@ -17,10 +17,19 @@ export async function POST(request: Request) {
     // 🚀 PRIORITAS 1: Kirim skor ke sangsakala-api (PostgreSQL + Kalkulasi Klasemen Instan)
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
+    const clientIp =
+      request.headers.get("x-forwarded-for") ||
+      request.headers.get("cf-connecting-ip") ||
+      request.headers.get("x-real-ip") ||
+      "";
+
     try {
       const apiRes = await fetch(`${API_URL}/scores/input`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
+        },
         body: JSON.stringify(body),
       });
       if (apiRes.ok) {

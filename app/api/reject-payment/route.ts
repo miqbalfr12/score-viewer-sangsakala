@@ -19,9 +19,18 @@ export async function POST(request: Request) {
     // 🚀 sangsakala-api (PostgreSQL + WA Bot langsung)
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
+    const clientIp =
+      request.headers.get("x-forwarded-for") ||
+      request.headers.get("cf-connecting-ip") ||
+      request.headers.get("x-real-ip") ||
+      "";
+
     const apiRes = await fetch(`${API_URL}/payments/reject`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
+      },
       body: JSON.stringify({ orderId, pin, alasan }),
     });
     const apiData = await apiRes.json().catch(() => null);

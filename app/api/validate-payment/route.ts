@@ -77,9 +77,18 @@ export async function POST(request: Request) {
 
     // 🚀 Backend sangsakala-api (PostgreSQL Single Source of Truth)
     try {
+      const clientIp =
+        request.headers.get("x-forwarded-for") ||
+        request.headers.get("cf-connecting-ip") ||
+        request.headers.get("x-real-ip") ||
+        "";
+
       const apiRes = await fetch(`${API_URL}/payments/validate`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
+        },
         body: JSON.stringify({ orderId: targetId, isResend, pin }),
       });
 

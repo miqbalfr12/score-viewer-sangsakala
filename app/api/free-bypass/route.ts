@@ -24,11 +24,18 @@ export async function POST(request: Request) {
 
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
+    const clientIp =
+      request.headers.get("x-forwarded-for") ||
+      request.headers.get("cf-connecting-ip") ||
+      request.headers.get("x-real-ip") ||
+      "";
+
     const apiRes = await fetch(`${API_URL}/payments/free-bypass`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-pin": pin || "",
+        ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
       },
       body: JSON.stringify({ orderId, pCatId, isFree, pin }),
     });
