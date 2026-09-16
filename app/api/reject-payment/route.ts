@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server';
 import { verifyRole } from '@/app/lib/auth';
 
-const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || '';
-const MASTER_SPREADSHEET_ID = '1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8';
 
 export async function POST(request: Request) {
   try {
@@ -18,77 +16,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: 'Order ID tidak valid' }, { status: 400 });
     }
 
-    // 🚀 PRIORITAS 1: sangsakala-api (PostgreSQL + WA Bot langsung)
+    // 🚀 sangsakala-api (PostgreSQL + WA Bot langsung)
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-    try {
-      const apiRes = await fetch(`${API_URL}/payments/reject`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, pin, alasan }),
-      });
-      if (apiRes.ok) {
-        const apiData = await apiRes.json();
-        return NextResponse.json(apiData);
-      }
-      console.warn(`[reject-payment] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
-    } catch (err: any) {
-      console.warn(`[reject-payment] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
-    }
-
-    // 📋 FALLBACK / SISTEM LAMA: Google Apps Script
-    const response = await fetch(GAS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'reject-pembayaran',
-        spreadsheetId: MASTER_SPREADSHEET_ID,
-        isMaster: true,
-        orderId
-      })
+    const apiRes = await fetch(`${API_URL}/payments/reject`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, pin, alasan }),
     });
-
-    const data = await response.json();
-    if (data.status === 'success') {
-      // Kirim notifikasi WA penolakan ke peserta
-      try {
-        const wabotUrl = process.env.URL_WABOT || "http://localhost:3001/webhook-kirim";
-        if (data.whatsapp) {
-          const dashboardId = (data.tipe === "Individu" && data.idPeserta) 
-            ? `peserta=${data.idPeserta}` 
-            : `kolektif=${data.orderId || orderId}`;
-            
-          const subdomain = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
-          let rejectMsg = `❌ *BUKTI PEMBAYARAN DITOLAK* ❌\n\n`;
-          rejectMsg += `Halo ${data.nama},\n\n`;
-          rejectMsg += `Bukti pembayaran untuk Order ID: *${data.orderId || orderId}* ditolak oleh panitia (Bukti tidak valid atau tidak terbaca).\n\n`;
-          rejectMsg += `Harap segera MENGUNGGAH ULANG bukti pembayaran yang valid (struk transfer yang jelas) melalui link berikut:\n`;
-          rejectMsg += `👉 https://${subdomain}.sangsakala.com/dashboard?${dashboardId}\n\n`;
-          rejectMsg += `Terima kasih atas pengertiannya.`;
-          
-          await fetch(wabotUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-api-key": process.env.WABOT_API_KEY || "SANGSAKALA_RAHASIA_123"
-            },
-            body: JSON.stringify({
-              nomor: data.whatsapp,
-              pesan: rejectMsg,
-            }),
-          });
-        }
-      } catch (waError) {
-        console.error("Gagal mengirim WA notifikasi reject:", waError);
-      }
-
-      return NextResponse.json({ success: true, message: data.message });
-    } else {
-      return NextResponse.json({ success: false, message: data.message }, { status: 400 });
-    }
+    const apiData = await apiRes.json().catch(() => null);
+    return NextResponse.json(
+      apiData || { success: false, message: `Gagal menolak pembayaran (${apiRes.status})` },
+      { status: apiRes.status || 500 }
+    );
   } catch (error: any) {
-    console.error("Reject payment error:", error);
-    return NextResponse.json({ success: false, message: 'Terjadi kesalahan internal.' }, { status: 500 });
+    console.error('Reject payment error:', error);
+    return NextResponse.json({ success: false, message: error.message || 'Internal server error' }, { status: 500 });
   }
 }
-

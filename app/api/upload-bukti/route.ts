@@ -1,7 +1,5 @@
 import {NextResponse} from "next/server";
 
-const GAS_URL = process.env.SCORE_VIEWER_GAS_URL || "";
-const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
 
 export async function POST(request: Request) {
  try {
@@ -24,58 +22,24 @@ export async function POST(request: Request) {
   const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
   // 🚀 PRIORITAS 1: sangsakala-api (PostgreSQL + harddisk lokal)
-  try {
     const apiRes = await fetch(`${API_URL}/payments/upload-bukti`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (apiRes.ok) {
-      const apiData = await apiRes.json();
-      const rawUrls = (apiData.fileUrl || "").split(",");
-      finalFileUrl = rawUrls
-        .map((u: string) => {
-          const clean = u.trim();
-          return clean.startsWith("/") ? `https://api.sangsakala.com${clean}` : clean;
-        })
-        .filter(Boolean)
-        .join("\n");
-    } else {
-      console.warn(`[upload-bukti] ⚠️ sangsakala-api error (${apiRes.status}), fallback ke GAS...`);
+    if (!apiRes.ok) {
+      const apiErr = await apiRes.json().catch(() => null);
+      throw new Error(apiErr?.message || `Gagal mengunggah bukti ke server (${apiRes.status})`);
     }
-  } catch (err: any) {
-    console.warn(`[upload-bukti] ⚠️ Server sangsakala-api offline (${err.message}), fallback ke GAS!`);
-  }
-
-  if (!finalFileUrl) {
-    // 📋 FALLBACK / SISTEM LAMA: Google Apps Script
-    const response = await fetch(GAS_URL, {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        action: "upload-bukti",
-        spreadsheetId: MASTER_SPREADSHEET_ID,
-        isMaster: true,
-        orderId,
-        files: fileList,
-        // fallback jika GAS lama
-        fileBase64: fileList[0].fileBase64,
-        mimeType: fileList[0].mimeType || "image/jpeg",
-        fileName: fileList[0].fileName || `Bukti_${orderId}.jpg`,
-      }),
-    });
-
-    const data = await response.json();
-    if (data.status !== "success") {
-      throw new Error(data.message || "Gagal mengunggah bukti pembayaran.");
-    }
-
-    const rawUrls = (data.fileUrl || "").split(",");
+    const apiData = await apiRes.json();
+    const rawUrls = (apiData.fileUrl || "").split(",");
     finalFileUrl = rawUrls
-      .map((u: string) => u.trim())
+      .map((u: string) => {
+        const clean = u.trim();
+        return clean.startsWith("/") ? `https://api.sangsakala.com${clean}` : clean;
+      })
       .filter(Boolean)
       .join("\n");
-  }
    // 🔥 Fire-and-forget: Kirim notifikasi WhatsApp ke Admin di background
    // TIDAK memblokir response ke user
    (async () => {
