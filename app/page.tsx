@@ -891,15 +891,10 @@ export default async function Home({searchParams}: Props) {
    </header>
 
    <div className="max-w-7xl mx-auto px-4 mt-6">
-    {/* TIMELINE ACARA (HIDDEN) */}
-    {/* <div className="mb-6">
-     <EventTimeline />
-    </div> */}
-
     {/* SPONSOR */}
     <SponsorMarquee />
 
-    {/* TOMBOL KATEGORI */}
+    {/* TOMBOL KATEGORI & TABEL SCORE */}
     {(() => {
       const rightMostUnlockedTab = showAduan ? "aduan" : (showEliminasi ? "eliminasi" : (showKualifikasi ? "kualifikasi" : "daftarpeserta"));
       return (
@@ -919,6 +914,11 @@ export default async function Home({searchParams}: Props) {
         </>
       );
     })()}
+
+    {/* RANGKAIAN ACARA (DI TAMPILKAN DI BAWAH TABEL SCORE) */}
+    <div className="mt-10 mb-8">
+     <EventTimeline />
+    </div>
    </div>
    <LiveScoreSocket />
   </main>

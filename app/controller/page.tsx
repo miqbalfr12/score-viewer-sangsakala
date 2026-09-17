@@ -15,6 +15,7 @@ export default function ControllerPage() {
  const [isConnected, setIsConnected] = useState(false);
  const [panitiaNama, setPanitiaNama] = useState("Komandan");
  const [tanding, setTanding] = useState<"pending" | "loading" | "done">("pending");
+ const [aduan, setAduan] = useState<"pending" | "loading" | "done">("pending");
  const [upp, setUpp] = useState<"pending" | "loading" | "done">("pending");
  const [sertifikat, setSertifikat] = useState<"pending" | "loading" | "done">("pending");
  const [allowRunnerManualRambahan, setAllowRunnerManualRambahan] = useState(false);
@@ -103,6 +104,7 @@ export default function ControllerPage() {
    if (state && state.rambahan) setCurrentRambahan(state.rambahan);
    if (state) {
     if (typeof state.tanding !== "undefined") setTanding(parseStageState(state.tanding));
+    if (typeof state.aduan !== "undefined") setAduan(parseStageState(state.aduan));
     if (typeof state.upp !== "undefined") setUpp(parseStageState(state.upp));
     if (typeof state.sertifikat !== "undefined") setSertifikat(parseStageState(state.sertifikat));
     if (typeof state.allowRunnerManualRambahan !== "undefined") setAllowRunnerManualRambahan(state.allowRunnerManualRambahan);
@@ -113,6 +115,7 @@ export default function ControllerPage() {
    if (state && state.rambahan) setCurrentRambahan(state.rambahan);
    if (state) {
     if (typeof state.tanding !== "undefined") setTanding(parseStageState(state.tanding));
+    if (typeof state.aduan !== "undefined") setAduan(parseStageState(state.aduan));
     if (typeof state.upp !== "undefined") setUpp(parseStageState(state.upp));
     if (typeof state.sertifikat !== "undefined") setSertifikat(parseStageState(state.sertifikat));
     if (typeof state.allowRunnerManualRambahan !== "undefined") setAllowRunnerManualRambahan(state.allowRunnerManualRambahan);
@@ -131,7 +134,7 @@ export default function ControllerPage() {
   socket.emit("set_global_state", {rambahan: rambahanName});
  };
 
- const handleSetStageStatus = (field: "tanding" | "upp" | "sertifikat", value: "pending" | "loading" | "done") => {
+ const handleSetStageStatus = (field: "tanding" | "aduan" | "upp" | "sertifikat", value: "pending" | "loading" | "done") => {
   if (!socket) return;
   socket.emit("set_global_state", { [field]: value });
  };
@@ -324,18 +327,19 @@ export default function ControllerPage() {
        🏁 Status Acara (Live ke Dashboard Peserta)
       </h3>
       <span className="text-xs text-gray-400 bg-gray-900 border border-gray-700 px-2.5 py-1 rounded-full">
-       3 Tahap Timeline
+       4 Tahap Timeline
       </span>
      </div>
      <p className="text-xs text-gray-400">
-      Pilih status untuk tahapan acara ini. Perubahan akan langsung tercermin di icon & badge timeline seluruh peserta secara real-time.
+      Pilih status untuk tahapan acara ini. Perubahan akan langsung tercermin di icon & badge timeline seluruh peserta dan website publik secara real-time.
      </p>
      {([ 
-      { field: "tanding" as const, label: "⚔️ Pertandingan", desc: "Status berlangsungnya kompetisi memanah di lapangan" },
+      { field: "tanding" as const, label: "🏹 Pelaksanaan / Pertandingan", desc: "Status berlangsungnya kompetisi memanah di lapangan" },
+      { field: "aduan" as const, label: "⚔️ Babak Aduan Selesai", desc: "Tandai seluruh partai aduan (final/perebutan medali) telah tuntas" },
       { field: "upp" as const, label: "🏆 Pengumuman / UPP", desc: "Upacara Penerimaan Piagam & pembacaan juara" },
       { field: "sertifikat" as const, label: "📜 Sertifikat Elektronik", desc: "Ketersediaan E-Sertifikat untuk diunduh peserta" },
      ] as const).map(({ field, label, desc }) => {
-      const currentVal = field === "tanding" ? tanding : field === "upp" ? upp : sertifikat;
+      const currentVal = field === "tanding" ? tanding : field === "aduan" ? aduan : field === "upp" ? upp : sertifikat;
       return (
        <div key={field} className="p-4 rounded-xl border border-gray-800 bg-gray-900/90 space-y-3">
         <div className="flex items-center justify-between">
