@@ -154,7 +154,9 @@ export default function RunnerPage() {
   });
 
    newSocket.on("sync_global_state", (state) => {
-     if (state && state.rambahan) {
+     const currentRole = sessionStorage.getItem("panitia_role") || "";
+     const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole) || sessionStorage.getItem("panitia_pin") === "082026" || sessionStorage.getItem("panitia_pin") === "123123";
+     if (!isRunnerAdminUser && state && state.rambahan) {
        setRambahan(state.rambahan);
      }
      if (state && typeof state.allowRunnerManualRambahan !== "undefined") {
@@ -163,7 +165,9 @@ export default function RunnerPage() {
    });
 
    newSocket.on("global_state_changed", (state) => {
-     if (state && state.rambahan) {
+     const currentRole = sessionStorage.getItem("panitia_role") || "";
+     const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole) || sessionStorage.getItem("panitia_pin") === "082026" || sessionStorage.getItem("panitia_pin") === "123123";
+     if (!isRunnerAdminUser && state && state.rambahan) {
        setRambahan(state.rambahan);
      }
      if (state && typeof state.allowRunnerManualRambahan !== "undefined") {
@@ -185,6 +189,7 @@ export default function RunnerPage() {
      if (Date.now() - loginTime > 24 * 60 * 60 * 1000) {
        sessionStorage.removeItem("panitia_pin");
        sessionStorage.removeItem("panitia_nama");
+       sessionStorage.removeItem("panitia_role");
        sessionStorage.removeItem("panitia_login_time");
        alert("Sesi login Anda telah kedaluwarsa (1 Hari). Silakan login kembali.");
        window.location.reload();
@@ -195,12 +200,23 @@ export default function RunnerPage() {
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({pin: storedPin, role: "runner"}),
    })
-    .then((res) => {
+    .then(async (res) => {
      if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (data.role) {
+        sessionStorage.setItem("panitia_role", data.role);
+        if (["runner_admin", "master", "admin"].includes(data.role)) {
+          setAllowManualRambahan(true);
+        }
+      } else if (storedPin === "082026" || storedPin === "123123") {
+        sessionStorage.setItem("panitia_role", "master");
+        setAllowManualRambahan(true);
+      }
       setIsAuthenticated(true);
      } else {
       sessionStorage.removeItem("panitia_pin");
       sessionStorage.removeItem("panitia_nama");
+      sessionStorage.removeItem("panitia_role");
      }
     })
     .finally(() => setIsAuthChecking(false));
@@ -222,14 +238,20 @@ export default function RunnerPage() {
 
    const data = await res.json();
 
-   if (res.ok && data.success) {
-    sessionStorage.setItem("panitia_pin", inputPin);
-      sessionStorage.setItem("panitia_login_time", Date.now().toString());
-    if (data.nama) sessionStorage.setItem("panitia_nama", data.nama);
-    
-    setIsAuthenticated(true);
-    setPinError("");
-   } else {
+    if (res.ok && data.success) {
+     sessionStorage.setItem("panitia_pin", inputPin);
+     sessionStorage.setItem("panitia_login_time", Date.now().toString());
+     if (data.nama) sessionStorage.setItem("panitia_nama", data.nama);
+     if (data.role) {
+      sessionStorage.setItem("panitia_role", data.role);
+      if (["runner_admin", "master", "admin"].includes(data.role)) {
+       setAllowManualRambahan(true);
+      }
+     }
+     
+     setIsAuthenticated(true);
+     setPinError("");
+    } else {
     setPinError(data.message || "PIN salah");
     setInputPin("");
    }
@@ -510,10 +532,16 @@ export default function RunnerPage() {
   const effectiveRambahan = (!rambahan || rambahan.includes("Menunggu")) ? "Rambahan 1" : rambahan;
   const effectiveArrow = arrowCount ? Number(arrowCount) || 6 : 6;
 
+  const storedName = sessionStorage.getItem("panitia_nama") || "Runner";
+  const storedRole = sessionStorage.getItem("panitia_role") || "";
+  const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(storedRole) || sessionStorage.getItem("panitia_pin") === "082026" || sessionStorage.getItem("panitia_pin") === "123123";
+  const finalRunnerName = isRunnerAdminUser ? `${storedName} (Admin Runner)` : storedName;
+
   // Siapkan data untuk dikirim
   const payload = {
    pin: sessionStorage.getItem("panitia_pin"),
-   runnerName: sessionStorage.getItem("panitia_nama") || "Runner",
+   runnerName: finalRunnerName,
+   runnerRole: isRunnerAdminUser ? "runner_admin" : "runner",
    idPeserta: scannedId,
    namaPeserta: scannedName,
    kategori,
@@ -844,27 +872,27 @@ export default function RunnerPage() {
           STATUS RAMBAHAN
           <div className={`w-2 h-2 rounded-full ${isSocketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
          </label>
-         {allowManualRambahan ? (
+         {(allowManualRambahan || ["runner_admin", "master", "admin"].includes(sessionStorage.getItem("panitia_role") || "")) ? (
           <button
            onClick={() => setShowRambahanPicker(!showRambahanPicker)}
-           className="text-[10px] text-gray-300 hover:text-white bg-gray-800 hover:bg-gray-700 px-2 py-0.5 rounded border border-gray-600">
-           {showRambahanPicker ? "Tutup" : "✏️ Ubah Manual"}
+           className="text-[10px] text-amber-300 font-bold bg-amber-950/80 hover:bg-amber-900 px-2 py-0.5 rounded border border-amber-700 animate-pulse">
+           {showRambahanPicker ? "Tutup" : "✏️ Ubah Rambahan (Admin)"}
           </button>
          ) : (
           <span className="text-[10px] text-gray-400 bg-gray-900/80 px-2 py-0.5 rounded border border-gray-700 flex items-center gap-1">
-           🔒 Pusat
+           🔒 Disetel Pusat
           </span>
          )}
         </div>
         <div 
          onClick={() => {
-          if (allowManualRambahan) setShowRambahanPicker(!showRambahanPicker);
+          if (allowManualRambahan || ["runner_admin", "master", "admin"].includes(sessionStorage.getItem("panitia_role") || "")) setShowRambahanPicker(!showRambahanPicker);
          }}
-         className={`w-full bg-transparent text-white font-bold text-center text-xl transition-colors ${allowManualRambahan ? "cursor-pointer hover:text-blue-300" : "cursor-default"}`}>
+         className={`w-full bg-transparent text-white font-bold text-center text-xl transition-colors ${(allowManualRambahan || ["runner_admin", "master", "admin"].includes(sessionStorage.getItem("panitia_role") || "")) ? "cursor-pointer hover:text-blue-300" : "cursor-default"}`}>
          {rambahan}
         </div>
 
-        {allowManualRambahan && showRambahanPicker && (
+        {(allowManualRambahan || ["runner_admin", "master", "admin"].includes(sessionStorage.getItem("panitia_role") || "")) && showRambahanPicker && (
         <div className="mt-2 pt-2 border-t border-gray-700 w-full grid grid-cols-3 gap-1.5 animate-in fade-in">
          {["Rambahan 1", "Rambahan 2", "Rambahan 3", "Rambahan 4", "Rambahan 5", "Rambahan 6"].map((r) => (
           <button

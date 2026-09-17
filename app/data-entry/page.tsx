@@ -744,17 +744,31 @@ export default function DataEntryPage() {
        const qId = getQueueItemKey(item);
        const isLocked = activeLocks[qId] && activeLocks[qId] !== sessionStorage.getItem("panitia_nama");
        const isSelected = getQueueItemKey(selectedItem) === qId;
+       const runnerNameLower = (item["Runner"] || "").toLowerCase();
+       const isRunnerAdmin = item["IsRunnerAdmin"] || item.isRunnerAdmin || runnerNameLower.includes("admin") || runnerNameLower.includes("koreksi");
        
        return (
         <div
          key={qId || idx}
          onClick={() => selectItem(item)}
-         className={`p-3 rounded-lg border transition-colors relative ${
-           isLocked ? "border-red-900/50 bg-red-950/20 cursor-not-allowed opacity-60" 
-           : isSelected ? "border-blue-500 bg-blue-900/40 cursor-pointer" 
-           : "border-gray-700 hover:bg-gray-700/50 cursor-pointer"
+         className={`p-3 rounded-lg border transition-all relative ${
+           isRunnerAdmin 
+             ? (isSelected 
+                 ? "border-amber-400 bg-amber-950/80 ring-2 ring-amber-400/50 shadow-lg shadow-amber-950/50 cursor-pointer animate-pulse" 
+                 : "border-amber-500/80 bg-gradient-to-r from-amber-950/70 via-yellow-950/40 to-slate-900 shadow-md cursor-pointer hover:border-amber-400")
+             : isLocked 
+               ? "border-red-900/50 bg-red-950/20 cursor-not-allowed opacity-60" 
+               : isSelected 
+                 ? "border-blue-500 bg-blue-900/40 cursor-pointer" 
+                 : "border-gray-700 hover:bg-gray-700/50 cursor-pointer"
          }`}>
          
+         {isRunnerAdmin && (
+           <div className="absolute -top-2 -left-2 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full shadow-md border border-yellow-200 flex items-center gap-1 z-10 animate-bounce">
+             <span>⚠️ KOREKSI RUNNER ADMIN</span>
+           </div>
+         )}
+
          {isLocked && (
            <div className="absolute top-0 right-0 bg-red-900 text-red-200 text-[10px] font-bold px-2 py-1 rounded-bl-lg rounded-tr-lg flex items-center gap-1">
              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8V7a4 4 0 00-8 0v4h8z"></path></svg>
@@ -762,20 +776,20 @@ export default function DataEntryPage() {
            </div>
          )}
          
-         <div className="flex justify-between items-start">
-          <strong className="text-gray-100">
+         <div className="flex justify-between items-start mt-1">
+          <strong className={isRunnerAdmin ? "text-amber-200 font-extrabold" : "text-gray-100"}>
            {item["Nama Peserta"] || item["ID Peserta"]}{" "}
-           <span className="text-xs text-gray-400">({item["ID Peserta"]})</span>
+           <span className={isRunnerAdmin ? "text-xs text-amber-400/80" : "text-xs text-gray-400"}>({item["ID Peserta"]})</span>
           </strong>
           <span className="text-xs text-gray-500">{item["Timestamp"]}</span>
          </div>
          <p className="text-sm text-gray-400">{formatKategori(item["Kategori"])}</p>
          <div className="flex justify-between items-center text-xs mt-0.5">
-          <span className="text-blue-400 font-medium">
+          <span className={isRunnerAdmin ? "text-amber-300 font-bold" : "text-blue-400 font-medium"}>
            {(item["Tahapan"] || "").replace(/\|\d+/, "")}
           </span>
           {(item["Arrow"] || String(item["Tahapan"] || "").match(/\|(\d+)/)) && (
-           <span className="bg-blue-900/50 text-blue-300 px-1.5 py-0.5 rounded text-[10px] font-bold border border-blue-800/50">
+           <span className={isRunnerAdmin ? "bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded text-[10px] font-black border border-yellow-300" : "bg-blue-900/50 text-blue-300 px-1.5 py-0.5 rounded text-[10px] font-bold border border-blue-800/50"}>
             {item["Arrow"] || String(item["Tahapan"] || "").match(/\|(\d+)/)?.[1]} Arrow
            </span>
           )}
@@ -844,6 +858,18 @@ export default function DataEntryPage() {
         </div>
 
         <div className="flex-1 bg-gray-900/70 border border-gray-700 rounded-lg overflow-hidden flex items-center justify-center relative p-2 select-none">
+          {/* Flying Card Banner jika diupload oleh Runner Admin / Koreksi */}
+          {(selectedItem?.IsRunnerAdmin || selectedItem?.isRunnerAdmin || (selectedItem?.["Runner"] || "").toLowerCase().includes("admin") || (selectedItem?.["Runner"] || "").toLowerCase().includes("koreksi")) && (
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 text-slate-950 font-black px-4 py-2.5 rounded-2xl shadow-2xl border-2 border-yellow-200 flex items-center gap-2.5 select-none backdrop-blur-md">
+              <span className="text-xl">📢</span>
+              <div className="text-center">
+                <span className="text-xs uppercase tracking-wider block font-extrabold text-slate-950">Scorecard Koreksi Admin Runner</span>
+                <span className="text-[11px] font-bold text-slate-900 block mt-0.5">
+                  Perhatikan rambahan yang dikoreksi: <u className="underline-offset-2 font-black text-slate-950">{selectedItem["Tahapan"]}</u>
+                </span>
+              </div>
+            </div>
+          )}
           {selectedItem["URL Foto"] ? (
             selectedItem["URL Foto"].includes("drive.google.com") ? (
               <iframe

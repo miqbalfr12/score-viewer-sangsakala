@@ -34,7 +34,7 @@ type SortConfig = {
 export default function ScoreTable({data, title}: Props) {
  // Simpan index asli agar row yang di-expand tidak tertukar saat urutan berubah
  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
- const [sortConfig, setSortConfig] = useState<SortConfig>({ key: "totalSkor", direction: "desc" });
+ const [sortConfig, setSortConfig] = useState<SortConfig>({ key: "rank", direction: "asc" });
 
  const toggleRow = (originalIndex: number) => {
   const newSet = new Set(expandedRows);
@@ -46,46 +46,121 @@ export default function ScoreTable({data, title}: Props) {
   setExpandedRows(newSet);
  };
 
+ // Cek apakah sudah ada peserta yang memiliki data skor (totalSkor > 0 atau ada rambahan/skor)
+ const hasAnyScoreData = useMemo(() => {
+  return data.some((item) => {
+   const score = typeof item.totalSkor === "number" ? item.totalSkor : parseInt(String(item.totalSkor || "0"), 10);
+   if (!isNaN(score) && score > 0) return true;
+   if (item.rambahanData && item.rambahanData.some((r) => r.totalRambahan && parseInt(String(r.totalRambahan), 10) > 0)) {
+    return true;
+   }
+   return false;
+  });
+ }, [data]);
+
+ // Track apakah user sudah pernah klik header tabel secara manual
+ const [userHasSortedManually, setUserHasSortedManually] = useState(false);
+
+ // Default effective sort key: Jika ada skor/manual click -> "totalSkor" desc, Jika belum ada skor -> "bantalan" asc
+ const effectiveSortConfig = useMemo(() => {
+  if (sortConfig && userHasSortedManually) {
+   return sortConfig;
+  }
+  if (hasAnyScoreData) {
+   return { key: "totalSkor" as const, direction: "desc" as const };
+  }
+  return { key: "bantalan" as const, direction: "asc" as const };
+ }, [sortConfig, userHasSortedManually, hasAnyScoreData]);
+
  // Fungsi untuk mengurutkan data (berjalan otomatis setiap ada perubahan sortConfig atau data)
  const sortedData = useMemo(() => {
-  // 1. Sisipkan originalIndex agar kolom "No. Urut" tetap sesuai dengan data asli dari Excel
+  // 1. Pakai noUrut / originalIndex permanen dari data jika tersedia
   let sortableItems = data.map((item, index) => ({
    ...item,
-   originalIndex: index + 1,
+   originalIndex: (item as any).originalIndex ?? (item as any).noUrut ?? (index + 1),
   }));
 
-  if (sortConfig !== null) {
+  if (effectiveSortConfig !== null) {
    sortableItems.sort((a, b) => {
-    let aValue = a[sortConfig.key] ?? "";
-    let bValue = b[sortConfig.key] ?? "";
+    let aValue = a[effectiveSortConfig.key] ?? "";
+    let bValue = b[effectiveSortConfig.key] ?? "";
 
     // Penanganan khusus untuk angka (Total Skor & Rank)
-    if (sortConfig.key === "totalSkor" || sortConfig.key === "rank") {
-     // Bersihkan string dari huruf untuk mendapatkan angkanya (misal Rank "Kalkulasi" jadi NaN)
-     const numA = parseInt(aValue.toString().replace(/\D/g, ""), 10);
-     const numB = parseInt(bValue.toString().replace(/\D/g, ""), 10);
+    if (effectiveSortConfig.key === "totalSkor" || effectiveSortConfig.key === "rank") {
+     const isTotalSkor = effectiveSortConfig.key === "totalSkor";
+     
+     // Cek apakah peserta memiliki skor valid
+     const hasScoreA = a.totalSkor !== "-" && a.totalSkor !== "" && a.totalSkor !== null && a.totalSkor !== undefined;
+     const hasScoreB = b.totalSkor !== "-" && b.totalSkor !== "" && b.totalSkor !== null && b.totalSkor !== undefined;
+     
+     const numA = hasScoreA ? parseInt(a.totalSkor.toString().replace(/\D/g, ""), 10) : NaN;
+     const numB = hasScoreB ? parseInt(b.totalSkor.toString().replace(/\D/g, ""), 10) : NaN;
 
-     // Jika hasilnya bukan angka, anggap nilainya paling besar (999999) agar pindah ke bawah saat asc
-     const validA = isNaN(numA) ? 999999 : numA;
-     const validB = isNaN(numB) ? 999999 : numB;
+     const rankNumA = parseInt((a.rank || "").toString().replace(/\D/g, ""), 10);
+     const rankNumB = parseInt((b.rank || "").toString().replace(/\D/g, ""), 10);
 
-     if (validA < validB) return sortConfig.direction === "asc" ? -1 : 1;
-     if (validA > validB) return sortConfig.direction === "asc" ? 1 : -1;
-     return 0;
+     // Jika yang di-sort adalah Total Skor
+     if (isTotalSkor) {
+      if (isNaN(numA) && !isNaN(numB)) return 1; // Unscored (-) selalu paling bawah
+      if (!isNaN(numA) && isNaN(numB)) return -1;
+      if (isNaN(numA) && isNaN(numB)) {
+       return (a.bantalan || "").toString().localeCompare((b.bantalan || "").toString(), undefined, { numeric: true, sensitivity: 'base' });
+      }
+      
+      // Jika dua-duanya punya rank angka murni (Rank 1, 2, 3)
+      const validRankA = isNaN(rankNumA) ? 999999 : rankNumA;
+      const validRankB = isNaN(rankNumB) ? 999999 : rankNumB;
+
+      // Jika keduanya memiliki peringkat angka resmi (bukan SO), urutkan berdasarkan rank
+      if (validRankA !== 999999 && validRankB !== 999999) {
+       if (validRankA !== validRankB) return validRankA - validRankB;
+      } else if (validRankA !== 999999 && validRankB === 999999) {
+       // Peringkat angka resmi (1, 2, 3) selalu lebih atas dari SO yang skornya sama/kurang
+       if (numA >= numB) return -1;
+      } else if (validRankA === 999999 && validRankB !== 999999) {
+       if (numB >= numA) return 1;
+      }
+
+      if (numA !== numB) {
+       return effectiveSortConfig.direction === "asc" ? numA - numB : numB - numA;
+      }
+     } else {
+      // Jika yang di-sort adalah Rank
+      // 1. Peserta yang belum punya skor/rank (-) selalu di paling bawah
+      if (isNaN(numA) && !isNaN(numB)) return 1;
+      if (!isNaN(numA) && isNaN(numB)) return -1;
+
+      const validRankA = isNaN(rankNumA) ? 999999 : rankNumA;
+      const validRankB = isNaN(rankNumB) ? 999999 : rankNumB;
+
+      if (validRankA !== validRankB) {
+       return effectiveSortConfig.direction === "asc" ? validRankA - validRankB : validRankB - validRankA;
+      }
+      // Jika rank sama (misal SO), bandingkan skor terbesar
+      if (!isNaN(numA) && !isNaN(numB) && numA !== numB) {
+       return numB - numA;
+      }
+     }
+
+     // Tie breaker: urutkan berdasarkan Bantalan
+     const strBantalanA = (a.bantalan || "").toString().toLowerCase();
+     const strBantalanB = (b.bantalan || "").toString().toLowerCase();
+     return strBantalanA.localeCompare(strBantalanB, undefined, { numeric: true, sensitivity: 'base' });
     }
 
-    // Komparasi natural untuk teks dan angka (membantu sorting Bantalan seperti 1A vs 10A)
+    // Komparasi natural untuk teks dan angka (membantu sorting Gelombang & Bantalan seperti Gel 1-1A vs Gel 1-10A)
     const strA = (aValue || "").toString().toLowerCase();
     const strB = (bValue || "").toString().toLowerCase();
     const cmp = strA.localeCompare(strB, undefined, { numeric: true, sensitivity: 'base' });
-    return sortConfig.direction === "asc" ? cmp : -cmp;
+    return effectiveSortConfig.direction === "asc" ? cmp : -cmp;
    });
   }
   return sortableItems;
- }, [data, sortConfig]);
+ }, [data, effectiveSortConfig]);
 
  // Fungsi penanda arah sorting saat klik header
  const requestSort = (key: keyof PesertaData | "originalIndex") => {
+  setUserHasSortedManually(true);
   let direction: "asc" | "desc" = "asc";
   if (sortConfig && sortConfig.key === key && sortConfig.direction === "asc") {
    direction = "desc";
@@ -95,8 +170,8 @@ export default function ScoreTable({data, title}: Props) {
 
  // Icon pembantu agar user tahu kolom sedang disortir ke arah mana
  const getSortIcon = (key: keyof PesertaData | "originalIndex") => {
-  if (!sortConfig || sortConfig.key !== key) return " ↕ ";
-  return sortConfig.direction === "asc" ? " ↑ " : " ↓";
+  if (!effectiveSortConfig || effectiveSortConfig.key !== key) return " ↕ ";
+  return effectiveSortConfig.direction === "asc" ? " ↑ " : " ↓";
  };
 
  if (data.length === 0) {

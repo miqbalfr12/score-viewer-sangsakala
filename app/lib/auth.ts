@@ -65,7 +65,7 @@ export async function verifyRole(pin: string, requestedRole: string): Promise<bo
         const status = (matchedPanitia["Status"] || "").toString().toLowerCase().trim();
         if (!status || status === "aktif" || status === "active") {
           const dbRole = (matchedPanitia["Role"] || matchedPanitia["Peran"] || "").toString().toLowerCase().trim();
-          if (dbRole === normalizedRole || dbRole === "admin" || dbRole === "master") {
+          if (dbRole === normalizedRole || dbRole === "admin" || dbRole === "master" || dbRole === "runner_admin") {
             roleCache.set(cacheKey, { result: true, expiresAt: Date.now() + 30000 });
             return true;
           }

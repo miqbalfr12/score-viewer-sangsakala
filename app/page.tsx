@@ -19,10 +19,9 @@ import TournamentBracket, {
 } from "./components/TournamentBracket";
 
 // ── Server-side in-memory cache ──
-// Mencegah ratusan user serentak membanjiri Google Sheets
 const pageCache = new Map<string, {data: any; expiry: number; staleData?: any}>();
 const PAGE_CACHE_TTL = 10 * 1000; // 10 detik
-const MAX_RETRY = 3;
+const MAX_RETRY = 1; // 🚀 Direct API diutamakan, retry ke Google max 1x tanpa penundaan lama
 
 const SOCKET_URL_SERVER = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
 
@@ -105,52 +104,31 @@ export default async function Home({searchParams}: Props) {
  let showEliminasi = false;
  let showAduan = false;
 
- // ── VPS Single Source of Truth for Stages (Zero-Downtime Fallback) ──
- const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
- let vpsStageConfig: { showKualifikasi: boolean; showEliminasi: boolean; showAduan: boolean } | null = null;
- try {
-  const stageRes = await fetch(`${API_URL}/scores/stages/${kategoriAktif}`, {
-   cache: "no-store",
-  });
-  if (stageRes.ok) {
-   const stageData = await stageRes.json();
-   if (stageData.success && stageData.category) {
-    vpsStageConfig = {
-     showKualifikasi: Boolean(stageData.category.showKualifikasi),
-     showEliminasi: Boolean(stageData.category.showEliminasi),
-     showAduan: Boolean(stageData.category.showAduan),
-    };
-    showKualifikasi = vpsStageConfig.showKualifikasi;
-    showEliminasi = vpsStageConfig.showEliminasi;
-    showAduan = vpsStageConfig.showAduan;
+  const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
+  let vpsStageConfig: { showKualifikasi: boolean; showEliminasi: boolean; showAduan: boolean } | null = null;
+  let localDataLoaded = false;
+  // 🚀 PRIORITAS 1: Ambil data langsung dari sangsakala-api (PostgreSQL VPS Single Source of Truth)
+  try {
+   const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}`, {
+    cache: "no-store",
+   });
+   if (res.ok) {
+    const json = await res.json();
+    if (json.success) {
+     parsedPendaftarData = json.parsedPendaftarData || [];
+     parsedPesertaData = json.parsedPesertaData || [];
+     parsedEliminasiData = json.parsedEliminasiData || [];
+     parsedAduanData = json.parsedAduanData || null;
+     showKualifikasi = Boolean(json.category.showKualifikasi);
+     showEliminasi = Boolean(json.category.showEliminasi);
+     showAduan = Boolean(json.category.showAduan);
+     vpsStageConfig = { showKualifikasi, showEliminasi, showAduan };
+     localDataLoaded = true;
+    }
    }
+  } catch (err: any) {
+   console.warn(`[score-viewer] ⚠️ Local API error (${err.message}), beralih ke fallback Google Sheets...`);
   }
- } catch (err) {
-  // VPS offline, lanjut membaca kolom gap di Google Sheets
- }
-
- let localDataLoaded = false;
- // 🚀 PRIORITAS 1: Ambil data dari sangsakala-api (PostgreSQL VPS Single Source of Truth)
- try {
-  const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}`, {
-   cache: "no-store",
-  });
-  if (res.ok) {
-   const json = await res.json();
-   if (json.success) {
-    parsedPendaftarData = json.parsedPendaftarData || [];
-    parsedPesertaData = json.parsedPesertaData || [];
-    parsedEliminasiData = json.parsedEliminasiData || [];
-    parsedAduanData = json.parsedAduanData || null;
-    showKualifikasi = Boolean(json.category.showKualifikasi);
-    showEliminasi = Boolean(json.category.showEliminasi);
-    showAduan = Boolean(json.category.showAduan);
-    localDataLoaded = true;
-   }
-  }
- } catch (err: any) {
-  console.warn(`[score-viewer] ⚠️ Local API error (${err.message}), beralih ke fallback Google Sheets...`);
- }
 
  if (!localDataLoaded) {
   try {
@@ -913,10 +891,10 @@ export default async function Home({searchParams}: Props) {
    </header>
 
    <div className="max-w-7xl mx-auto px-4 mt-6">
-    {/* TIMELINE ACARA */}
-    <div className="mb-6">
+    {/* TIMELINE ACARA (HIDDEN) */}
+    {/* <div className="mb-6">
      <EventTimeline />
-    </div>
+    </div> */}
 
     {/* SPONSOR */}
     <SponsorMarquee />

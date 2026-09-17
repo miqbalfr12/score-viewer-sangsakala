@@ -215,6 +215,17 @@ export async function POST(request: Request) {
 
       if (targetPhone) {
         try {
+          const tiketPesan =
+            (isResend ? `[KIRIM ULANG] ` : ``) +
+            `*E-TICKET RESMI INDONESIA HORSEBOW COMPETITION 2026*\n\n` +
+            `👤 Nama Atlet: *${athleteName}*\n` +
+            `🆔 ID Peserta: *${idPeserta}*\n` +
+            `🏹 Kategori: *${p["Kategori"] || "-"}*\n` +
+            `🎯 G-BT: *${p["gbtKualLabel"] || "Sesuai Jadwal"}*\n\n` +
+            `Lihat detail tiket, barcode & cetak mandiri di Dashboard:\n` +
+            `🔗 ${BASE_URL}/dashboard?peserta=${idPeserta}${extraNote}\n\n` +
+            `_Simpan pesan ini sebagai bukti pendaftaran & registrasi ulang saat kompetisi._`;
+
           const waRes = await fetch(WA_BOT_URL, {
             method: "POST",
             headers: {
@@ -223,14 +234,7 @@ export async function POST(request: Request) {
             },
             body: JSON.stringify({
               nomor: targetPhone,
-              pesan:
-                (isResend ? `[KIRIM ULANG] ` : ``) +
-                `E-Ticket: *${athleteName}* (${idPeserta})\n\nDashboard Individu: ${BASE_URL}/dashboard?peserta=${idPeserta}${extraNote}`,
-              file: {
-                mimetype: "application/pdf",
-                filename: `E-Ticket_${cleanName}.pdf`,
-                data: base64Pdf,
-              },
+              pesan: tiketPesan,
             }),
           });
           const waData = await waRes.json().catch(() => null);
