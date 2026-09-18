@@ -132,36 +132,9 @@ export function MaintenanceOverlay() {
     return null;
   }
 
-  // If maintenance is enabled AND user has bypass (Admin / VIP), show floating indicator
+  // If maintenance is enabled AND user has bypass (Admin / VIP), hide overlay & floating indicator completely
   if (isBypassed) {
-    return (
-      <div className="fixed bottom-4 right-4 z-[99999] pointer-events-auto">
-        <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-slate-900/95 text-slate-200 border border-amber-500/40 shadow-2xl backdrop-blur-md text-xs font-medium animate-in fade-in slide-in-from-bottom-3 duration-300">
-          <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0" />
-          {bypassType === "admin" ? (
-            <>
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>Mode Maintenance Aktif (Bypass Admin)</span>
-              <a
-                href={
-                  typeof window !== "undefined" && window.location.hostname.endsWith("sangsakala.com")
-                    ? "https://admin.sangsakala.com/settings"
-                    : "http://localhost:3005/settings"
-                }
-                className="ml-1 text-[11px] text-amber-400 underline hover:text-amber-300 flex items-center gap-0.5"
-              >
-                Settings <ExternalLink className="w-2.5 h-2.5" />
-              </a>
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
-              <span>Akses VIP Aktif (Bypass Mode)</span>
-            </>
-          )}
-        </div>
-      </div>
-    );
+    return null;
   }
 
   // Fullscreen Uncloseable Modal Overlay for standard visitors
