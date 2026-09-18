@@ -21,6 +21,9 @@ const sponsors = [
  "dna-ciamis.png",
  "IOD.png",
  "R2Project.png",
+ "zee.png",
+ "Enagic.png",
+ "Khoirrumah.png",
 ];
 
 export default function SponsorMarquee() {
