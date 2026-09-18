@@ -370,32 +370,41 @@ export default function RunnerPage() {
   }
  };
 
- const stopPhotoCamera = () => {
-  if (streamRef.current) {
-   streamRef.current.getTracks().forEach((track) => track.stop());
-   streamRef.current = null;
-  }
- };
-
- useEffect(() => {
-  if (isAuthenticated) {
-   if (scanMode === "qr") {
-    stopPhotoCamera();
-    startScanner();
-   } else if (scanMode === "photo") {
-    stopScanner();
-    startPhotoCamera();
-   } else {
-    stopScanner();
-    stopPhotoCamera();
-   }
-  }
-
-  return () => {
-   stopScanner();
-   stopPhotoCamera();
+  const stopPhotoCamera = () => {
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
   };
- }, [isAuthenticated, scanMode]);
+
+  useEffect(() => {
+    let timer: any;
+    if (isAuthenticated) {
+      if (scanMode === "qr") {
+        stopPhotoCamera();
+        timer = setTimeout(() => {
+          startScanner();
+        }, 150);
+      } else if (scanMode === "photo") {
+        stopScanner();
+        timer = setTimeout(() => {
+          startPhotoCamera();
+        }, 150);
+      } else {
+        stopScanner();
+        stopPhotoCamera();
+      }
+    }
+
+    return () => {
+      if (timer) clearTimeout(timer);
+      stopScanner();
+      stopPhotoCamera();
+    };
+  }, [isAuthenticated, scanMode]);
 
  const handleQrSuccess = async (encodedText: string) => {
   try {
@@ -491,34 +500,49 @@ export default function RunnerPage() {
   }
  };
 
- const capturePhoto = () => {
-  if (videoRef.current && canvasRef.current) {
-   const video = videoRef.current;
-   const canvas = canvasRef.current;
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
 
-   canvas.width = video.videoWidth;
-   canvas.height = video.videoHeight;
+      let width = video.videoWidth || 1280;
+      let height = video.videoHeight || 720;
 
-   const context = canvas.getContext("2d");
-   if (context) {
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
-    setPhotoBase64(dataUrl);
-    setPhotoName(
-     "Score_" +
-      scannedId +
-      "_" +
-      tahapan +
-      "_" +
-      rambahan +
-      "_" +
-      Date.now() +
-      ".jpg",
-    );
-    setScanMode("preview");
-   }
-  }
- };
+      // Scale down image dimensions to max 1280px to prevent mobile browser memory exhaustion (Aw Snap crash)
+      const maxDim = 1280;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const context = canvas.getContext("2d");
+      if (context) {
+        context.drawImage(video, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+        setPhotoBase64(dataUrl);
+        setPhotoName(
+          "Score_" +
+            scannedId +
+            "_" +
+            tahapan +
+            "_" +
+            rambahan +
+            "_" +
+            Date.now() +
+            ".jpg",
+        );
+        setScanMode("preview");
+      }
+    }
+  };
 
  const [bgUploadError, setBgUploadError] = useState<{
   id: string;
@@ -570,12 +594,10 @@ export default function RunnerPage() {
      playBeep("success");
      toast.success(`Scorecard ${currentName} (${currentId}) berhasil diunggah!`);
      
-     // Emit to Socket server that new data is available
+     // Emit to existing Socket connection
      try {
-       const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002";
-       const newSocket = io(socketUrl);
-       newSocket.on("connect", () => {
-         newSocket.emit("new_queue_item", {
+       if (socket && socket.connected) {
+         socket.emit("new_queue_item", {
            idPeserta: currentId,
            namaPeserta: currentName,
            kategori: kategori,
@@ -583,11 +605,7 @@ export default function RunnerPage() {
            arrow: arrowCount,
            arrowCount: arrowCount,
          });
-         setTimeout(() => newSocket.disconnect(), 500);
-       });
-       
-       // Fallback disconnect just in case it hangs
-       setTimeout(() => newSocket.disconnect(), 5000);
+       }
      } catch (err) {
        console.error("Socket error", err);
      }
