@@ -505,28 +505,13 @@ export default function RunnerPage() {
       const video = videoRef.current;
       const canvas = canvasRef.current;
 
-      let width = video.videoWidth || 1280;
-      let height = video.videoHeight || 720;
-
-      // Scale down image dimensions to max 1280px to prevent mobile browser memory exhaustion (Aw Snap crash)
-      const maxDim = 1280;
-      if (width > maxDim || height > maxDim) {
-        if (width > height) {
-          height = Math.round((height * maxDim) / width);
-          width = maxDim;
-        } else {
-          width = Math.round((width * maxDim) / height);
-          height = maxDim;
-        }
-      }
-
-      canvas.width = width;
-      canvas.height = height;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
 
       const context = canvas.getContext("2d");
       if (context) {
-        context.drawImage(video, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
         setPhotoBase64(dataUrl);
         setPhotoName(
           "Score_" +
