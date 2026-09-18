@@ -439,9 +439,10 @@ export default function DataEntryPage() {
   const rawTahapan = submittedItem["Tahapan"] || "";
   const cleanTahapanStr = rawTahapan.replace(/\|\d+/, "");
   const tahapanParts = cleanTahapanStr.split(" - ");
-  const tahapan = tahapanParts[0] || "KUALIFIKASI";
-  const rambahan = tahapanParts[1] || "Rambahan 1";
-  const rambahanNumber = parseInt(rambahan.replace(/\D/g, "") || "1", 10);
+  // Extract the last part as rambahan, and join the rest as tahapan
+  const rambahan = tahapanParts.length > 1 ? tahapanParts.pop() : "Rambahan 1";
+  const tahapan = tahapanParts.length > 0 ? tahapanParts.join(" - ") : "KUALIFIKASI";
+  const rambahanNumber = parseInt(String(rambahan).replace(/\D/g, "") || "1", 10);
 
   const pin = sessionStorage.getItem("panitia_pin");
 
