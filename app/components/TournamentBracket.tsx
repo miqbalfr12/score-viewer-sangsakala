@@ -287,6 +287,9 @@ function PRow({
   const winText   = isJuara3 ? "text-orange-700" : "text-red-700";
   const scoreBg   = isJuara3 ? "bg-orange-100" : "bg-red-100";
 
+  const soDetail  = p.details?.find(d => d.header === "SO");
+  const hasSo     = Boolean(!isEmpty && soDetail && soDetail.value && soDetail.value !== "—" && soDetail.value.trim() !== "");
+
   return (
     <div
       className={`flex items-center flex-1 min-h-0 ${p.isWinner ? winBg : "bg-white"}`}
@@ -294,10 +297,10 @@ function PRow({
     >
       {/* Label */}
       <div
-        className={`text-xs font-bold text-center shrink-0 border-r border-gray-100 h-full flex items-center justify-center ${
-          p.isWinner ? winText : "text-gray-400"
+        className={`text-[11px] font-mono font-bold text-center shrink-0 border-r border-gray-100 h-full flex items-center justify-center px-1 ${
+          p.isWinner ? winText : "text-gray-500 bg-gray-50/50"
         }`}
-        style={{ width: 36 }}
+        style={{ width: 48, minWidth: 48 }}
       >
         {p.label || ""}
       </div>
@@ -317,6 +320,21 @@ function PRow({
           </>
         )}
       </div>
+
+      {/* Shoot-Off Badge (Hanya jika terjadi SO) */}
+      {hasSo && (
+        <div className="shrink-0 px-1 flex items-center justify-center">
+          <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+            p.isWinner
+              ? isJuara3
+                ? "bg-orange-200 border-orange-300 text-orange-800"
+                : "bg-red-200 border-red-300 text-red-800"
+              : "bg-gray-100 border-gray-300 text-gray-600"
+          }`}>
+            SO: {soDetail?.value}
+          </span>
+        </div>
+      )}
 
       {/* Score */}
       <div

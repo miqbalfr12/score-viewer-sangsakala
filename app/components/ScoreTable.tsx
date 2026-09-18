@@ -16,8 +16,16 @@ export type PesertaData = {
  nama: string;
  kontingen: string;
  totalSkor: string | number;
+ jmlPlus?: number;
+ jml6?: number;
+ jml5?: number;
  rank: string | number;
  rambahanData: RambahanData[];
+ shootoffScore?: string | null;
+ shootoffClosest?: boolean;
+ isShootoffDone?: boolean;
+ needsShootoff?: boolean;
+ shootoffNotes?: string | null;
 };
 
 type Props = {
@@ -238,7 +246,17 @@ export default function ScoreTable({data, title}: Props) {
           } hover:bg-red-100 group`}>
           {/* Rank */}
           <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold text-red-600 bg-red-50/50">
-           {peserta.rank || "-"}
+           <div className="flex flex-col items-center justify-center gap-1">
+            <span>{peserta.rank || "-"}</span>
+            {peserta.isShootoffDone && peserta.shootoffScore && (
+             <span
+              title={`Nilai Panah Shoot-Off: ${peserta.shootoffScore}${peserta.shootoffClosest ? ' (Closest to Center)' : ''}`}
+              className="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-400 shadow-2xs inline-flex items-center gap-0.5 tracking-tight"
+             >
+              SO: {peserta.shootoffScore}{peserta.shootoffClosest ? "*" : ""}
+             </span>
+            )}
+           </div>
           </td>
           {/* No Urut (Desktop) */}
           <td className="p-3 border border-gray-300 whitespace-nowrap text-center hidden md:table-cell">
@@ -307,73 +325,135 @@ export default function ScoreTable({data, title}: Props) {
                <div><span className="font-semibold text-gray-500">G-BT:</span> {peserta.gbt && peserta.gbt !== "-" ? peserta.gbt : (peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan : (peserta.gelombang && peserta.bantalan ? `${peserta.gelombang}-${peserta.bantalan}` : "-"))}</div>
              </div>
              
-             <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
-              <h3 className="font-bold text-red-600 mb-3 border-b pb-2">
-               Detail {title || "Kualifikasi"} - {peserta.nama}
-              </h3>
-              {peserta.rambahanData.length > 0 ? (() => {
-               const maxArrows = Math.max(
-                 ...peserta.rambahanData.map((r) => (r.arrows ? r.arrows.length : 0)),
-                 0
-               );
-               const arrowCount = maxArrows > 0 ? maxArrows : 6;
-               const arrowHeaders = Array.from({ length: arrowCount }, (_, i) => `A${i + 1}`);
+              <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
+               {(() => {
+                const countPlus = peserta.jmlPlus ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "+" || String(a).trim().toUpperCase() === "X").length, 0);
+                const count6 = peserta.jml6 ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "6").length, 0);
+                const count5 = peserta.jml5 ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "5").length, 0);
 
-               return (
-                <div className="overflow-x-auto">
-                 <table className="w-full text-sm border-collapse">
-                  <thead className="bg-gray-200 text-gray-700">
-                   <tr>
-                    <th className="p-2 border border-gray-300 text-center w-32">
-                     Rambahan Ke-
-                    </th>
-                    {arrowHeaders.map((hdr, i) => (
-                     <th
-                      key={i}
-                      className="p-2 border border-gray-300 text-center">
-                      {hdr}
+                return (
+                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b pb-2">
+                  <h3 className="font-bold text-red-600 text-base">
+                   Detail {title || "Kualifikasi"} - {peserta.nama}
+                  </h3>
+                   {/* Tie-breaker badges: Total, Jml +, Jml 6, Jml 5, Shoot-Off */}
+                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="bg-red-50 text-red-700 font-bold px-2 py-1 rounded border border-red-200 shadow-xs">
+                     Total: {peserta.totalSkor || "0"}
+                    </span>
+                    <span className="bg-amber-100 text-amber-900 font-bold px-2 py-1 rounded border border-amber-300 shadow-xs flex items-center gap-1">
+                     <span>🎯 Jml (+):</span> <span>{countPlus}</span>
+                    </span>
+                    <span className="bg-blue-50 text-blue-800 font-semibold px-2 py-1 rounded border border-blue-200">
+                     Jml (6): {count6}
+                    </span>
+                    <span className="bg-emerald-50 text-emerald-800 font-semibold px-2 py-1 rounded border border-emerald-200">
+                     Jml (5): {count5}
+                    </span>
+                    {peserta.isShootoffDone && peserta.shootoffScore && (
+                     <span className="bg-amber-100 text-amber-950 font-bold px-2 py-1 rounded border border-amber-400 shadow-xs flex items-center gap-1.5">
+                      <span>🎯 Nilai SO:</span>
+                      <span className="font-extrabold bg-amber-200 px-1.5 py-0.5 rounded text-amber-950">{peserta.shootoffScore}</span>
+                      {peserta.shootoffClosest && (
+                       <span className="text-[10px] bg-amber-400 text-amber-950 px-1 py-0.2 rounded font-black uppercase tracking-tight">
+                        Closest 🎯
+                       </span>
+                      )}
+                      {peserta.shootoffNotes && (
+                       <span className="text-[11px] text-amber-800 italic font-normal">({peserta.shootoffNotes})</span>
+                      )}
+                     </span>
+                    )}
+                   </div>
+                 </div>
+                );
+               })()}
+
+               {peserta.rambahanData.length > 0 ? (() => {
+                const maxArrows = Math.max(
+                  ...peserta.rambahanData.map((r) => (r.arrows ? r.arrows.length : 0)),
+                  0
+                );
+                const arrowCount = maxArrows > 0 ? maxArrows : 6;
+                const arrowHeaders = Array.from({ length: arrowCount }, (_, i) => `A${i + 1}`);
+
+                return (
+                 <div className="overflow-x-auto">
+                  <table className="w-full text-sm border-collapse">
+                   <thead className="bg-gray-200 text-gray-700">
+                    <tr>
+                     <th className="p-2 border border-gray-300 text-center w-32">
+                      Rambahan Ke-
                      </th>
-                    ))}
-                    <th className="p-2 border border-gray-300 text-center font-bold w-24">
-                     Total
-                    </th>
-                   </tr>
-                  </thead>
-                  <tbody>
-                   {peserta.rambahanData.map((rambahan, rIdx) => (
-                    <tr
-                     key={rIdx}
-                     className="hover:bg-gray-50">
-                     <td className="p-2 border border-gray-300 text-center font-semibold text-gray-600">
-                      {rambahan.nomor}
-                     </td>
-                     {arrowHeaders.map((_, aIdx) => {
-                      const score = rambahan.arrows?.[aIdx];
-                      return (
-                       <td
-                        key={aIdx}
-                        className="p-2 border border-gray-300 text-center">
-                        {score !== undefined && score !== null && score !== "" ? score : "-"}
-                       </td>
-                      );
-                     })}
-                     <td className="p-2 border border-gray-300 text-center font-bold text-red-600 bg-red-50">
-                      {rambahan.totalRambahan === "" || rambahan.totalRambahan === undefined
-                       ? "-"
-                       : rambahan.totalRambahan}
-                     </td>
+                     {arrowHeaders.map((hdr, i) => (
+                      <th
+                       key={i}
+                       className="p-2 border border-gray-300 text-center">
+                       {hdr}
+                      </th>
+                     ))}
+                     <th className="p-2 border border-gray-300 text-center font-bold w-24">
+                      Total
+                     </th>
                     </tr>
-                   ))}
-                  </tbody>
-                 </table>
-                </div>
-               );
-              })() : (
-               <p className="text-gray-500 italic text-center py-2">
-                Belum ada data rambahan.
-               </p>
-              )}
-             </div>
+                   </thead>
+                   <tbody>
+                    {peserta.rambahanData.map((rambahan, rIdx) => (
+                     <tr
+                      key={rIdx}
+                      className="hover:bg-gray-50">
+                      <td className="p-2 border border-gray-300 text-center font-semibold text-gray-600">
+                       {rambahan.nomor}
+                      </td>
+                      {arrowHeaders.map((_, aIdx) => {
+                       const score = rambahan.arrows?.[aIdx];
+                       const strScore = score !== undefined && score !== null && score !== "" ? String(score).trim() : "-";
+                       const isPlus = strScore === "+" || strScore.toUpperCase() === "X";
+                       const is6 = strScore === "6";
+                       const is5 = strScore === "5";
+                       const isMiss = strScore.toUpperCase() === "M";
+
+                       return (
+                        <td
+                         key={aIdx}
+                         className={`p-2 border border-gray-300 text-center whitespace-nowrap ${
+                          isPlus
+                           ? "bg-amber-50"
+                           : is6
+                           ? "text-blue-700 font-bold"
+                           : is5
+                           ? "text-emerald-700 font-bold"
+                           : isMiss
+                           ? "text-gray-400 italic"
+                           : ""
+                         }`}>
+                         {isPlus ? (
+                          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950 font-extrabold text-xs sm:text-sm border border-amber-300 shadow-xs">
+                           6 (+)
+                          </span>
+                         ) : (
+                          strScore
+                         )}
+                        </td>
+                       );
+                      })}
+                      <td className="p-2 border border-gray-300 text-center font-bold text-red-600 bg-red-50">
+                       {rambahan.totalRambahan === "" || rambahan.totalRambahan === undefined
+                        ? "-"
+                        : rambahan.totalRambahan}
+                      </td>
+                     </tr>
+                    ))}
+                   </tbody>
+                  </table>
+                 </div>
+                );
+               })() : (
+                <p className="text-gray-500 italic text-center py-2">
+                 Belum ada data rambahan.
+                </p>
+               )}
+              </div>
             </div>
            </div>
           </div>

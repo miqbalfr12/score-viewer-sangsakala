@@ -180,6 +180,7 @@ export default function ControllerPage() {
   "Rambahan 4",
   "Rambahan 5",
   "Rambahan 6",
+  "Rambahan 7",
  ];
 
  if (isAuthChecking) {
@@ -280,7 +281,7 @@ export default function ControllerPage() {
       <h3 className="text-xl font-bold border-b border-gray-800 pb-2">
        Ganti Status / Rambahan
       </h3>
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
        {rambahanOptions.map((opt) => (
         <button
          key={opt}

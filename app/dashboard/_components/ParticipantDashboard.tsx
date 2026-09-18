@@ -536,13 +536,23 @@ function CategoryCard({card}: {card: CategoryScore}) {
               <td className="p-2 border border-gray-300 text-center font-semibold text-gray-700">
                {r.nomor}
               </td>
-              {r.arrows.map((score, aIdx) => (
-               <td
-                key={aIdx}
-                className="p-2 border border-gray-300 text-center text-gray-600">
-                {score === "" ? "-" : score}
-               </td>
-              ))}
+               {r.arrows.map((score, aIdx) => {
+                const s = score === "" || score === null || score === undefined ? "-" : String(score).trim();
+                const isPlus = s === "+" || s.toUpperCase() === "X";
+                return (
+                 <td
+                  key={aIdx}
+                  className={`p-2 border border-gray-300 text-center ${isPlus ? "bg-amber-50 font-bold" : "text-gray-600"}`}>
+                  {isPlus ? (
+                   <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950 font-extrabold text-xs border border-amber-300">
+                    6 (+)
+                   </span>
+                  ) : (
+                   s
+                  )}
+                 </td>
+                );
+               })}
               <td className="p-2 border border-gray-300 text-center font-bold text-red-600 bg-red-50/50">
                {r.totalRambahan === "" ? "0" : r.totalRambahan}
               </td>

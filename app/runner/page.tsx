@@ -688,25 +688,25 @@ export default function RunnerPage() {
  };
 
  return (
-   <div className="min-h-screen bg-gray-900 flex flex-col">
-    <div className="p-4 bg-gray-800 text-white flex justify-between items-center shadow-md z-30">
-       <h1 className="font-bold">Runner Score</h1>
-       <div className="flex gap-2">
-         <button
-          onClick={loadHistory}
-          className="text-xs bg-blue-600 px-3 py-1 rounded hover:bg-blue-700">
-          History
-         </button>
-         <button
-          onClick={() => {
-           sessionStorage.removeItem("panitia_pin");
-           setIsAuthenticated(false);
-          }}
-          className="text-xs bg-red-600 px-3 py-1 rounded">
-          Logout
-         </button>
-       </div>
-    </div>
+    <div className="h-screen h-[100dvh] max-h-[100dvh] bg-gray-900 flex flex-col overflow-hidden select-none">
+     <div className="p-3 sm:p-4 bg-gray-800 text-white flex justify-between items-center shadow-md z-30 flex-shrink-0">
+        <h1 className="font-bold text-base sm:text-lg">Runner Score</h1>
+        <div className="flex gap-2">
+          <button
+           onClick={loadHistory}
+           className="text-xs bg-blue-600 px-3 py-1.5 rounded hover:bg-blue-700 font-medium">
+           History
+          </button>
+          <button
+           onClick={() => {
+            sessionStorage.removeItem("panitia_pin");
+            setIsAuthenticated(false);
+           }}
+           className="text-xs bg-red-600 px-3 py-1.5 rounded hover:bg-red-700 font-medium">
+           Logout
+          </button>
+        </div>
+     </div>
 
     {showHistory && (
       <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
@@ -848,7 +848,7 @@ export default function RunnerPage() {
       </div>
     )}
 
-    <div className="flex-1 flex flex-col items-center justify-center relative overflow-hidden bg-black" onDoubleClick={toggleCamera}>
+    <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center relative overflow-hidden bg-black" onDoubleClick={toggleCamera}>
      <div
       className={`absolute inset-0 w-full h-full flex flex-col items-center justify-center ${scanMode === "qr" ? "block" : "hidden"}`}>
      <style
@@ -893,8 +893,8 @@ export default function RunnerPage() {
         </div>
 
         {(allowManualRambahan || ["runner_admin", "master", "admin"].includes(sessionStorage.getItem("panitia_role") || "")) && showRambahanPicker && (
-        <div className="mt-2 pt-2 border-t border-gray-700 w-full grid grid-cols-3 gap-1.5 animate-in fade-in">
-         {["Rambahan 1", "Rambahan 2", "Rambahan 3", "Rambahan 4", "Rambahan 5", "Rambahan 6"].map((r) => (
+        <div className="mt-2 pt-2 border-t border-gray-700 w-full grid grid-cols-4 gap-1.5 animate-in fade-in">
+         {["Rambahan 1", "Rambahan 2", "Rambahan 3", "Rambahan 4", "Rambahan 5", "Rambahan 6", "Rambahan 7"].map((r) => (
           <button
            key={r}
            onClick={() => {
@@ -980,57 +980,75 @@ export default function RunnerPage() {
     </div>
 
     {scanMode === "preview" && (
-     <div className="w-full h-full flex flex-col p-4 bg-gray-900 z-10 relative">
-      <div className="bg-gray-800 rounded-xl p-4 mb-4 border border-gray-700 flex-shrink-0">
-       <h3 className="text-lg font-bold text-white">Preview Foto Scorecard</h3>
-       <p className="text-sm text-blue-400 mt-1">
-        {scannedName ? `${scannedName} (${scannedId})` : scannedId} - {formatKategori(kategori)}
-       </p>
-       <p className="text-xs text-gray-400">
-        {tahapan} - {rambahan} {arrowCount ? `(${arrowCount} Arrow)` : ""}
+     <div className="absolute inset-0 w-full h-full flex flex-col p-2.5 sm:p-4 bg-gray-900 z-30 overflow-hidden">
+      {/* Header Info */}
+      <div className="bg-gray-800 rounded-lg p-2.5 sm:p-3 border border-gray-700 flex-shrink-0 shadow">
+       <div className="flex justify-between items-start">
+        <div className="pr-2 min-w-0 flex-1">
+         <h3 className="text-sm sm:text-base font-bold text-white leading-tight">Preview Foto Scorecard</h3>
+         <p className="text-xs sm:text-sm text-blue-400 font-semibold mt-0.5 truncate">
+          {scannedName ? `${scannedName} (${scannedId})` : scannedId} - {formatKategori(kategori)}
+         </p>
+        </div>
+        <span className="text-[10px] sm:text-xs bg-blue-900/60 text-blue-300 font-bold px-2 py-0.5 rounded border border-blue-700/50 shrink-0">
+         {rambahan}
+        </span>
+       </div>
+       <p className="text-[11px] text-gray-400 mt-0.5">
+        {tahapan} {arrowCount ? `• ${arrowCount} Arrow` : ""}
        </p>
       </div>
 
-      <div className="flex-1 bg-black rounded-lg overflow-hidden border border-gray-700 flex items-center justify-center relative">
+      {/* Image Preview Container - shrinkable, fits in viewport without scrolling */}
+      <div className="flex-1 min-h-0 w-full bg-black rounded-lg overflow-hidden border border-gray-700 flex items-center justify-center relative my-2">
        <img
         src={photoBase64}
         alt="Preview"
-        className="max-h-full max-w-full object-contain"
+        className="w-full h-full max-h-full max-w-full object-contain pointer-events-none"
        />
       </div>
 
       {uploadError && (
-       <div className="mt-4 p-3 bg-red-900/50 text-red-200 rounded-lg text-sm text-center">
+       <div className="mb-2 p-2 bg-red-900/60 border border-red-700 text-red-200 rounded-lg text-xs text-center flex-shrink-0">
         {uploadError}
        </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4 mt-4 flex-shrink-0">
+      {/* Buttons - anchored at bottom within view */}
+      <div className="grid grid-cols-2 gap-3 flex-shrink-0 pb-1 sm:pb-2">
        <button
         onClick={() => setScanMode("photo")}
-        className="bg-gray-700 text-white font-bold py-4 rounded-lg hover:bg-gray-600">
-        Foto Ulang
+        className="bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-xl text-sm sm:text-base transition-colors flex items-center justify-center gap-1.5 shadow active:scale-[0.98]">
+        <span>🔄</span> Foto Ulang
        </button>
        <button
         onClick={handleSubmitScorecard}
         disabled={isUploading}
-        className="bg-green-600 text-white font-bold py-4 rounded-lg hover:bg-green-700 disabled:opacity-50">
-        {isUploading ? "Mengunggah..." : "Kirim Data"}
+        className="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white font-bold py-3 px-4 rounded-xl text-sm sm:text-base shadow-lg transition-colors flex items-center justify-center gap-1.5 active:scale-[0.98]">
+        {isUploading ? (
+         <>
+          <span className="inline-block animate-spin">⏳</span> Mengunggah...
+         </>
+        ) : (
+         <>
+          <span>📤</span> Kirim Data
+         </>
+        )}
        </button>
       </div>
      </div>
     )}
 
     {scanMode === "success" && (
-     <div className="w-full max-w-md bg-white rounded-xl shadow-xl p-8 text-center animate-in fade-in z-10">
-      <div className="text-green-500 text-6xl mb-4">✅</div>
-      <h2 className="text-2xl font-bold text-gray-800">Terkirim!</h2>
-      <p className="text-gray-600 mb-6">
+     <div className="w-full max-w-sm mx-4 bg-white rounded-xl shadow-xl p-6 sm:p-8 text-center animate-in fade-in z-10">
+      <div className="text-green-500 text-5xl sm:text-6xl mb-3 sm:mb-4">✅</div>
+      <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Terkirim!</h2>
+      <p className="text-gray-600 text-sm sm:text-base mb-6">
        Scorecard sudah masuk antrean Data Entry.
       </p>
       <button
        onClick={resetScanner}
-       className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg">
+       className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow transition-colors">
        Scan Peserta Berikutnya
       </button>
      </div>
