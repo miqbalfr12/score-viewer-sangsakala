@@ -72,10 +72,13 @@ export default function CertificateTab({
       ? rawJuara
       : `PESERTA ${catName.toUpperCase()}`;
 
-  // Helper untuk membersihkan nama babak (hapus kata 'Emas')
+  // Helper untuk membersihkan nama babak (hapus kata 'Emas' dan '(Juara 1 & 2)')
   const cleanRound = (r: string) => {
     if (!r) return "-";
-    return r.replace(/Final Emas/gi, "Final").replace(/Emas/gi, "").trim();
+    let text = r.replace(/Final Emas/gi, "Final").replace(/Emas/gi, "");
+    text = text.replace(/\s*\(Juara\s*1\s*&\s*2\)/gi, "");
+    text = text.replace(/\s*\(Juara\s*3\s*&\s*4\)/gi, "");
+    return text.trim();
   };
 
   // RENDER PAGE 1: Sertifikat Turnamen
