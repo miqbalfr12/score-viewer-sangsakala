@@ -1,374 +1,703 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Printer } from "lucide-react";
 
 export default function CertificateTab({
   card,
-  participant
+  participant,
 }: {
   card: any;
   participant: any;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handlePrint = () => {
     window.print();
   };
 
-  const rawUniqueId = card.uniqueId || "000000";
-  const formattedUniqueId = rawUniqueId.startsWith("P-") ? rawUniqueId : `P-${rawUniqueId}`;
+  // 1. Resolve Participant Data with robust fallbacks
+  const participantName =
+    participant?.["Nama Atlet"] ||
+    participant?.["Name"] ||
+    participant?.["Nama Peserta"] ||
+    participant?.name ||
+    card?.name ||
+    "-";
 
-  // Use actual certificate number from DB, or fallback
-  const certNumber = card.certificateNumber || `000/IHC/${formattedUniqueId}/IX-2026`;
+  const participantKontingen =
+    participant?.["Klub"] ||
+    participant?.["Kontingen"] ||
+    participant?.kontingen ||
+    card?.kontingen ||
+    "-";
 
-  const catName = card.kategoriNama || "Horsebow";
-  const juaraLabel = card.juaraLabel || `PESERTA ${catName.toUpperCase()}`;
+  const rawUniqueId =
+    card?.uniqueId ||
+    participant?.["ID Peserta"] ||
+    participant?.uniqueId ||
+    "000000";
+
+  const formattedUniqueId = rawUniqueId.startsWith("P-")
+    ? rawUniqueId
+    : `P-${rawUniqueId}`;
+
+  // Find matching categoryDetail from participant if available
+  const catDetail = Array.isArray(participant?.categoriesDetail)
+    ? participant.categoriesDetail.find(
+        (cd: any) =>
+          (cd.slug && card.kategoriKey && cd.slug === card.kategoriKey) ||
+          (cd.name && card.kategoriNama && cd.name === card.kategoriNama)
+      )
+    : null;
+
+  const catName =
+    card?.kategoriNama || catDetail?.name || card?.kategoriKey || "Horsebow";
+
+  // Use certificate number from DB (card or catDetail), fallback to structured ID
+  const certNumber =
+    card?.certificateNumber ||
+    catDetail?.certificateNumber ||
+    `000/IHC/${formattedUniqueId}/IX-2026`;
+
+  // Use custom juara label if present, otherwise default to PESERTA
+  const rawJuara = card?.juaraLabel || catDetail?.juaraLabel;
+  const juaraLabel =
+    rawJuara && rawJuara !== "-"
+      ? rawJuara
+      : `PESERTA ${catName.toUpperCase()}`;
+
+  // RENDER PAGE 1: Sertifikat Turnamen
+  const renderCertificatePage = (isPrint = false) => (
+    <div
+      className={`relative bg-white w-[297mm] h-[210mm] overflow-hidden ${
+        isPrint ? "print-page" : "shadow-2xl mx-auto"
+      }`}
+      style={{
+        width: "297mm",
+        height: "210mm",
+        boxSizing: "border-box",
+      }}
+    >
+      {/* Background Sertifikat */}
+      <img
+        src="/bg-sertifikat-ihc-01.png"
+        alt="Background"
+        className="absolute inset-0 w-full h-full object-cover z-0"
+      />
+
+      {/* Dynamic Text Container */}
+      <div className="absolute inset-0 z-10">
+        {/* Heading SERTIFIKAT */}
+        <div
+          className="absolute text-black"
+          style={{
+            top: "4.4%",
+            left: "7%",
+            fontFamily: "'Poppins', sans-serif",
+            fontWeight: 600,
+            fontSize: "53.491pt",
+            letterSpacing: "0.5px",
+          }}
+        >
+          SERTIFIKAT
+        </div>
+
+        {/* Nomor Sertifikat */}
+        <div
+          className="absolute text-slate-800"
+          style={{
+            top: "15%",
+            left: "7%",
+            fontFamily: "'Poppins', sans-serif",
+            fontWeight: 300,
+            fontSize: "14.892pt",
+            letterSpacing: "0.5px",
+          }}
+        >
+          {certNumber}
+        </div>
+
+        {/* JUARA X KATEGORI */}
+        <div
+          className="absolute text-black"
+          style={{
+            top: "26%",
+            left: "7%",
+            fontFamily: "'Poppins', sans-serif",
+            fontWeight: 400,
+            fontStyle: "italic",
+            fontSize: "43.715pt",
+            letterSpacing: "2px",
+            lineHeight: 1.1,
+            maxWidth: "86%",
+          }}
+        >
+          {juaraLabel}
+        </div>
+
+        {/* "Dengan bangga dianugerahkan kepada:" */}
+        <div
+          className="absolute text-slate-800"
+          style={{
+            top: "35%",
+            left: "7%",
+            fontFamily: "'Poppins', sans-serif",
+            fontWeight: 300,
+            fontStyle: "italic",
+            fontSize: "11pt",
+          }}
+        >
+          Dengan bangga dianugerahkan kepada:
+        </div>
+
+        {/* Nama Peserta — Ernie / Caveat */}
+        <div
+          className="absolute text-black"
+          style={{
+            top: "41%",
+            left: "7%",
+            fontFamily: "'Adobe Handwriting Ernie', 'Caveat', cursive",
+            fontWeight: 400,
+            fontSize: "34pt",
+            borderBottom: "1.5px solid #555",
+            paddingBottom: "4px",
+            maxWidth: "86%",
+          }}
+        >
+          {participantName}
+        </div>
+
+        {/* INDONESIA HORSEBOW COMPETITION 2026 */}
+        <div
+          className="absolute text-black"
+          style={{
+            top: "54%",
+            left: "7%",
+            fontFamily: "'Poppins', sans-serif",
+            fontWeight: 700,
+            fontSize: "11pt",
+            letterSpacing: "0.5px",
+          }}
+        >
+          INDONESIA HORSEBOW COMPETITION 2026
+        </div>
+
+        {/* Sub-text: tempat & tanggal */}
+        <div
+          className="absolute text-slate-800"
+          style={{
+            top: "59%",
+            left: "7%",
+            fontFamily: "'Poppins', sans-serif",
+            fontWeight: 300,
+            fontStyle: "italic",
+            fontSize: "9.5pt",
+            lineHeight: 1.6,
+          }}
+        >
+          yang diselenggarakan pada tanggal 19 September 2026
+          <br />
+          di Stadion Sepakbola Jayaraga, Kabupaten Garut
+        </div>
+
+        {/* Tanggal */}
+        <div
+          className="absolute text-black"
+          style={{
+            top: "68%",
+            left: "7%",
+            fontFamily: "'Poppins', sans-serif",
+            fontWeight: 600,
+            fontSize: "10.5pt",
+          }}
+        >
+          19 September 2026
+        </div>
+
+        {/* Tanda Tangan - Ketua Pelaksana */}
+        <div
+          className="absolute text-black"
+          style={{
+            top: "82%",
+            left: "7%",
+            fontFamily: "'Poppins', sans-serif",
+            fontSize: "9pt",
+            lineHeight: 1.4,
+          }}
+        >
+          <div style={{ fontWeight: 700 }}>LIA NURLAELA</div>
+          <div style={{ fontWeight: 400, fontSize: "8pt" }}>
+            KETUA PELAKSANA
+          </div>
+        </div>
+
+        {/* Tanda Tangan - Ketua Pengcab */}
+        <div
+          className="absolute text-black"
+          style={{
+            top: "82%",
+            left: "27%",
+            fontFamily: "'Poppins', sans-serif",
+            fontSize: "9pt",
+            lineHeight: 1.4,
+          }}
+        >
+          <div style={{ fontWeight: 700 }}>ALIF FIRMANSYAH</div>
+          <div style={{ fontWeight: 400, fontSize: "8pt" }}>
+            KETUA PENGCAB FESPATI GARUT
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div
+          className="absolute text-slate-800"
+          style={{
+            top: "90%",
+            left: "7%",
+            fontFamily: "'Poppins', sans-serif",
+            fontWeight: 300,
+            fontStyle: "italic",
+            fontSize: "8pt",
+          }}
+        >
+          Sertifikat ini diberikan sebagai pengakuan atas keunggulan dalam
+          prestasi.
+        </div>
+      </div>
+    </div>
+  );
+
+  // RENDER PAGE 2: Riwayat Skor Peserta (Fit 1 Halaman A4 Landscape)
+  const renderScoreHistoryPage = (isPrint = false) => (
+    <div
+      className={`relative bg-white w-[297mm] h-[210mm] max-h-[210mm] overflow-hidden ${
+        isPrint ? "print-page" : "shadow-2xl mx-auto mt-8"
+      } p-6 flex flex-col justify-between`}
+      style={{
+        width: "297mm",
+        height: "210mm",
+        maxHeight: "210mm",
+        boxSizing: "border-box",
+        fontFamily: "'Poppins', sans-serif",
+      }}
+    >
+      {/* Header Halaman 2 */}
+      <div className="border-b-2 border-red-700 pb-2 mb-3 flex items-end justify-between">
+        <div>
+          <h1 className="text-xl font-black text-slate-900 tracking-tight uppercase">
+            RIWAYAT SKOR PESERTA
+          </h1>
+          <h2 className="text-sm font-bold text-slate-800 uppercase mt-0.5">
+            {participantName}{" "}
+            {participantKontingen !== "-" && (
+              <span className="text-slate-500 font-semibold">
+                • {participantKontingen}
+              </span>
+            )}
+          </h2>
+          <h3 className="text-xs font-bold text-red-700 uppercase">
+            Kategori: {catName}
+          </h3>
+        </div>
+        <div className="text-right text-[10px] text-slate-700 font-bold">
+          <div className="text-slate-900">
+            INDONESIA HORSEBOW COMPETITION 2026
+          </div>
+          <div className="font-mono text-slate-500 text-[9px] mt-0.5">
+            No: {certNumber}
+          </div>
+        </div>
+      </div>
+
+      {/* Konten 2 Kolom Skor */}
+      <div className="grid grid-cols-2 gap-4 flex-1 overflow-hidden">
+        {/* Kolom Kiri: Kualifikasi & Eliminasi */}
+        <div className="flex flex-col gap-3 overflow-hidden">
+          {/* Detail Kualifikasi */}
+          {card.kualifikasi?.rambahanData &&
+            card.kualifikasi.rambahanData.length > 0 && (
+              <div className="border border-slate-300 rounded-lg overflow-hidden bg-white shadow-sm">
+                <div className="bg-slate-900 text-white text-xs font-black px-3 py-1.5 flex justify-between items-center">
+                  <span>DETAIL KUALIFIKASI</span>
+                  <span className="text-amber-400 font-bold">
+                    Total: {card.kualifikasi.totalSkor || "0"}
+                  </span>
+                </div>
+                <table className="w-full text-[11px] border-collapse">
+                  <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                    <tr>
+                      <th className="p-1 border-r border-slate-300 w-12 text-center">
+                        Ramb.
+                      </th>
+                      <th
+                        className="p-1 border-r border-slate-300 text-center"
+                        colSpan={
+                          card.kualifikasi.rambahanData[0]?.arrows?.length || 6
+                        }
+                      >
+                        Panah
+                      </th>
+                      <th className="p-1 w-14 text-center bg-slate-200 text-slate-900">
+                        Total
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {card.kualifikasi.rambahanData.map(
+                      (r: any, idx: number) => (
+                        <tr
+                          key={idx}
+                          className="border-b border-slate-200 last:border-0 hover:bg-slate-50"
+                        >
+                          <td className="p-1 text-center font-bold text-slate-700 border-r border-slate-200 bg-slate-50">
+                            {r.nomor || idx + 1}
+                          </td>
+                          {r.arrows?.map((a: string, i: number) => (
+                            <td
+                              key={i}
+                              className="p-1 text-center font-black text-slate-950 border-r border-slate-200 last:border-r-0"
+                            >
+                              {a || "-"}
+                            </td>
+                          ))}
+                          <td className="p-1 text-center font-black text-slate-950 bg-slate-100">
+                            {r.totalRambahan || "0"}
+                          </td>
+                        </tr>
+                      )
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+          {/* Detail Eliminasi */}
+          {card.eliminasi?.rambahanData &&
+            card.eliminasi.rambahanData.length > 0 && (
+              <div className="border border-slate-300 rounded-lg overflow-hidden bg-white shadow-sm">
+                <div className="bg-slate-900 text-white text-xs font-black px-3 py-1.5 flex justify-between items-center">
+                  <span>DETAIL ELIMINASI</span>
+                  <span className="text-amber-400 font-bold">
+                    Total: {card.eliminasi.totalSkor || "0"}
+                  </span>
+                </div>
+                <table className="w-full text-[11px] border-collapse">
+                  <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300">
+                    <tr>
+                      <th className="p-1 border-r border-slate-300 w-12 text-center">
+                        Ramb.
+                      </th>
+                      <th
+                        className="p-1 border-r border-slate-300 text-center"
+                        colSpan={
+                          card.eliminasi.rambahanData[0]?.arrows?.length || 6
+                        }
+                      >
+                        Panah
+                      </th>
+                      <th className="p-1 w-14 text-center bg-slate-200 text-slate-900">
+                        Total
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {card.eliminasi.rambahanData.map((r: any, idx: number) => (
+                      <tr
+                        key={idx}
+                        className="border-b border-slate-200 last:border-0 hover:bg-slate-50"
+                      >
+                        <td className="p-1 text-center font-bold text-slate-700 border-r border-slate-200 bg-slate-50">
+                          {r.nomor || idx + 1}
+                        </td>
+                        {r.arrows?.map((a: string, i: number) => (
+                          <td
+                            key={i}
+                            className="p-1 text-center font-black text-slate-950 border-r border-slate-200 last:border-r-0"
+                          >
+                            {a || "-"}
+                          </td>
+                        ))}
+                        <td className="p-1 text-center font-black text-slate-950 bg-slate-100">
+                          {r.totalRambahan || "0"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+        </div>
+
+        {/* Kolom Kanan: Aduan */}
+        <div className="flex flex-col gap-2 overflow-hidden">
+          {card.aduanMatches && card.aduanMatches.length > 0 ? (
+            <div className="border border-red-300 rounded-lg overflow-hidden bg-white shadow-sm flex flex-col h-full">
+              <div className="bg-red-700 text-white text-xs font-black px-3 py-1.5">
+                PERJALANAN ADUAN (1v1)
+              </div>
+              <div className="p-2.5 flex flex-col gap-2 overflow-y-auto max-h-[145mm]">
+                {card.aduanMatches.map((m: any, idx: number) => (
+                  <div
+                    key={idx}
+                    className="border border-slate-300 rounded-lg p-2 bg-slate-50 shadow-xs"
+                  >
+                    <div className="flex justify-between items-center mb-1.5 border-b border-slate-200 pb-1">
+                      <span className="font-extrabold text-slate-800 text-[11px] uppercase tracking-wide">
+                        {m.round}
+                      </span>
+                      <span
+                        className={`text-[9px] font-black px-2 py-0.5 rounded-sm ${
+                          m.status === "WIN"
+                            ? "bg-emerald-700 text-white"
+                            : m.status === "LOSE"
+                            ? "bg-rose-700 text-white"
+                            : "bg-slate-700 text-white"
+                        }`}
+                      >
+                        {m.status === "WIN"
+                          ? "MENANG"
+                          : m.status === "LOSE"
+                          ? "KALAH"
+                          : m.status}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between px-1">
+                      <div className="flex-1 text-right pr-2">
+                        <p className="font-black text-slate-950 text-xs truncate">
+                          {m.me?.name || participantName || "Saya"}
+                        </p>
+                        <p className="text-xl font-black text-blue-700 leading-none mt-0.5">
+                          {m.me?.totalScore || 0}
+                        </p>
+                      </div>
+                      <div className="px-2 font-black text-slate-400 text-xs">
+                        VS
+                      </div>
+                      <div className="flex-1 text-left pl-2 border-l border-slate-300">
+                        <p className="font-black text-slate-950 text-xs truncate">
+                          {m.opponent?.name || "Lawan"}
+                        </p>
+                        <p className="text-xl font-black text-rose-700 leading-none mt-0.5">
+                          {m.opponent?.totalScore || 0}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Subtabel Rambahan Aduan (Compact) */}
+                    {(m.me?.rambahanData?.length > 0 ||
+                      m.opponent?.rambahanData?.length > 0) && (
+                      <div className="mt-1.5 pt-1 border-t border-slate-200">
+                        <table className="w-full text-[9px] text-center border-collapse">
+                          <thead>
+                            <tr className="text-slate-700 font-bold border-b border-slate-200">
+                              <th className="py-0.5 border-r border-slate-200 w-10">
+                                Rmb.
+                              </th>
+                              <th className="py-0.5 px-1 w-2/5 text-blue-800">
+                                Skor Saya
+                              </th>
+                              <th className="py-0.5 px-1 border-l border-slate-200 w-2/5 text-rose-800">
+                                Skor Lawan
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {Array.from({
+                              length: Math.max(
+                                m.me?.rambahanData?.length || 0,
+                                m.opponent?.rambahanData?.length || 0
+                              ),
+                            }).map((_, rIdx) => {
+                              const meR = m.me?.rambahanData?.[rIdx];
+                              const oppR = m.opponent?.rambahanData?.[rIdx];
+                              if (!meR && !oppR) return null;
+                              return (
+                                <tr
+                                  key={rIdx}
+                                  className="border-b border-slate-200 last:border-0"
+                                >
+                                  <td className="py-0.5 font-bold text-slate-700 border-r border-slate-200 bg-slate-100">
+                                    {rIdx + 1}
+                                  </td>
+                                  <td className="py-0.5 px-1">
+                                    <div className="flex items-center justify-center gap-0.5 font-black text-slate-950">
+                                      {meR?.arrows?.map((a: string, i: number) => (
+                                        <span
+                                          key={i}
+                                          className="px-1 bg-slate-200 rounded-xs text-[9px]"
+                                        >
+                                          {a || "-"}
+                                        </span>
+                                      ))}
+                                      <span className="ml-1 text-blue-700 font-black">
+                                        {meR?.totalRambahan || 0}
+                                      </span>
+                                    </div>
+                                  </td>
+                                  <td className="py-0.5 px-1 border-l border-slate-200">
+                                    <div className="flex items-center justify-center gap-0.5 font-black text-slate-950">
+                                      <span className="mr-1 text-rose-700 font-black">
+                                        {oppR?.totalRambahan || 0}
+                                      </span>
+                                      {oppR?.arrows?.map((a: string, i: number) => (
+                                        <span
+                                          key={i}
+                                          className="px-1 bg-slate-200 rounded-xs text-[9px]"
+                                        >
+                                          {a || "-"}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="border border-slate-200 rounded-lg p-6 text-center text-slate-500 font-medium text-xs bg-slate-50">
+              Tidak ada riwayat aduan untuk kategori ini.
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Footer Halaman 2 */}
+      <div className="border-t border-slate-300 pt-2 mt-2 flex justify-between items-center text-[9px] text-slate-600 font-semibold">
+        <div>
+          Dokumen ini dicetak otomatis dari Sistem Resmi Sangsakala Live Score.
+        </div>
+        <div>Dicetak pada: 19 September 2026</div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="w-full relative overflow-x-auto">
-      {/* Global Print Stylesheet */}
-      <style dangerouslySetInnerHTML={{ __html: `
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&display=swap');
-        @font-face {
-          font-family: 'Adobe Handwriting Ernie';
-          src: url('/fonts/AdobeHandwriting-Ernie.woff2') format('woff2'),
-               url('/fonts/AdobeHandwriting-Ernie.ttf') format('truetype');
-          font-weight: normal;
-          font-style: normal;
-          font-display: swap;
-        }
-        @media print {
-          @page { size: A4 landscape; margin: 0; }
-          body * { visibility: hidden; }
-          #printable-certificate, #printable-certificate * { visibility: visible; }
-          #printable-certificate {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 297mm !important;
-            height: 210mm !important;
-            margin: 0 !important;
-            padding: 0 !important;
-          }
-          * {
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
-        }
-        @media screen {
-          .cert-scale-wrapper {
-            transform: scale(0.35);
-            transform-origin: top center;
-            margin-bottom: -130mm;
-          }
-          @media (min-width: 640px) {
-            .cert-scale-wrapper {
-              transform: scale(0.5);
-              margin-bottom: -100mm;
+      {/* Global CSS untuk Screen Preview & Print Portal */}
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&display=swap');
+            @font-face {
+              font-family: 'Adobe Handwriting Ernie';
+              src: url('/fonts/AdobeHandwriting-Ernie.woff2') format('woff2'),
+                   url('/fonts/AdobeHandwriting-Ernie.ttf') format('truetype');
+              font-weight: normal;
+              font-style: normal;
+              font-display: swap;
             }
-          }
-          @media (min-width: 1024px) {
-            .cert-scale-wrapper {
-              transform: scale(0.8);
-              margin-bottom: -40mm;
-            }
-          }
-        }
-      `}} />
 
+            /* ATURAN CETAK UTAMA (PRINT PORTAL) */
+            @media print {
+              @page {
+                size: A4 landscape;
+                margin: 0;
+              }
+              html, body {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 297mm !important;
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+              }
+              /* Sembunyikan SEMUA elemen di body KECUALI print portal */
+              body > *:not(#print-portal-root) {
+                display: none !important;
+              }
+              #print-portal-root {
+                display: block !important;
+                width: 297mm !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+              }
+              .print-page {
+                width: 297mm !important;
+                height: 210mm !important;
+                max-height: 210mm !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                overflow: hidden !important;
+                position: relative !important;
+                box-sizing: border-box !important;
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+              }
+            }
+
+            /* ATURAN TAMPILAN SCREEN (PREVIEW) */
+            @media screen {
+              #print-portal-root {
+                display: none !important;
+              }
+              .cert-screen-scale {
+                transform: scale(0.35);
+                transform-origin: top center;
+                margin-bottom: -130mm;
+              }
+              @media (min-width: 640px) {
+                .cert-screen-scale {
+                  transform: scale(0.52);
+                  margin-bottom: -95mm;
+                }
+              }
+              @media (min-width: 1024px) {
+                .cert-screen-scale {
+                  transform: scale(0.78);
+                  margin-bottom: -45mm;
+                }
+              }
+            }
+          `,
+        }}
+      />
+
+      {/* Tombol Cetak / PDF */}
       <div className="flex justify-end mb-4 print:hidden">
         <button
           onClick={handlePrint}
-          className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg shadow-red-600/30 transition-all active:scale-95"
+          className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg shadow-red-600/30 transition-all active:scale-95 cursor-pointer"
         >
           <Printer className="w-4 h-4" />
           <span>Cetak / Simpan PDF (Ctrl + P)</span>
         </button>
       </div>
 
-      {/* The Printable Area */}
-      <div id="printable-certificate" ref={containerRef}>
-
-        {/* PAGE 1: Certificate — same layout as Admin print page */}
-        <div className="cert-scale-wrapper relative bg-white w-[297mm] h-[210mm] overflow-hidden print:break-after-page shadow-2xl print:shadow-none mx-auto mb-8 print:m-0">
-
-          {/* Background */}
-          <img
-            src="/bg-sertifikat-ihc-01.png"
-            alt="Background"
-            className="absolute inset-0 w-full h-full object-cover z-0"
-          />
-
-          {/* Dynamic Text Container */}
-          <div className="absolute inset-0 z-10">
-
-            {/* SERTIFIKAT heading */}
-            <div
-              className="absolute text-black"
-              style={{
-                top: "4.4%",
-                left: "7%",
-                fontFamily: "'Poppins', sans-serif",
-                fontWeight: 600,
-                fontSize: "53.491pt",
-                letterSpacing: "0.5px",
-              }}>
-              SERTIFIKAT
-            </div>
-
-            {/* Nomor Sertifikat */}
-            <div
-              className="absolute text-slate-800"
-              style={{
-                top: "15%",
-                left: "7%",
-                fontFamily: "'Poppins', sans-serif",
-                fontWeight: 300,
-                fontSize: "14.892pt",
-                letterSpacing: "0.5px",
-              }}>
-              {certNumber}
-            </div>
-
-            {/* JUARA X KATEGORI — Italic */}
-            <div
-              className="absolute text-black"
-              style={{
-                top: "26%",
-                left: "7%",
-                fontFamily: "'Poppins', sans-serif",
-                fontWeight: 400,
-                fontStyle: "italic",
-                fontSize: "43.715pt",
-                letterSpacing: "2px",
-                lineHeight: 1.1,
-                maxWidth: "100%",
-              }}>
-              {juaraLabel}
-            </div>
-
-            {/* "Dengan bangga dianugerahkan kepada:" */}
-            <div
-              className="absolute text-slate-800"
-              style={{
-                top: "35%",
-                left: "7%",
-                fontFamily: "'Poppins', sans-serif",
-                fontWeight: 300,
-                fontStyle: "italic",
-                fontSize: "11pt",
-              }}>
-              Dengan bangga dianugerahkan kepada:
-            </div>
-
-            {/* Nama Peserta — Adobe Handwriting Ernie */}
-            <div
-              className="absolute text-black"
-              style={{
-                top: "41%",
-                left: "7%",
-                fontFamily: "'Adobe Handwriting Ernie', 'Caveat', cursive",
-                fontWeight: 400,
-                fontSize: "34pt",
-                borderBottom: "1.5px solid #555",
-                paddingBottom: "4px",
-              }}>
-              {participant.name || card.name || "-"}
-            </div>
-
-            {/* INDONESIA HORSEBOW COMPETITION 2026 */}
-            <div
-              className="absolute text-black"
-              style={{
-                top: "54%",
-                left: "7%",
-                fontFamily: "'Poppins', sans-serif",
-                fontWeight: 700,
-                fontSize: "11pt",
-                letterSpacing: "0.5px",
-              }}>
-              INDONESIA HORSEBOW COMPETITION 2026
-            </div>
-
-            {/* Sub-text tempat & tanggal */}
-            <div
-              className="absolute text-slate-800"
-              style={{
-                top: "59%",
-                left: "7%",
-                fontFamily: "'Poppins', sans-serif",
-                fontWeight: 300,
-                fontStyle: "italic",
-                fontSize: "9.5pt",
-                lineHeight: 1.6,
-              }}>
-              yang diselenggarakan pada tanggal 19 September 2026
-              <br />
-              di Stadion Sepakbola Jayaraga, Kabupaten Garut
-            </div>
-
-            {/* Tanggal */}
-            <div
-              className="absolute text-black"
-              style={{
-                top: "68%",
-                left: "7%",
-                fontFamily: "'Poppins', sans-serif",
-                fontWeight: 600,
-                fontSize: "10.5pt",
-              }}>
-              19 September 2026
-            </div>
-
-            {/* Tanda Tangan - Ketua Pelaksana */}
-            <div
-              className="absolute text-black"
-              style={{
-                top: "82%",
-                left: "7%",
-                fontFamily: "'Poppins', sans-serif",
-                fontSize: "9pt",
-                lineHeight: 1.4,
-              }}>
-              <div style={{ fontWeight: 700 }}>LIA NURLAELA</div>
-              <div style={{ fontWeight: 400, fontSize: "8pt" }}>KETUA PELAKSANA</div>
-            </div>
-
-            {/* Tanda Tangan - Ketua Pengcab */}
-            <div
-              className="absolute text-black"
-              style={{
-                top: "82%",
-                left: "27%",
-                fontFamily: "'Poppins', sans-serif",
-                fontSize: "9pt",
-                lineHeight: 1.4,
-              }}>
-              <div style={{ fontWeight: 700 }}>ALIF FIRMANSYAH</div>
-              <div style={{ fontWeight: 400, fontSize: "8pt" }}>
-                KETUA PENGCAB FESPATI GARUT
-              </div>
-            </div>
-
-            {/* Footer */}
-            <div
-              className="absolute text-slate-800"
-              style={{
-                top: "90%",
-                left: "7%",
-                fontFamily: "'Poppins', sans-serif",
-                fontWeight: 300,
-                fontStyle: "italic",
-                fontSize: "8pt",
-              }}>
-              Sertifikat ini diberikan sebagai pengakuan atas keunggulan dalam prestasi.
-            </div>
-
-          </div>
+      {/* SCREEN PREVIEW CONTAINER */}
+      <div className="w-full flex flex-col items-center">
+        <div className="cert-screen-scale">
+          {renderCertificatePage(false)}
         </div>
-
-        {/* PAGE 2: Score Details */}
-        <div className="cert-scale-wrapper relative bg-white w-[297mm] h-[210mm] overflow-hidden print:break-after-page shadow-2xl print:shadow-none mx-auto p-12 print:p-8">
-          <div className="border-b-4 border-red-700 pb-4 mb-8">
-            <h1 className="text-3xl font-black text-slate-800 uppercase">Riwayat Skor Peserta</h1>
-            <h2 className="text-xl font-bold text-slate-600 uppercase mt-2">{participant.name} - {participant.kontingen}</h2>
-            <h3 className="text-lg font-semibold text-slate-500 uppercase mt-1">Kategori: {catName}</h3>
-          </div>
-
-          <div className="grid grid-cols-2 gap-8 h-full">
-
-            {/* Left Column: Kualifikasi & Eliminasi */}
-            <div>
-              {card.kualifikasi?.rambahanData && card.kualifikasi.rambahanData.length > 0 && (
-                <div className="mb-6">
-                  <h3 className="text-lg font-bold bg-slate-800 text-white px-4 py-2 rounded-t-lg">Detail Kualifikasi</h3>
-                  <table className="w-full text-sm border-collapse border border-slate-300">
-                    <thead className="bg-slate-100">
-                      <tr>
-                        <th className="border p-2">Rambahan</th>
-                        <th className="border p-2" colSpan={card.kualifikasi.rambahanData[0]?.arrows?.length || 6}>Panah</th>
-                        <th className="border p-2 bg-slate-200">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="text-center font-semibold">
-                      {card.kualifikasi.rambahanData.map((r: any, idx: number) => (
-                        <tr key={idx} className="border">
-                          <td className="border p-2 text-slate-500">{idx + 1}</td>
-                          {r.arrows?.map((a: string, i: number) => (
-                            <td key={i} className="border p-2">{a || '-'}</td>
-                          ))}
-                          <td className="border p-2 font-bold bg-slate-50 text-slate-800">{r.totalRambahan}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {card.eliminasi?.rambahanData && card.eliminasi.rambahanData.length > 0 && (
-                <div>
-                  <h3 className="text-lg font-bold bg-slate-800 text-white px-4 py-2 rounded-t-lg">Detail Eliminasi</h3>
-                  <table className="w-full text-sm border-collapse border border-slate-300">
-                    <thead className="bg-slate-100">
-                      <tr>
-                        <th className="border p-2">Rambahan</th>
-                        <th className="border p-2" colSpan={card.eliminasi.rambahanData[0]?.arrows?.length || 6}>Panah</th>
-                        <th className="border p-2 bg-slate-200">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="text-center font-semibold">
-                      {card.eliminasi.rambahanData.map((r: any, idx: number) => (
-                        <tr key={idx} className="border">
-                          <td className="border p-2 text-slate-500">{idx + 1}</td>
-                          {r.arrows?.map((a: string, i: number) => (
-                            <td key={i} className="border p-2">{a || '-'}</td>
-                          ))}
-                          <td className="border p-2 font-bold bg-slate-50 text-slate-800">{r.totalRambahan}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-
-            {/* Right Column: Aduan */}
-            <div>
-              {card.aduanMatches && card.aduanMatches.length > 0 && (
-                <div>
-                  <h3 className="text-lg font-bold bg-red-700 text-white px-4 py-2 rounded-t-lg">Perjalanan Aduan</h3>
-                  <div className="border border-slate-300 rounded-b-lg p-4 bg-white flex flex-col gap-4">
-                    {card.aduanMatches.map((m: any, idx: number) => (
-                      <div key={idx} className="border border-slate-200 rounded-lg p-3 bg-slate-50">
-                        <div className="flex justify-between items-center mb-2 border-b pb-2">
-                          <span className="font-bold text-slate-700 uppercase">{m.round}</span>
-                          <span className={`text-xs font-black px-2 py-1 rounded ${m.status === 'WIN' ? 'bg-green-600 text-white' : m.status === 'LOSE' ? 'bg-red-600 text-white' : 'bg-slate-600 text-white'}`}>
-                            {m.status === 'WIN' ? 'MENANG' : m.status === 'LOSE' ? 'KALAH' : m.status}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center px-2">
-                          <div className="flex-1 text-right pr-4 border-r">
-                            <p className="font-bold text-sm truncate">{m.me?.name || 'Saya'}</p>
-                            <p className="text-3xl font-black text-blue-600">{m.me?.totalScore || 0}</p>
-                          </div>
-                          <div className="px-3 font-bold text-slate-400">VS</div>
-                          <div className="flex-1 text-left pl-4 border-l">
-                            <p className="font-bold text-sm truncate">{m.opponent?.name || 'Lawan'}</p>
-                            <p className="text-3xl font-black text-red-600">{m.opponent?.totalScore || 0}</p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-          </div>
+        <div className="cert-screen-scale">
+          {renderScoreHistoryPage(false)}
         </div>
-
       </div>
+
+      {/* PORTAL KE ROOT BODY UNTUK PRINTING BEBAS KOSONG / PUTIH */}
+      {mounted &&
+        createPortal(
+          <div id="print-portal-root">
+            {renderCertificatePage(true)}
+            {renderScoreHistoryPage(true)}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

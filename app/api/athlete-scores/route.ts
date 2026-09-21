@@ -291,6 +291,9 @@ export async function POST(request: Request) {
     if (!id) return NextResponse.json({ success: false, message: "ID diperlukan" }, { status: 400 });
 
     let kategoriKeys: string[] = [];
+    let matchedPartName = "";
+    let matchedPartKontingen = "";
+    let matchedPartUniqueId = "";
     const gbtFallbackMap = new Map<string, string>();
     const gbtElimFallbackMap = new Map<string, string>();
     const categoryDetailMap = new Map<string, any>();
@@ -309,6 +312,12 @@ export async function POST(request: Request) {
           const matchedPart = json.data.participants.find(
             (p: any) => p["ID Peserta"] === id || p["Order ID"] === id || p["uniqueId"] === id
           ) || json.data.participants[0];
+
+          if (matchedPart) {
+            matchedPartName = matchedPart["Nama Atlet"] || matchedPart["Name"] || matchedPart["Nama Peserta"] || matchedPart.name || "";
+            matchedPartKontingen = matchedPart["Klub"] || matchedPart["Kontingen"] || matchedPart.kontingen || "";
+            matchedPartUniqueId = matchedPart["ID Peserta"] || matchedPart.uniqueId || id || "";
+          }
 
           if (Array.isArray(matchedPart.kategoriSlugs) && matchedPart.kategoriSlugs.length > 0) {
             kategoriKeys = matchedPart.kategoriSlugs;
@@ -398,6 +407,11 @@ export async function POST(request: Request) {
           showAduan: cd.showAduan || false,
           isPending: !cd.hasDbScores,
           isOfficial: cd.isOfficial ?? true,
+          uniqueId: cd.uniqueId || matchedPartUniqueId || id || "",
+          name: matchedPartName || "",
+          kontingen: matchedPartKontingen || "",
+          juaraLabel: cd.juaraLabel || null,
+          certificateNumber: cd.certificateNumber || null,
           arrowCount: numArrowsKual,
           arrowKualifikasi: numArrowsKual,
           rambahanKualifikasi: numRambahanKual,
