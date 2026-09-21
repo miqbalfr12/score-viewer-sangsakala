@@ -23,14 +23,35 @@ export default function CertificateTab({
   const formattedUniqueId = rawUniqueId.startsWith("P-") ? rawUniqueId : `P-${rawUniqueId}`;
   
   // Format for Seq Number (dummy for preview, actual uses server index in admin, but here we can just use 001)
-  const formattedSeq = "001";
-  const certNumber = `${formattedSeq}/IHC/${formattedUniqueId}/IX-2026`;
+  const certNumber = card.certificateNumber || `000/IHC/${formattedUniqueId}/IX-2026`;
 
   const catName = card.kategoriNama || "Horsebow";
   const juaraLabel = card.juaraLabel || `PESERTA ${catName.toUpperCase()}`;
 
   return (
-    <div className="w-full">
+    <div className="w-full relative overflow-x-auto">
+      {/* Print and Screen Styles */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media print {
+          @page { size: A4 landscape; margin: 0; }
+          body * { visibility: hidden; }
+          #printable-certificate, #printable-certificate * { visibility: visible; }
+          #printable-certificate {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 297mm !important;
+            height: 210mm !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          /* Ensure backgrounds print correctly */
+          * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+        }
+      `}} />
       {/* Global Print Stylesheet for Certificate */}
       <style dangerouslySetInnerHTML={{ __html: `
         @media print {
