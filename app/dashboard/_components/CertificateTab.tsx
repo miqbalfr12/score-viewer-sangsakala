@@ -12,6 +12,8 @@ export default function CertificateTab({
   participant: any;
 }) {
   const [mounted, setMounted] = useState(false);
+  const [qrPelaksana, setQrPelaksana] = useState<string>("");
+  const [qrPengcab, setQrPengcab] = useState<string>("");
 
   useEffect(() => {
     setMounted(true);
@@ -80,6 +82,46 @@ export default function CertificateTab({
     text = text.replace(/\s*\(Juara\s*3\s*&\s*4\)/gi, "");
     return text.trim();
   };
+
+  // URLs untuk Validasi TTD Digital Resmi (URL Ringkas)
+  const baseVerifyUrl = "https://indonesia-horsebow-competition-2026.sangsakala.com";
+  const urlPelaksana = `${baseVerifyUrl}/v?c=${encodeURIComponent(rawUniqueId)}&s=pelaksana`;
+  const urlPengcab = `${baseVerifyUrl}/v?c=${encodeURIComponent(rawUniqueId)}&s=pengcab`;
+
+  // Generate QR Codes dengan error correction level H (agar logo di tengah terbaca 100%)
+  useEffect(() => {
+    let isCancelled = false;
+    async function generateQRCodes() {
+      try {
+        const QRCode = (await import("qrcode")).default;
+        const [pUrl, gUrl] = await Promise.all([
+          QRCode.toDataURL(urlPelaksana, {
+            errorCorrectionLevel: "H",
+            margin: 1,
+            width: 260,
+            color: { dark: "#0f172a", light: "#ffffff" },
+          }),
+          QRCode.toDataURL(urlPengcab, {
+            errorCorrectionLevel: "H",
+            margin: 1,
+            width: 260,
+            color: { dark: "#0f172a", light: "#ffffff" },
+          }),
+        ]);
+
+        if (!isCancelled) {
+          setQrPelaksana(pUrl);
+          setQrPengcab(gUrl);
+        }
+      } catch (e) {
+        console.error("Gagal generate QR TTD:", e);
+      }
+    }
+    generateQRCodes();
+    return () => {
+      isCancelled = true;
+    };
+  }, [urlPelaksana, urlPengcab]);
 
   // RENDER PAGE 1: Sertifikat Turnamen
   const renderCertificatePage = (isPrint = false) => (
@@ -229,6 +271,43 @@ export default function CertificateTab({
           19 September 2026
         </div>
 
+        {/* QR Tanda Tangan - Ketua Pelaksana (dengan Logo IHC) */}
+        <div
+          className="absolute"
+          style={{
+            top: "70.5%",
+            left: "7%",
+          }}
+        >
+          <div className="relative w-[21mm] h-[21mm] bg-white p-0.5 rounded shadow-xs border border-slate-200">
+            {qrPelaksana ? (
+              <img
+                src={qrPelaksana}
+                alt="QR TTD Ketua Pelaksana"
+                className="w-full h-full object-contain"
+              />
+            ) : (
+              <img
+                src={`https://quickchart.io/qr?text=${encodeURIComponent(
+                  urlPelaksana
+                )}&ecLevel=H&margin=1&size=200`}
+                alt="QR TTD"
+                className="w-full h-full object-contain"
+              />
+            )}
+            {/* Logo IHC di tengah QR */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="w-[5.8mm] h-[5.8mm] bg-white rounded-full p-0.5 shadow-xs border border-slate-200 flex items-center justify-center">
+                <img
+                  src="/logo-ihc.png"
+                  alt="Logo IHC"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Tanda Tangan - Ketua Pelaksana */}
         <div
           className="absolute text-black"
@@ -243,6 +322,43 @@ export default function CertificateTab({
           <div style={{ fontWeight: 700 }}>LIA NURLAELA</div>
           <div style={{ fontWeight: 400, fontSize: "8pt" }}>
             KETUA PELAKSANA
+          </div>
+        </div>
+
+        {/* QR Tanda Tangan - Ketua Pengcab FESPATI Garut (dengan Logo FESPATI Garut) */}
+        <div
+          className="absolute"
+          style={{
+            top: "70.5%",
+            left: "27%",
+          }}
+        >
+          <div className="relative w-[21mm] h-[21mm] bg-white p-0.5 rounded shadow-xs border border-slate-200">
+            {qrPengcab ? (
+              <img
+                src={qrPengcab}
+                alt="QR TTD Ketua Pengcab"
+                className="w-full h-full object-contain"
+              />
+            ) : (
+              <img
+                src={`https://quickchart.io/qr?text=${encodeURIComponent(
+                  urlPengcab
+                )}&ecLevel=H&margin=1&size=200`}
+                alt="QR TTD"
+                className="w-full h-full object-contain"
+              />
+            )}
+            {/* Logo FESPATI Garut di tengah QR */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="w-[5.8mm] h-[5.8mm] bg-white rounded-full p-0.5 shadow-xs border border-slate-200 flex items-center justify-center">
+                <img
+                  src="/logo-fespati-garut.png"
+                  alt="Logo FESPATI Garut"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            </div>
           </div>
         </div>
 
