@@ -3,6 +3,7 @@
 import React, {useEffect, useState} from "react";
 import {io} from "socket.io-client";
 import {motion, AnimatePresence} from "framer-motion";
+import CertificateTab from "./CertificateTab";
 
 // --- TYPES ---
 interface RambahanData {
@@ -318,10 +319,10 @@ function OfficialCard({card}: {card: CategoryScore}) {
  );
 }
 
-function CategoryCard({card}: {card: CategoryScore}) {
+function CategoryCard({card, participant}: {card: CategoryScore, participant?: any}) {
  const [expanded, setExpanded] = useState(false);
  const [activeTab, setActiveTab] = useState<
-  "kualifikasi" | "eliminasi" | "aduan"
+  "kualifikasi" | "eliminasi" | "aduan" | "e-sertifikat"
  >("kualifikasi");
 
  // Determine current stage data
@@ -419,16 +420,22 @@ function CategoryCard({card}: {card: CategoryScore}) {
        </button>
       )}
       {card.showAduan && (
-       <button
-        onClick={() => setActiveTab("aduan")}
-        className={`text-[10px] sm:text-xs px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-colors outline-none
-         ${activeTab === "aduan" ? "bg-red-600 text-white shadow-md shadow-red-900/50" : "bg-gray-800 text-gray-400 border border-gray-700 hover:bg-gray-700 hover:text-white"}`}>
-        ⚔ Aduan
-       </button>
-      )}
+         <button
+          onClick={() => setActiveTab("aduan")}
+          className={`text-[10px] sm:text-xs px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-colors outline-none
+          ${activeTab === "aduan" ? "bg-red-600 text-white shadow-md shadow-red-900/50" : "bg-gray-800 text-gray-400 border border-gray-700 hover:bg-gray-700 hover:text-white"}`}>
+          ⚔️ Aduan
+         </button>
+        )}
+        <button
+          onClick={() => setActiveTab("e-sertifikat")}
+          className={`text-[10px] sm:text-xs px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-colors outline-none
+          ${activeTab === "e-sertifikat" ? "bg-blue-600 text-white shadow-md shadow-blue-900/50" : "bg-gray-800 text-gray-400 border border-gray-700 hover:bg-gray-700 hover:text-white"}`}>
+          🎓 E-Sertifikat
+        </button>
      </div>
     </div>
-    {activeTab !== "aduan" && (
+    {activeTab !== "aduan" && activeTab !== "e-sertifikat" && (
      <div className="relative z-10 text-right pl-4">
       <div className="text-3xl sm:text-4xl font-black text-white font-mono leading-none">
        {currentGBT}
@@ -441,7 +448,7 @@ function CategoryCard({card}: {card: CategoryScore}) {
    </div>
 
    {/* Scores Summary Grid */}
-   {activeTab !== "aduan" && (
+   {activeTab !== "aduan" && activeTab !== "e-sertifikat" && (
     <div className="p-6 sm:p-8 grid grid-cols-2 gap-4 sm:gap-6 bg-white">
      {/* Rank */}
      <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-gray-50 rounded-2xl border border-gray-200 hover:border-gray-300 transition-colors text-center">
@@ -473,7 +480,7 @@ function CategoryCard({card}: {card: CategoryScore}) {
    )}
 
    {/* Expand Toggle */}
-   {activeTab !== "aduan" && (
+   {activeTab !== "aduan" && activeTab !== "e-sertifikat" && (
     <button
      onClick={() => setExpanded(!expanded)}
      className="w-full bg-gray-50 hover:bg-gray-100 p-4 border-t border-gray-200 flex items-center justify-center gap-2 transition-colors outline-none">
@@ -571,8 +578,19 @@ function CategoryCard({card}: {card: CategoryScore}) {
      </motion.div>
     )}
 
-    {activeTab === "aduan" && (
-     <motion.div
+    {activeTab === "e-sertifikat" && (
+       <motion.div
+        initial={{height: 0, opacity: 0}}
+        animate={{height: "auto", opacity: 1}}
+        exit={{height: 0, opacity: 0}}
+        className="overflow-hidden bg-slate-50 border-t border-gray-200 p-4"
+       >
+         <CertificateTab card={card} participant={participant} />
+       </motion.div>
+     )}
+
+     {activeTab === "aduan" && (
+       <motion.div
       initial={{height: 0, opacity: 0}}
       animate={{height: "auto", opacity: 1}}
       exit={{height: 0, opacity: 0}}
@@ -635,6 +653,53 @@ function CategoryCard({card}: {card: CategoryScore}) {
              </p>
             </div>
            </div>
+           {/* RAMBAHAN DETAILS FOR ADUAN */}
+           {(match.me.rambahanData?.length > 0 || match.opponent.rambahanData?.length > 0) && (
+           <div className="mt-4 pt-4 border-t border-gray-200 overflow-x-auto">
+            <table className="w-full text-xs text-center border-collapse">
+             <thead>
+              <tr>
+               <th className="py-2 text-gray-500 border-b border-r">Rambahan</th>
+               <th className="py-2 px-1 text-gray-500 border-b w-2/5">{match.me.name?.split(' ')[0] || "Saya"}</th>
+               <th className="py-2 px-1 text-gray-500 border-b border-l w-2/5">{match.opponent.name?.split(' ')[0] || "Bye"}</th>
+              </tr>
+             </thead>
+             <tbody>
+              {Array.from({ length: Math.max(match.me.rambahanData?.length || 0, match.opponent.rambahanData?.length || 0) }).map((_, rIdx) => {
+                const meR = match.me.rambahanData?.[rIdx];
+                const oppR = match.opponent.rambahanData?.[rIdx];
+                if (!meR && !oppR) return null;
+                return (
+                 <tr key={rIdx} className="border-b border-gray-50 last:border-0">
+                  <td className="py-2 font-bold text-gray-400 border-r">{rIdx + 1}</td>
+                  <td className="py-2 px-1">
+                   <div className="flex items-center justify-center gap-1">
+                    {meR?.arrows?.map((a: any, i: number) => (
+                     <span key={i} className="w-4 h-4 bg-gray-100 rounded text-[10px] flex items-center justify-center font-medium text-gray-700">
+                      {a === "" || a === null ? "-" : a}
+                     </span>
+                    ))}
+                    <span className="ml-1 w-5 h-5 flex items-center justify-center font-bold text-blue-600 bg-blue-50 rounded">{meR?.totalRambahan || 0}</span>
+                   </div>
+                  </td>
+                  <td className="py-2 px-1 border-l">
+                   <div className="flex items-center justify-center gap-1">
+                    <span className="mr-1 w-5 h-5 flex items-center justify-center font-bold text-red-600 bg-red-50 rounded">{oppR?.totalRambahan || 0}</span>
+                    {oppR?.arrows?.map((a: any, i: number) => (
+                     <span key={i} className="w-4 h-4 bg-gray-100 rounded text-[10px] flex items-center justify-center font-medium text-gray-700">
+                      {a === "" || a === null ? "-" : a}
+                     </span>
+                    ))}
+                   </div>
+                  </td>
+                 </tr>
+                );
+              })}
+             </tbody>
+            </table>
+           </div>
+           )}
+
           </div>
          ))}
         </div>
@@ -1742,6 +1807,7 @@ export default function ParticipantDashboard({
         <CategoryCard
          key={card.kategoriKey}
          card={card}
+         participant={p}
         />
        ),
       )
