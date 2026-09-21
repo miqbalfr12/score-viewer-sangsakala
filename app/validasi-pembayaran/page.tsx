@@ -108,6 +108,33 @@ export default function ValidasiPembayaranPage() {
    return next;
   });
  };
+
+ const expandAll = () => {
+  const allIds = new Set<string>([
+   ...pendingList.map((i) => i.orderId),
+   ...lunasList.map((i) => i.orderId),
+   ...belumBayarList.map((i) => i.orderId),
+  ]);
+  setExpandedRows(allIds);
+ };
+
+ const collapseAll = () => {
+  setExpandedRows(new Set());
+ };
+
+ const handleExportPDF = () => {
+  playBeep("click");
+  const allIds = new Set<string>([
+   ...pendingList.map((i) => i.orderId),
+   ...lunasList.map((i) => i.orderId),
+   ...belumBayarList.map((i) => i.orderId),
+  ]);
+  setExpandedRows(allIds);
+  toast.info("Mempersiapkan dokumen cetak (Semua data diperluas)...");
+  setTimeout(() => {
+   window.print();
+  }, 400);
+ };
  const [activeTab, setActiveTab] = useState<"pending" | "lunas" | "belumBayar">(
   "pending",
  );
@@ -597,15 +624,42 @@ export default function ValidasiPembayaranPage() {
  return (
   <div className="min-h-screen bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
    <div className="max-w-4xl mx-auto">
-    <div className="flex justify-between items-center mb-8">
-     <h2 className="text-3xl font-extrabold text-white">
-      Dashboard Validasi Pembayaran
-     </h2>
-     <button
-      onClick={handleLogout}
-      className="px-4 py-2 bg-red-900/50 text-red-400 font-medium rounded-lg hover:bg-red-900 text-sm border border-red-800">
-      Tutup Akses (Logout)
-     </button>
+    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-8">
+     <div>
+      <h2 className="text-3xl font-extrabold text-white">
+       Dashboard Validasi Pembayaran
+      </h2>
+      <p className="text-gray-400 text-xs mt-1 print:text-black">
+       Garut Open Archery & Horsebow Championship 2026
+      </p>
+     </div>
+     <div className="flex items-center gap-2 flex-wrap print:hidden">
+      <button
+       type="button"
+       onClick={handleExportPDF}
+       title="Ekspor dan Cetak PDF dengan membuka semua data peserta"
+       className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg text-sm transition-all flex items-center gap-2 shadow-lg shadow-emerald-900/30">
+       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+       </svg>
+       <span>Cetak PDF (Buka Semua)</span>
+      </button>
+
+      <button
+       type="button"
+       onClick={expandedRows.size > 0 ? collapseAll : expandAll}
+       title={expandedRows.size > 0 ? "Tutup semua baris" : "Buka semua baris"}
+       className="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 font-medium rounded-lg text-sm border border-gray-700 transition-colors">
+       {expandedRows.size > 0 ? "Tutup Semua" : "Buka Semua"}
+      </button>
+
+      <button
+       type="button"
+       onClick={handleLogout}
+       className="px-3 py-2 bg-red-900/40 text-red-400 font-medium rounded-lg hover:bg-red-900 text-sm border border-red-800 transition-colors">
+       Tutup Akses (Logout)
+      </button>
+     </div>
     </div>
 
     <div className="flex border-b border-gray-700 mb-6">
@@ -1430,6 +1484,99 @@ export default function ValidasiPembayaranPage() {
      </div>
     </div>
    )}
+
+   {/* Print Styles for Export PDF with All Rows Expanded */}
+   <style jsx global>{`
+    @media print {
+     @page {
+      size: A4 portrait;
+      margin: 10mm 10mm 10mm 10mm;
+     }
+     body {
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      font-size: 11px !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+     }
+     .min-h-screen {
+      background-color: #ffffff !important;
+      padding: 0 !important;
+      min-height: auto !important;
+     }
+     .max-w-4xl {
+      max-width: 100% !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+     }
+     nav,
+     button,
+     form,
+     .print\:hidden {
+      display: none !important;
+     }
+     .grid.grid-rows-\[0fr\],
+     .grid.transition-all {
+      grid-template-rows: 1fr !important;
+      opacity: 1 !important;
+      display: block !important;
+      visibility: visible !important;
+     }
+     .bg-gray-800,
+     .bg-gray-900,
+     .bg-gray-950,
+     .bg-gray-900\/50,
+     .bg-gray-900\/60 {
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      border-color: #d1d5db !important;
+      box-shadow: none !important;
+     }
+     .text-white,
+     .text-gray-300,
+     .text-gray-400,
+     .text-gray-500 {
+      color: #111827 !important;
+     }
+     .text-green-400 {
+      color: #047857 !important;
+     }
+     .text-amber-400 {
+      color: #b45309 !important;
+     }
+     .text-blue-400,
+     .text-blue-500 {
+      color: #1d4ed8 !important;
+     }
+     .text-red-400,
+     .text-red-500 {
+      color: #b91c1c !important;
+     }
+     table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+     }
+     th, td {
+      border: 1px solid #e5e7eb !important;
+      padding: 4px 6px !important;
+      color: #111827 !important;
+     }
+     th {
+      background-color: #f3f4f6 !important;
+      font-weight: bold !important;
+     }
+     tr, .border, .rounded-lg {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+     }
+     .max-h-\[500px\],
+     .max-h-\[600px\] {
+      max-height: none !important;
+      overflow: visible !important;
+     }
+    }
+   `}</style>
   </div>
  );
 }
