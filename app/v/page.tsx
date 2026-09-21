@@ -143,8 +143,16 @@ export default async function VerifyPage({ searchParams }: Props) {
     {};
 
   const uniqueId = part["ID Peserta"] || part["uniqueId"] || queryId;
-  const participantName =
+  const rawParticipantName =
     part["Nama Atlet"] || part["Name"] || part["Nama Peserta"] || part.name || "-";
+  const participantName =
+    rawParticipantName === "-"
+      ? "-"
+      : rawParticipantName
+          .toLowerCase()
+          .split(" ")
+          .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(" ");
   const kontingen = part["Klub"] || part["Kontingen"] || "-";
 
   // Ambil kategori pertama atau yang nomor sertifikatnya cocok

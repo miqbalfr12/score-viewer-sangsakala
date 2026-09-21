@@ -25,14 +25,26 @@ export default function CertificateTab({
     window.print();
   };
 
+  // Helper format Nama ke Title Case (bukan uppercase semua)
+  const toTitleCase = (str: string) => {
+    if (!str || str === "-") return str;
+    return str
+      .toLowerCase()
+      .split(" ")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  };
+
   // 1. Resolve Participant Data with robust fallbacks
-  const participantName =
+  const rawParticipantName =
     participant?.["Nama Atlet"] ||
     participant?.["Name"] ||
     participant?.["Nama Peserta"] ||
     participant?.name ||
     card?.name ||
     "-";
+
+  const participantName = toTitleCase(rawParticipantName);
 
   const participantKontingen =
     participant?.["Klub"] ||
@@ -705,7 +717,7 @@ export default function CertificateTab({
             </div>
           ) : (
             <div className="border border-slate-200 rounded-lg p-6 text-center text-slate-500 font-medium text-xs bg-slate-50">
-              Tidak ada riwayat aduan untuk kategori ini.
+              Tidak ada riwayat aduan untuk peserta ini.
             </div>
           )}
         </div>
