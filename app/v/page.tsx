@@ -11,6 +11,7 @@ import {
   Printer,
   FileCheck2,
 } from "lucide-react";
+import { decryptVerificationParam } from "@/lib/verify-crypto";
 
 type Props = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -25,19 +26,30 @@ export default async function VerifyPage({ searchParams }: Props) {
   const params = await searchParams;
 
   // Support parameter c, id, no, cert
-  const queryId =
+  const rawParam =
     (params.c as string) ||
     (params.id as string) ||
     (params.no as string) ||
     (params.cert as string) ||
     "";
 
-  // Signer param: pelaksana (1) or pengcab (2)
-  const signerParam = ((params.s as string) || "pelaksana").toLowerCase();
-  const isPengcabScanned =
-    signerParam === "pengcab" ||
-    signerParam === "fespati" ||
-    signerParam === "2";
+  // Dekripsi parameter ringan Caesar cipher 5 langkah jika dienkripsi
+  const { id: decryptedId, signerCode: decryptedSigner } = decryptVerificationParam(rawParam);
+  const queryId = decryptedId || rawParam;
+
+  // Signer param: 1 = pelaksana, 2 = pengcab, 3 = juri
+  const explicitSigner = (params.s as string) || "";
+  let signerCode = decryptedSigner;
+  if (explicitSigner) {
+    const sLower = explicitSigner.toLowerCase();
+    if (sLower === "pengcab" || sLower === "fespati" || sLower === "2") {
+      signerCode = "2";
+    } else if (sLower === "juri" || sLower === "3") {
+      signerCode = "3";
+    } else {
+      signerCode = "1";
+    }
+  }
 
   if (!queryId) {
     return (
@@ -156,8 +168,9 @@ export default async function VerifyPage({ searchParams }: Props) {
       ? rawJuara
       : `PESERTA ${catName.toUpperCase()}`;
 
-  // Data Penandatangan
+  // Data Penandatangan Resmi (1 = Pelaksana, 2 = Pengcab, 3 = Juri)
   const signerPelaksana = {
+    id: "1",
     name: "LIA NURLAELA",
     title: "Ketua Pelaksana",
     event: "Indonesia Horsebow Competition 2026",
@@ -166,6 +179,7 @@ export default async function VerifyPage({ searchParams }: Props) {
   };
 
   const signerPengcab = {
+    id: "2",
     name: "ALIF FIRMANSYAH",
     title: "Ketua Pengcab FESPATI Garut",
     event: "Pengurus Cabang FESPATI Kabupaten Garut",
@@ -173,8 +187,19 @@ export default async function VerifyPage({ searchParams }: Props) {
     hash: `SIG-FESPATI-GARUT-${uniqueId}-AUTH2026`,
   };
 
-  const primarySigner = isPengcabScanned ? signerPengcab : signerPelaksana;
-  const coSigner = isPengcabScanned ? signerPelaksana : signerPengcab;
+  const signerJuri = {
+    id: "3",
+    name: "DEWAN JURI PERTANDINGAN",
+    title: "Ketua Dewan Juri / Wasit Utama",
+    event: "Bidang Perwasitan & Penjurian IHC 2026",
+    verifiedDate: "19 September 2026",
+    hash: `SIG-DEWAN-JURI-${uniqueId}-AUTH2026`,
+  };
+
+  const allSigners = [signerPelaksana, signerPengcab, signerJuri];
+  const primarySigner =
+    allSigners.find((s) => s.id === signerCode) || signerPelaksana;
+  const otherSigners = allSigners.filter((s) => s.id !== primarySigner.id);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 py-10 px-4 sm:px-6 lg:px-8">
@@ -252,21 +277,32 @@ export default async function VerifyPage({ searchParams }: Props) {
             ID Validasi: <span className="text-slate-300">{primarySigner.hash}</span>
           </div>
 
-          {/* SECONDARY SIGNER BANNER */}
-          <div className="mt-4 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs bg-slate-950/40 p-3.5 rounded-2xl border border-slate-800/50">
-            <div className="flex items-center gap-2.5">
-              <div className="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs">
-                ✓
-              </div>
-              <div>
-                <span className="text-slate-400 text-[11px] block">Turut Ditandatangani & Disahkan oleh:</span>
-                <span className="text-white font-bold text-sm">{coSigner.name}</span>{" "}
-                <span className="text-slate-400 text-xs">({coSigner.title})</span>
-              </div>
-            </div>
-            <span className="hidden sm:inline-block text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-              TERVALIDASI
+          {/* SECONDARY SIGNERS BANNER */}
+          <div className="mt-4 pt-4 border-t border-slate-800/80 space-y-2">
+            <span className="text-slate-400 text-[11px] block font-medium">
+              Turut Ditandatangani & Disahkan oleh Pejabat Resmi Terkait:
             </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {otherSigners.map((signer) => (
+                <div
+                  key={signer.id}
+                  className="flex items-center justify-between text-xs bg-slate-950/40 p-2.5 rounded-xl border border-slate-800/50"
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[10px]">
+                      ✓
+                    </div>
+                    <div>
+                      <span className="text-white font-bold text-xs block">{signer.name}</span>
+                      <span className="text-slate-400 text-[10px]">{signer.title}</span>
+                    </div>
+                  </div>
+                  <span className="text-[9px] text-emerald-400 font-bold bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 shrink-0">
+                    SAH
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 

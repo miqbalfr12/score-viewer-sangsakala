@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Printer } from "lucide-react";
+import { encryptVerificationParam } from "@/lib/verify-crypto";
 
 export default function CertificateTab({
   card,
@@ -83,10 +84,12 @@ export default function CertificateTab({
     return text.trim();
   };
 
-  // URLs untuk Validasi TTD Digital Resmi (URL Ringkas)
+  // URLs untuk Validasi TTD Digital Resmi (URL Ringkas & Terenkripsi Caesar Shift 5)
   const baseVerifyUrl = "https://indonesia-horsebow-competition-2026.sangsakala.com";
-  const urlPelaksana = `${baseVerifyUrl}/v?c=${encodeURIComponent(rawUniqueId)}&s=pelaksana`;
-  const urlPengcab = `${baseVerifyUrl}/v?c=${encodeURIComponent(rawUniqueId)}&s=pengcab`;
+  const encPelaksana = encryptVerificationParam(rawUniqueId, 1);
+  const encPengcab = encryptVerificationParam(rawUniqueId, 2);
+  const urlPelaksana = `${baseVerifyUrl}/v?c=${encodeURIComponent(encPelaksana)}`;
+  const urlPengcab = `${baseVerifyUrl}/v?c=${encodeURIComponent(encPengcab)}`;
 
   // Generate QR Codes dengan error correction level H (agar logo di tengah terbaca 100%)
   useEffect(() => {
@@ -275,7 +278,7 @@ export default function CertificateTab({
         <div
           className="absolute"
           style={{
-            top: "72.5%",
+            top: "71.5%",
             left: "7%",
           }}
         >
@@ -329,7 +332,7 @@ export default function CertificateTab({
         <div
           className="absolute"
           style={{
-            top: "72.5%",
+            top: "71.5%",
             left: "27%",
           }}
         >
