@@ -13,16 +13,13 @@ export default function CertificateTab({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const handlePrint = () => {
-    // Only print this tab's content. We will use CSS classes to hide everything else.
-    // The main ParticipantDashboard needs a global wrapper or we just rely on a special print stylesheet.
-    // Usually, wrapping the whole app in a print:hidden except the certificate is best.
     window.print();
   };
 
   const rawUniqueId = card.uniqueId || "000000";
   const formattedUniqueId = rawUniqueId.startsWith("P-") ? rawUniqueId : `P-${rawUniqueId}`;
-  
-  // Format for Seq Number (dummy for preview, actual uses server index in admin, but here we can just use 001)
+
+  // Use actual certificate number from DB, or fallback
   const certNumber = card.certificateNumber || `000/IHC/${formattedUniqueId}/IX-2026`;
 
   const catName = card.kategoriNama || "Horsebow";
@@ -30,8 +27,17 @@ export default function CertificateTab({
 
   return (
     <div className="w-full relative overflow-x-auto">
-      {/* Print and Screen Styles */}
+      {/* Global Print Stylesheet */}
       <style dangerouslySetInnerHTML={{ __html: `
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&display=swap');
+        @font-face {
+          font-family: 'Adobe Handwriting Ernie';
+          src: url('/fonts/AdobeHandwriting-Ernie.woff2') format('woff2'),
+               url('/fonts/AdobeHandwriting-Ernie.ttf') format('truetype');
+          font-weight: normal;
+          font-style: normal;
+          font-display: swap;
+        }
         @media print {
           @page { size: A4 landscape; margin: 0; }
           body * { visibility: hidden; }
@@ -45,38 +51,29 @@ export default function CertificateTab({
             margin: 0 !important;
             padding: 0 !important;
           }
-          /* Ensure backgrounds print correctly */
           * {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
         }
-      `}} />
-      {/* Global Print Stylesheet for Certificate */}
-      <style dangerouslySetInnerHTML={{ __html: `
-        @media print {
-          body * {
-            visibility: hidden;
+        @media screen {
+          .cert-scale-wrapper {
+            transform: scale(0.35);
+            transform-origin: top center;
+            margin-bottom: -130mm;
           }
-          #printable-certificate, #printable-certificate * {
-            visibility: visible;
+          @media (min-width: 640px) {
+            .cert-scale-wrapper {
+              transform: scale(0.5);
+              margin-bottom: -100mm;
+            }
           }
-          #printable-certificate {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
+          @media (min-width: 1024px) {
+            .cert-scale-wrapper {
+              transform: scale(0.8);
+              margin-bottom: -40mm;
+            }
           }
-          @page { size: A4 landscape; margin: 0; }
-        }
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&display=swap');
-        @font-face {
-          font-family: 'Adobe Handwriting Ernie';
-          src: url('/fonts/AdobeHandwriting-Ernie.woff2') format('woff2'),
-               url('/fonts/AdobeHandwriting-Ernie.ttf') format('truetype');
-          font-weight: normal;
-          font-style: normal;
-          font-display: swap;
         }
       `}} />
 
@@ -92,58 +89,187 @@ export default function CertificateTab({
 
       {/* The Printable Area */}
       <div id="printable-certificate" ref={containerRef}>
-        
-        {/* PAGE 1: Certificate */}
-        <div className="relative bg-white w-[297mm] h-[210mm] overflow-hidden print:break-after-page shadow-2xl print:shadow-none mx-auto mb-8 print:m-0" style={{ transformOrigin: 'top left', transform: 'scale(var(--cert-scale, 1))', width: '297mm', height: '210mm' }}>
-          <img src="/bg-sertifikat-ihc-01.png" alt="Sertifikat Background" className="absolute inset-0 w-full h-full object-cover z-0" style={{ opacity: 0.95 }} />
 
-          <div className="relative z-10 w-full h-full flex flex-col items-center justify-center pt-[100px] text-center" style={{ fontFamily: '"Poppins", sans-serif' }}>
-            
-            <p className="text-[#333333] tracking-[0.03em] font-light italic mt-[17px] -ml-[30px]" style={{ fontSize: '14.9pt' }}>
-              No: {certNumber}
-            </p>
+        {/* PAGE 1: Certificate — same layout as Admin print page */}
+        <div className="cert-scale-wrapper relative bg-white w-[297mm] h-[210mm] overflow-hidden print:break-after-page shadow-2xl print:shadow-none mx-auto mb-8 print:m-0">
 
-            <div className="mt-[28px] w-full px-[50px]">
-              <h2 className="text-[#333333] font-bold uppercase tracking-wide leading-tight truncate" style={{ fontSize: '46pt' }}>
-                {participant.name || "-"}
-              </h2>
+          {/* Background */}
+          <img
+            src="/bg-sertifikat-ihc-01.png"
+            alt="Background"
+            className="absolute inset-0 w-full h-full object-cover z-0"
+          />
+
+          {/* Dynamic Text Container */}
+          <div className="absolute inset-0 z-10">
+
+            {/* SERTIFIKAT heading */}
+            <div
+              className="absolute text-black"
+              style={{
+                top: "4.4%",
+                left: "7%",
+                fontFamily: "'Poppins', sans-serif",
+                fontWeight: 600,
+                fontSize: "53.491pt",
+                letterSpacing: "0.5px",
+              }}>
+              SERTIFIKAT
             </div>
 
-            <div className="mt-[7px]">
-              <h3 className="text-[#333333] font-semibold uppercase tracking-wider text-[22pt]">
-                {participant.kontingen || "-"}
-              </h3>
+            {/* Nomor Sertifikat */}
+            <div
+              className="absolute text-slate-800"
+              style={{
+                top: "15%",
+                left: "7%",
+                fontFamily: "'Poppins', sans-serif",
+                fontWeight: 300,
+                fontSize: "14.892pt",
+                letterSpacing: "0.5px",
+              }}>
+              {certNumber}
             </div>
 
-            <div className="mt-[18px]">
-              <p className="text-[#333333] tracking-wide" style={{ fontSize: '17.3pt' }}>
-                Sertifikat ini diberikan sebagai pengakuan atas keunggulan dalam
-              </p>
+            {/* JUARA X KATEGORI — Italic */}
+            <div
+              className="absolute text-black"
+              style={{
+                top: "26%",
+                left: "7%",
+                fontFamily: "'Poppins', sans-serif",
+                fontWeight: 400,
+                fontStyle: "italic",
+                fontSize: "43.715pt",
+                letterSpacing: "2px",
+                lineHeight: 1.1,
+                maxWidth: "100%",
+              }}>
+              {juaraLabel}
             </div>
 
-            <div className="mt-[19px] mb-[-4px]">
-              <h4 className="text-[#333333] font-semibold italic tracking-wide text-[21pt]">
-                Turnamen Panahan Tradisional Indonesia Horsebow Competition
-              </h4>
+            {/* "Dengan bangga dianugerahkan kepada:" */}
+            <div
+              className="absolute text-slate-800"
+              style={{
+                top: "35%",
+                left: "7%",
+                fontFamily: "'Poppins', sans-serif",
+                fontWeight: 300,
+                fontStyle: "italic",
+                fontSize: "11pt",
+              }}>
+              Dengan bangga dianugerahkan kepada:
             </div>
 
-            <div className="mt-[12px]">
-              <p className="text-[#333333] font-normal tracking-wide" style={{ fontSize: '17.3pt' }}>
-                sebagai:
-              </p>
+            {/* Nama Peserta — Adobe Handwriting Ernie */}
+            <div
+              className="absolute text-black"
+              style={{
+                top: "41%",
+                left: "7%",
+                fontFamily: "'Adobe Handwriting Ernie', 'Caveat', cursive",
+                fontWeight: 400,
+                fontSize: "34pt",
+                borderBottom: "1.5px solid #555",
+                paddingBottom: "4px",
+              }}>
+              {participant.name || card.name || "-"}
             </div>
 
-            <div className="mt-[-2px]">
-              <h1 className="text-[#A71B1B] font-bold italic tracking-wide uppercase leading-tight text-[42pt] font-serif" style={{ fontFamily: '"Adobe Handwriting Ernie", cursive' }}>
-                {juaraLabel}
-              </h1>
+            {/* INDONESIA HORSEBOW COMPETITION 2026 */}
+            <div
+              className="absolute text-black"
+              style={{
+                top: "54%",
+                left: "7%",
+                fontFamily: "'Poppins', sans-serif",
+                fontWeight: 700,
+                fontSize: "11pt",
+                letterSpacing: "0.5px",
+              }}>
+              INDONESIA HORSEBOW COMPETITION 2026
+            </div>
+
+            {/* Sub-text tempat & tanggal */}
+            <div
+              className="absolute text-slate-800"
+              style={{
+                top: "59%",
+                left: "7%",
+                fontFamily: "'Poppins', sans-serif",
+                fontWeight: 300,
+                fontStyle: "italic",
+                fontSize: "9.5pt",
+                lineHeight: 1.6,
+              }}>
+              yang diselenggarakan pada tanggal 19 September 2026
+              <br />
+              di Stadion Sepakbola Jayaraga, Kabupaten Garut
+            </div>
+
+            {/* Tanggal */}
+            <div
+              className="absolute text-black"
+              style={{
+                top: "68%",
+                left: "7%",
+                fontFamily: "'Poppins', sans-serif",
+                fontWeight: 600,
+                fontSize: "10.5pt",
+              }}>
+              19 September 2026
+            </div>
+
+            {/* Tanda Tangan - Ketua Pelaksana */}
+            <div
+              className="absolute text-black"
+              style={{
+                top: "82%",
+                left: "7%",
+                fontFamily: "'Poppins', sans-serif",
+                fontSize: "9pt",
+                lineHeight: 1.4,
+              }}>
+              <div style={{ fontWeight: 700 }}>LIA NURLAELA</div>
+              <div style={{ fontWeight: 400, fontSize: "8pt" }}>KETUA PELAKSANA</div>
+            </div>
+
+            {/* Tanda Tangan - Ketua Pengcab */}
+            <div
+              className="absolute text-black"
+              style={{
+                top: "82%",
+                left: "27%",
+                fontFamily: "'Poppins', sans-serif",
+                fontSize: "9pt",
+                lineHeight: 1.4,
+              }}>
+              <div style={{ fontWeight: 700 }}>ALIF FIRMANSYAH</div>
+              <div style={{ fontWeight: 400, fontSize: "8pt" }}>
+                KETUA PENGCAB FESPATI GARUT
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div
+              className="absolute text-slate-800"
+              style={{
+                top: "90%",
+                left: "7%",
+                fontFamily: "'Poppins', sans-serif",
+                fontWeight: 300,
+                fontStyle: "italic",
+                fontSize: "8pt",
+              }}>
+              Sertifikat ini diberikan sebagai pengakuan atas keunggulan dalam prestasi.
             </div>
 
           </div>
         </div>
 
         {/* PAGE 2: Score Details */}
-        <div className="relative bg-white w-[297mm] h-[210mm] overflow-hidden print:break-after-page shadow-2xl print:shadow-none mx-auto p-12 print:p-8" style={{ transformOrigin: 'top left', transform: 'scale(var(--cert-scale, 1))', width: '297mm', height: '210mm' }}>
+        <div className="cert-scale-wrapper relative bg-white w-[297mm] h-[210mm] overflow-hidden print:break-after-page shadow-2xl print:shadow-none mx-auto p-12 print:p-8">
           <div className="border-b-4 border-red-700 pb-4 mb-8">
             <h1 className="text-3xl font-black text-slate-800 uppercase">Riwayat Skor Peserta</h1>
             <h2 className="text-xl font-bold text-slate-600 uppercase mt-2">{participant.name} - {participant.kontingen}</h2>
@@ -151,10 +277,9 @@ export default function CertificateTab({
           </div>
 
           <div className="grid grid-cols-2 gap-8 h-full">
-            
+
             {/* Left Column: Kualifikasi & Eliminasi */}
             <div>
-              {/* Kualifikasi */}
               {card.kualifikasi?.rambahanData && card.kualifikasi.rambahanData.length > 0 && (
                 <div className="mb-6">
                   <h3 className="text-lg font-bold bg-slate-800 text-white px-4 py-2 rounded-t-lg">Detail Kualifikasi</h3>
@@ -181,7 +306,6 @@ export default function CertificateTab({
                 </div>
               )}
 
-              {/* Eliminasi */}
               {card.eliminasi?.rambahanData && card.eliminasi.rambahanData.length > 0 && (
                 <div>
                   <h3 className="text-lg font-bold bg-slate-800 text-white px-4 py-2 rounded-t-lg">Detail Eliminasi</h3>
@@ -223,7 +347,6 @@ export default function CertificateTab({
                             {m.status === 'WIN' ? 'MENANG' : m.status === 'LOSE' ? 'KALAH' : m.status}
                           </span>
                         </div>
-                        
                         <div className="flex justify-between items-center px-2">
                           <div className="flex-1 text-right pr-4 border-r">
                             <p className="font-bold text-sm truncate">{m.me?.name || 'Saya'}</p>
@@ -235,81 +358,17 @@ export default function CertificateTab({
                             <p className="text-3xl font-black text-red-600">{m.opponent?.totalScore || 0}</p>
                           </div>
                         </div>
-
-                        {/* Aduan Rambahan Subtable */}
-                        {(m.me?.rambahanData?.length > 0 || m.opponent?.rambahanData?.length > 0) && (
-                          <div className="mt-3">
-                            <table className="w-full text-[10px] text-center border-collapse">
-                              <thead>
-                                <tr>
-                                  <th className="py-1 text-slate-500 border-b border-r">Rambahan</th>
-                                  <th className="py-1 px-1 text-slate-500 border-b w-2/5">Skor Saya</th>
-                                  <th className="py-1 px-1 text-slate-500 border-b border-l w-2/5">Skor Lawan</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {Array.from({ length: Math.max(m.me.rambahanData?.length || 0, m.opponent.rambahanData?.length || 0) }).map((_, rIdx) => {
-                                  const meR = m.me.rambahanData?.[rIdx];
-                                  const oppR = m.opponent.rambahanData?.[rIdx];
-                                  if (!meR && !oppR) return null;
-                                  return (
-                                    <tr key={rIdx} className="border-b last:border-0 border-slate-200">
-                                      <td className="py-1 font-bold text-slate-400 border-r">{rIdx + 1}</td>
-                                      <td className="py-1 px-1">
-                                        <div className="flex items-center justify-center gap-1">
-                                          {meR?.arrows?.map((a: string, i: number) => (
-                                            <span key={i} className="px-1 bg-slate-200 rounded">{a || '-'}</span>
-                                          ))}
-                                          <span className="ml-1 font-bold text-blue-600">{meR?.totalRambahan || 0}</span>
-                                        </div>
-                                      </td>
-                                      <td className="py-1 px-1 border-l">
-                                        <div className="flex items-center justify-center gap-1">
-                                          <span className="mr-1 font-bold text-red-600">{oppR?.totalRambahan || 0}</span>
-                                          {oppR?.arrows?.map((a: string, i: number) => (
-                                            <span key={i} className="px-1 bg-slate-200 rounded">{a || '-'}</span>
-                                          ))}
-                                        </div>
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                            </table>
-                          </div>
-                        )}
                       </div>
                     ))}
                   </div>
                 </div>
               )}
             </div>
+
           </div>
         </div>
 
       </div>
-      {/* Script to scale iframe if needed, but for now we just show it fixed size and let CSS scale it visually for screen */}
-      <style dangerouslySetInnerHTML={{ __html: `
-        @media screen {
-          #printable-certificate > div {
-            transform: scale(0.35);
-            transform-origin: top center;
-            margin-bottom: -130mm;
-          }
-          @media (min-width: 640px) {
-            #printable-certificate > div {
-              transform: scale(0.5);
-              margin-bottom: -100mm;
-            }
-          }
-          @media (min-width: 1024px) {
-            #printable-certificate > div {
-              transform: scale(0.8);
-              margin-bottom: -40mm;
-            }
-          }
-        }
-      `}} />
     </div>
   );
 }
