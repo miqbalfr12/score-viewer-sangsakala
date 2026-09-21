@@ -130,10 +130,9 @@ export default function ValidasiPembayaranPage() {
    ...belumBayarList.map((i) => i.orderId),
   ]);
   setExpandedRows(allIds);
-  toast.info("Mempersiapkan dokumen cetak (Semua data diperluas)...");
   setTimeout(() => {
    window.print();
-  }, 400);
+  }, 300);
  };
  const [activeTab, setActiveTab] = useState<"pending" | "lunas" | "belumBayar">(
   "pending",
@@ -1513,8 +1512,12 @@ export default function ValidasiPembayaranPage() {
      nav,
      button,
      form,
-     .print\:hidden {
+     .print\:hidden,
+     [data-sonner-toaster],
+     [data-sonner-toast],
+     section[aria-label="Notifications"] {
       display: none !important;
+      visibility: hidden !important;
      }
      .grid.grid-rows-\[0fr\],
      .grid.transition-all {
