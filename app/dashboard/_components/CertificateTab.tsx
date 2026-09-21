@@ -15,6 +15,7 @@ export default function CertificateTab({
   const [mounted, setMounted] = useState(false);
   const [qrPelaksana, setQrPelaksana] = useState<string>("");
   const [qrPengcab, setQrPengcab] = useState<string>("");
+  const [qrJuri, setQrJuri] = useState<string>("");
 
   useEffect(() => {
     setMounted(true);
@@ -88,8 +89,10 @@ export default function CertificateTab({
   const baseVerifyUrl = "https://indonesia-horsebow-competition-2026.sangsakala.com";
   const encPelaksana = encryptVerificationParam(rawUniqueId, 1);
   const encPengcab = encryptVerificationParam(rawUniqueId, 2);
+  const encJuri = encryptVerificationParam(rawUniqueId, 3);
   const urlPelaksana = `${baseVerifyUrl}/v?c=${encodeURIComponent(encPelaksana)}`;
   const urlPengcab = `${baseVerifyUrl}/v?c=${encodeURIComponent(encPengcab)}`;
+  const urlJuri = `${baseVerifyUrl}/v?c=${encodeURIComponent(encJuri)}`;
 
   // Generate QR Codes dengan error correction level H (agar logo di tengah terbaca 100%)
   useEffect(() => {
@@ -97,7 +100,7 @@ export default function CertificateTab({
     async function generateQRCodes() {
       try {
         const QRCode = (await import("qrcode")).default;
-        const [pUrl, gUrl] = await Promise.all([
+        const [pUrl, gUrl, jUrl] = await Promise.all([
           QRCode.toDataURL(urlPelaksana, {
             errorCorrectionLevel: "H",
             margin: 1,
@@ -110,11 +113,18 @@ export default function CertificateTab({
             width: 260,
             color: { dark: "#0f172a", light: "#ffffff" },
           }),
+          QRCode.toDataURL(urlJuri, {
+            errorCorrectionLevel: "H",
+            margin: 1,
+            width: 260,
+            color: { dark: "#0f172a", light: "#ffffff" },
+          }),
         ]);
 
         if (!isCancelled) {
           setQrPelaksana(pUrl);
           setQrPengcab(gUrl);
+          setQrJuri(jUrl);
         }
       } catch (e) {
         console.error("Gagal generate QR TTD:", e);
@@ -124,7 +134,7 @@ export default function CertificateTab({
     return () => {
       isCancelled = true;
     };
-  }, [urlPelaksana, urlPengcab]);
+  }, [urlPelaksana, urlPengcab, urlJuri]);
 
   // RENDER PAGE 1: Sertifikat Turnamen
   const renderCertificatePage = (isPrint = false) => (
@@ -701,8 +711,53 @@ export default function CertificateTab({
         </div>
       </div>
 
+      {/* Tanda Tangan Resmi Dewan Juri Pertandingan */}
+      <div className="flex justify-end items-end mt-2 mb-1">
+        <div className="flex flex-col items-center text-center">
+          <div className="text-[10px] text-slate-700 font-bold mb-1">
+            Garut, 19 September 2026
+          </div>
+
+          {/* QR Tanda Tangan Dewan Juri */}
+          <div className="relative w-[19mm] h-[19mm] bg-white p-0.5 rounded shadow-xs border border-slate-200 my-0.5">
+            {qrJuri ? (
+              <img
+                src={qrJuri}
+                alt="QR TTD Dewan Juri"
+                className="w-full h-full object-contain"
+              />
+            ) : (
+              <img
+                src={`https://quickchart.io/qr?text=${encodeURIComponent(
+                  urlJuri
+                )}&ecLevel=H&margin=1&size=200`}
+                alt="QR TTD"
+                className="w-full h-full object-contain"
+              />
+            )}
+            {/* Logo IHC di tengah QR */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="w-[5.2mm] h-[5.2mm] bg-white rounded-full p-0.5 shadow-xs border border-slate-200 flex items-center justify-center">
+                <img
+                  src="/logo-ihc.png"
+                  alt="Logo IHC"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="text-slate-950 font-bold text-[10px] mt-1 tracking-tight">
+            DEWAN JURI PERTANDINGAN
+          </div>
+          <div className="text-slate-500 font-medium text-[8.5px]">
+            Ketua Dewan Juri / Wasit Utama
+          </div>
+        </div>
+      </div>
+
       {/* Footer Halaman 2 */}
-      <div className="border-t border-slate-300 pt-2 mt-2 flex justify-between items-center text-[9px] text-slate-600 font-semibold">
+      <div className="border-t border-slate-300 pt-2 flex justify-between items-center text-[9px] text-slate-600 font-semibold">
         <div>
           Dokumen ini dicetak otomatis dari Sistem Resmi Sangsakala Live Score.
         </div>
