@@ -275,7 +275,7 @@ export default function CertificateTab({
         <div
           className="absolute"
           style={{
-            top: "70.5%",
+            top: "72.5%",
             left: "7%",
           }}
         >
@@ -329,7 +329,7 @@ export default function CertificateTab({
         <div
           className="absolute"
           style={{
-            top: "70.5%",
+            top: "72.5%",
             left: "27%",
           }}
         >
