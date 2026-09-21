@@ -760,10 +760,10 @@ export default function CertificateTab({
           </div>
 
           <div className="text-slate-950 font-bold text-[10px] mt-1 tracking-tight">
-            DEWAN JURI PERTANDINGAN
+            NASIR ANAS
           </div>
           <div className="text-slate-500 font-medium text-[8.5px]">
-            Ketua Dewan Juri / Wasit Utama
+            Steering Commeette / Komite Wasit Pertandingan
           </div>
         </div>
       </div>

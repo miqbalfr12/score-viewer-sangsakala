@@ -197,11 +197,11 @@ export default async function VerifyPage({ searchParams }: Props) {
 
   const signerJuri = {
     id: "3",
-    name: "DEWAN JURI PERTANDINGAN",
-    title: "Ketua Dewan Juri / Wasit Utama",
+    name: "NASIR ANAS",
+    title: "Steering Commeette / Komite Wasit Pertandingan",
     event: "Bidang Perwasitan & Penjurian IHC 2026",
     verifiedDate: "19 September 2026",
-    hash: `SIG-DEWAN-JURI-${uniqueId}-AUTH2026`,
+    hash: `SIG-KOMITE-WASIT-${uniqueId}-AUTH2026`,
   };
 
   const allSigners = [signerPelaksana, signerPengcab, signerJuri];
