@@ -72,6 +72,12 @@ export default function CertificateTab({
       ? rawJuara
       : `PESERTA ${catName.toUpperCase()}`;
 
+  // Helper untuk membersihkan nama babak (hapus kata 'Emas')
+  const cleanRound = (r: string) => {
+    if (!r) return "-";
+    return r.replace(/Final Emas/gi, "Final").replace(/Emas/gi, "").trim();
+  };
+
   // RENDER PAGE 1: Sertifikat Turnamen
   const renderCertificatePage = (isPrint = false) => (
     <div
@@ -273,11 +279,11 @@ export default function CertificateTab({
     </div>
   );
 
-  // RENDER PAGE 2: Riwayat Skor Peserta (Fit 1 Halaman A4 Landscape dengan Margin Resmi)
+  // RENDER PAGE 2: Riwayat Skor Peserta (Fit 1 Halaman A4 Landscape dengan Margin Resmi 14mm)
   const renderScoreHistoryPage = (isPrint = false) => (
     <div
       className={`relative bg-white w-[297mm] h-[210mm] max-h-[210mm] overflow-hidden ${
-        isPrint ? "print-page" : "shadow-2xl mx-auto mt-8"
+        isPrint ? "print-page score-history-page" : "score-history-page shadow-2xl mx-auto mt-8"
       } p-[14mm] flex flex-col justify-between`}
       style={{
         width: "297mm",
@@ -434,32 +440,32 @@ export default function CertificateTab({
             )}
         </div>
 
-        {/* Kolom Kanan: Aduan Tabel Kompak (Tanpa Scrollbar, Fokus Skor Atlet) */}
+        {/* Kolom Kanan: Aduan Tabel Kompak (Fokus Babak, Panah, dan Skor Atlet) */}
         <div className="flex flex-col gap-2 overflow-hidden">
           {card.aduanMatches && card.aduanMatches.length > 0 ? (
             <div className="border border-red-300 rounded-lg overflow-hidden bg-white shadow-xs">
               <div className="bg-red-800 text-white text-xs font-black px-3 py-1.5 flex justify-between items-center">
                 <span>DETAIL PERJALANAN ADUAN (1v1)</span>
                 <span className="text-[10px] text-red-200 font-bold">
-                  {card.aduanMatches.length} Pertandingan
+                  {card.aduanMatches.length} Babak
                 </span>
               </div>
               <table className="w-full text-[10.5px] border-collapse">
                 <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300 text-center">
                   <tr>
-                    <th className="p-1 border-r border-slate-300 text-left pl-2 w-28">
-                      Babak & Lawan
+                    <th className="p-1 border-r border-slate-300 text-left pl-2.5 w-28">
+                      Babak
                     </th>
                     <th className="p-1 border-r border-slate-300 w-8">
                       Rmb.
                     </th>
                     <th className="p-1 border-r border-slate-300 text-center">
-                      Panah Saya
+                      Panah
                     </th>
                     <th className="p-1 border-r border-slate-300 w-10">
                       Skor
                     </th>
-                    <th className="p-1 border-r border-slate-300 w-14 bg-slate-200 text-slate-900">
+                    <th className="p-1 border-r border-slate-300 w-12 bg-slate-200 text-slate-900">
                       Total
                     </th>
                     <th className="p-1 w-14">
@@ -495,19 +501,11 @@ export default function CertificateTab({
                           {isFirst && (
                             <td
                               rowSpan={rowCount}
-                              className="p-1 pl-2 text-left border-r border-slate-200 bg-slate-50/80 align-middle"
+                              className="p-1 pl-2.5 text-left border-r border-slate-200 bg-slate-50/80 align-middle"
                             >
                               <div className="font-black text-[11px] text-slate-900 uppercase leading-tight">
-                                {m.round}
+                                {cleanRound(m.round)}
                               </div>
-                              <div className="text-[10px] font-bold text-slate-700 mt-0.5 truncate max-w-[110px]">
-                                vs {m.opponent?.name || "Lawan"}
-                              </div>
-                              {m.opponent?.kontingen && (
-                                <div className="text-[9px] text-slate-500 truncate max-w-[110px]">
-                                  {m.opponent.kontingen}
-                                </div>
-                              )}
                             </td>
                           )}
                           <td className="p-1 text-center font-bold text-slate-700 border-r border-slate-200 bg-slate-50/40">
@@ -539,15 +537,9 @@ export default function CertificateTab({
                               rowSpan={rowCount}
                               className="p-1 text-center font-black text-slate-950 border-r border-slate-200 bg-slate-100 align-middle"
                             >
-                              <div className="text-xs font-black">
-                                <span className="text-blue-700">
-                                  {m.me?.totalScore || 0}
-                                </span>
-                                <span className="text-slate-400 mx-0.5">-</span>
-                                <span className="text-rose-700">
-                                  {m.opponent?.totalScore || 0}
-                                </span>
-                              </div>
+                              <span className="text-xs font-black text-slate-950">
+                                {m.me?.totalScore || 0}
+                              </span>
                             </td>
                           )}
                           {isFirst && (
@@ -649,7 +641,11 @@ export default function CertificateTab({
                 box-sizing: border-box !important;
                 background: #ffffff !important;
                 margin: 0 !important;
-                padding: 0 !important;
+              }
+              /* Margin khusus Halaman Riwayat Skor saat dicetak */
+              .score-history-page {
+                padding: 14mm !important;
+                box-sizing: border-box !important;
               }
             }
 
