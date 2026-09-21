@@ -273,12 +273,12 @@ export default function CertificateTab({
     </div>
   );
 
-  // RENDER PAGE 2: Riwayat Skor Peserta (Fit 1 Halaman A4 Landscape)
+  // RENDER PAGE 2: Riwayat Skor Peserta (Fit 1 Halaman A4 Landscape dengan Margin Resmi)
   const renderScoreHistoryPage = (isPrint = false) => (
     <div
       className={`relative bg-white w-[297mm] h-[210mm] max-h-[210mm] overflow-hidden ${
         isPrint ? "print-page" : "shadow-2xl mx-auto mt-8"
-      } p-6 flex flex-col justify-between`}
+      } p-[14mm] flex flex-col justify-between`}
       style={{
         width: "297mm",
         height: "210mm",
@@ -306,7 +306,7 @@ export default function CertificateTab({
           </h3>
         </div>
         <div className="text-right text-[10px] text-slate-700 font-bold">
-          <div className="text-slate-900">
+          <div className="text-slate-900 font-extrabold">
             INDONESIA HORSEBOW COMPETITION 2026
           </div>
           <div className="font-mono text-slate-500 text-[9px] mt-0.5">
@@ -316,13 +316,13 @@ export default function CertificateTab({
       </div>
 
       {/* Konten 2 Kolom Skor */}
-      <div className="grid grid-cols-2 gap-4 flex-1 overflow-hidden">
+      <div className="grid grid-cols-2 gap-5 flex-1 overflow-hidden">
         {/* Kolom Kiri: Kualifikasi & Eliminasi */}
         <div className="flex flex-col gap-3 overflow-hidden">
           {/* Detail Kualifikasi */}
           {card.kualifikasi?.rambahanData &&
             card.kualifikasi.rambahanData.length > 0 && (
-              <div className="border border-slate-300 rounded-lg overflow-hidden bg-white shadow-sm">
+              <div className="border border-slate-300 rounded-lg overflow-hidden bg-white shadow-xs">
                 <div className="bg-slate-900 text-white text-xs font-black px-3 py-1.5 flex justify-between items-center">
                   <span>DETAIL KUALIFIKASI</span>
                   <span className="text-amber-400 font-bold">
@@ -353,7 +353,7 @@ export default function CertificateTab({
                       (r: any, idx: number) => (
                         <tr
                           key={idx}
-                          className="border-b border-slate-200 last:border-0 hover:bg-slate-50"
+                          className="border-b border-slate-200 last:border-0"
                         >
                           <td className="p-1 text-center font-bold text-slate-700 border-r border-slate-200 bg-slate-50">
                             {r.nomor || idx + 1}
@@ -380,7 +380,7 @@ export default function CertificateTab({
           {/* Detail Eliminasi */}
           {card.eliminasi?.rambahanData &&
             card.eliminasi.rambahanData.length > 0 && (
-              <div className="border border-slate-300 rounded-lg overflow-hidden bg-white shadow-sm">
+              <div className="border border-slate-300 rounded-lg overflow-hidden bg-white shadow-xs">
                 <div className="bg-slate-900 text-white text-xs font-black px-3 py-1.5 flex justify-between items-center">
                   <span>DETAIL ELIMINASI</span>
                   <span className="text-amber-400 font-bold">
@@ -410,7 +410,7 @@ export default function CertificateTab({
                     {card.eliminasi.rambahanData.map((r: any, idx: number) => (
                       <tr
                         key={idx}
-                        className="border-b border-slate-200 last:border-0 hover:bg-slate-50"
+                        className="border-b border-slate-200 last:border-0"
                       >
                         <td className="p-1 text-center font-bold text-slate-700 border-r border-slate-200 bg-slate-50">
                           {r.nomor || idx + 1}
@@ -434,138 +434,150 @@ export default function CertificateTab({
             )}
         </div>
 
-        {/* Kolom Kanan: Aduan */}
+        {/* Kolom Kanan: Aduan Tabel Kompak (Tanpa Scrollbar, Fokus Skor Atlet) */}
         <div className="flex flex-col gap-2 overflow-hidden">
           {card.aduanMatches && card.aduanMatches.length > 0 ? (
-            <div className="border border-red-300 rounded-lg overflow-hidden bg-white shadow-sm flex flex-col h-full">
-              <div className="bg-red-700 text-white text-xs font-black px-3 py-1.5">
-                PERJALANAN ADUAN (1v1)
+            <div className="border border-red-300 rounded-lg overflow-hidden bg-white shadow-xs">
+              <div className="bg-red-800 text-white text-xs font-black px-3 py-1.5 flex justify-between items-center">
+                <span>DETAIL PERJALANAN ADUAN (1v1)</span>
+                <span className="text-[10px] text-red-200 font-bold">
+                  {card.aduanMatches.length} Pertandingan
+                </span>
               </div>
-              <div className="p-2.5 flex flex-col gap-2 overflow-y-auto max-h-[145mm]">
-                {card.aduanMatches.map((m: any, idx: number) => (
-                  <div
-                    key={idx}
-                    className="border border-slate-300 rounded-lg p-2 bg-slate-50 shadow-xs"
-                  >
-                    <div className="flex justify-between items-center mb-1.5 border-b border-slate-200 pb-1">
-                      <span className="font-extrabold text-slate-800 text-[11px] uppercase tracking-wide">
-                        {m.round}
-                      </span>
-                      <span
-                        className={`text-[9px] font-black px-2 py-0.5 rounded-sm ${
-                          m.status === "WIN"
-                            ? "bg-emerald-700 text-white"
-                            : m.status === "LOSE"
-                            ? "bg-rose-700 text-white"
-                            : "bg-slate-700 text-white"
-                        }`}
-                      >
-                        {m.status === "WIN"
-                          ? "MENANG"
-                          : m.status === "LOSE"
-                          ? "KALAH"
-                          : m.status}
-                      </span>
-                    </div>
+              <table className="w-full text-[10.5px] border-collapse">
+                <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300 text-center">
+                  <tr>
+                    <th className="p-1 border-r border-slate-300 text-left pl-2 w-28">
+                      Babak & Lawan
+                    </th>
+                    <th className="p-1 border-r border-slate-300 w-8">
+                      Rmb.
+                    </th>
+                    <th className="p-1 border-r border-slate-300 text-center">
+                      Panah Saya
+                    </th>
+                    <th className="p-1 border-r border-slate-300 w-10">
+                      Skor
+                    </th>
+                    <th className="p-1 border-r border-slate-300 w-14 bg-slate-200 text-slate-900">
+                      Total
+                    </th>
+                    <th className="p-1 w-14">
+                      Hasil
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {card.aduanMatches.map((m: any, mIdx: number) => {
+                    const rambahanList =
+                      m.me?.rambahanData && m.me.rambahanData.length > 0
+                        ? m.me.rambahanData
+                        : [
+                            {
+                              nomor: 1,
+                              arrows: [],
+                              totalRambahan: m.me?.totalScore || "0",
+                            },
+                          ];
+                    const rowCount = rambahanList.length;
+                    const isWin = m.status === "WIN";
+                    const isLose = m.status === "LOSE";
 
-                    <div className="flex items-center justify-between px-1">
-                      <div className="flex-1 text-right pr-2">
-                        <p className="font-black text-slate-950 text-xs truncate">
-                          {m.me?.name || participantName || "Saya"}
-                        </p>
-                        <p className="text-xl font-black text-blue-700 leading-none mt-0.5">
-                          {m.me?.totalScore || 0}
-                        </p>
-                      </div>
-                      <div className="px-2 font-black text-slate-400 text-xs">
-                        VS
-                      </div>
-                      <div className="flex-1 text-left pl-2 border-l border-slate-300">
-                        <p className="font-black text-slate-950 text-xs truncate">
-                          {m.opponent?.name || "Lawan"}
-                        </p>
-                        <p className="text-xl font-black text-rose-700 leading-none mt-0.5">
-                          {m.opponent?.totalScore || 0}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Subtabel Rambahan Aduan (Compact) */}
-                    {(m.me?.rambahanData?.length > 0 ||
-                      m.opponent?.rambahanData?.length > 0) && (
-                      <div className="mt-1.5 pt-1 border-t border-slate-200">
-                        <table className="w-full text-[9px] text-center border-collapse">
-                          <thead>
-                            <tr className="text-slate-700 font-bold border-b border-slate-200">
-                              <th className="py-0.5 border-r border-slate-200 w-10">
-                                Rmb.
-                              </th>
-                              <th className="py-0.5 px-1 w-2/5 text-blue-800">
-                                Skor Saya
-                              </th>
-                              <th className="py-0.5 px-1 border-l border-slate-200 w-2/5 text-rose-800">
-                                Skor Lawan
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {Array.from({
-                              length: Math.max(
-                                m.me?.rambahanData?.length || 0,
-                                m.opponent?.rambahanData?.length || 0
-                              ),
-                            }).map((_, rIdx) => {
-                              const meR = m.me?.rambahanData?.[rIdx];
-                              const oppR = m.opponent?.rambahanData?.[rIdx];
-                              if (!meR && !oppR) return null;
-                              return (
-                                <tr
-                                  key={rIdx}
-                                  className="border-b border-slate-200 last:border-0"
-                                >
-                                  <td className="py-0.5 font-bold text-slate-700 border-r border-slate-200 bg-slate-100">
-                                    {rIdx + 1}
-                                  </td>
-                                  <td className="py-0.5 px-1">
-                                    <div className="flex items-center justify-center gap-0.5 font-black text-slate-950">
-                                      {meR?.arrows?.map((a: string, i: number) => (
-                                        <span
-                                          key={i}
-                                          className="px-1 bg-slate-200 rounded-xs text-[9px]"
-                                        >
-                                          {a || "-"}
-                                        </span>
-                                      ))}
-                                      <span className="ml-1 text-blue-700 font-black">
-                                        {meR?.totalRambahan || 0}
-                                      </span>
-                                    </div>
-                                  </td>
-                                  <td className="py-0.5 px-1 border-l border-slate-200">
-                                    <div className="flex items-center justify-center gap-0.5 font-black text-slate-950">
-                                      <span className="mr-1 text-rose-700 font-black">
-                                        {oppR?.totalRambahan || 0}
-                                      </span>
-                                      {oppR?.arrows?.map((a: string, i: number) => (
-                                        <span
-                                          key={i}
-                                          className="px-1 bg-slate-200 rounded-xs text-[9px]"
-                                        >
-                                          {a || "-"}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
+                    return rambahanList.map((r: any, rIdx: number) => {
+                      const isFirst = rIdx === 0;
+                      return (
+                        <tr
+                          key={`${mIdx}-${rIdx}`}
+                          className={`border-b border-slate-200 ${
+                            isFirst && mIdx > 0 ? "border-t-2 border-slate-300" : ""
+                          }`}
+                        >
+                          {isFirst && (
+                            <td
+                              rowSpan={rowCount}
+                              className="p-1 pl-2 text-left border-r border-slate-200 bg-slate-50/80 align-middle"
+                            >
+                              <div className="font-black text-[11px] text-slate-900 uppercase leading-tight">
+                                {m.round}
+                              </div>
+                              <div className="text-[10px] font-bold text-slate-700 mt-0.5 truncate max-w-[110px]">
+                                vs {m.opponent?.name || "Lawan"}
+                              </div>
+                              {m.opponent?.kontingen && (
+                                <div className="text-[9px] text-slate-500 truncate max-w-[110px]">
+                                  {m.opponent.kontingen}
+                                </div>
+                              )}
+                            </td>
+                          )}
+                          <td className="p-1 text-center font-bold text-slate-700 border-r border-slate-200 bg-slate-50/40">
+                            {r.nomor || rIdx + 1}
+                          </td>
+                          <td className="p-1 text-center border-r border-slate-200">
+                            <div className="flex items-center justify-center gap-1">
+                              {r.arrows && r.arrows.length > 0 ? (
+                                r.arrows.map((a: string, i: number) => (
+                                  <span
+                                    key={i}
+                                    className="px-1 py-0.5 bg-slate-100 rounded text-[9.5px] font-black text-slate-950"
+                                  >
+                                    {a || "-"}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-slate-400 text-[10px]">
+                                  -
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="p-1 text-center font-black text-slate-950 border-r border-slate-200 bg-slate-50">
+                            {r.totalRambahan || "0"}
+                          </td>
+                          {isFirst && (
+                            <td
+                              rowSpan={rowCount}
+                              className="p-1 text-center font-black text-slate-950 border-r border-slate-200 bg-slate-100 align-middle"
+                            >
+                              <div className="text-xs font-black">
+                                <span className="text-blue-700">
+                                  {m.me?.totalScore || 0}
+                                </span>
+                                <span className="text-slate-400 mx-0.5">-</span>
+                                <span className="text-rose-700">
+                                  {m.opponent?.totalScore || 0}
+                                </span>
+                              </div>
+                            </td>
+                          )}
+                          {isFirst && (
+                            <td
+                              rowSpan={rowCount}
+                              className="p-1 text-center align-middle"
+                            >
+                              <span
+                                className={`inline-block text-[8.5px] font-black px-1.5 py-0.5 rounded ${
+                                  isWin
+                                    ? "bg-emerald-700 text-white"
+                                    : isLose
+                                    ? "bg-rose-700 text-white"
+                                    : "bg-slate-700 text-white"
+                                }`}
+                              >
+                                {isWin
+                                  ? "MENANG"
+                                  : isLose
+                                  ? "KALAH"
+                                  : m.status}
+                              </span>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    });
+                  })}
+                </tbody>
+              </table>
             </div>
           ) : (
             <div className="border border-slate-200 rounded-lg p-6 text-center text-slate-500 font-medium text-xs bg-slate-50">
