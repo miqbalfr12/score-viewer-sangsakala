@@ -319,11 +319,25 @@ function OfficialCard({card}: {card: CategoryScore}) {
  );
 }
 
-function CategoryCard({card, participant}: {card: CategoryScore, participant?: any}) {
+function CategoryCard({
+ card,
+ participant,
+ isSertifikatReady = false,
+}: {
+ card: CategoryScore;
+ participant?: any;
+ isSertifikatReady?: boolean;
+}) {
  const [expanded, setExpanded] = useState(false);
  const [activeTab, setActiveTab] = useState<
   "kualifikasi" | "eliminasi" | "aduan" | "e-sertifikat"
  >("kualifikasi");
+
+ useEffect(() => {
+  if (!isSertifikatReady && activeTab === "e-sertifikat") {
+   setActiveTab("kualifikasi");
+  }
+ }, [isSertifikatReady, activeTab]);
 
  // Determine current stage data
  let currentGBT = card.gbt || "-";
@@ -427,12 +441,14 @@ function CategoryCard({card, participant}: {card: CategoryScore, participant?: a
           ⚔️ Aduan
          </button>
         )}
-        <button
+        {isSertifikatReady && (
+         <button
           onClick={() => setActiveTab("e-sertifikat")}
           className={`text-[10px] sm:text-xs px-3 py-1.5 rounded-full font-bold uppercase tracking-wider transition-colors outline-none
           ${activeTab === "e-sertifikat" ? "bg-blue-600 text-white shadow-md shadow-blue-900/50" : "bg-gray-800 text-gray-400 border border-gray-700 hover:bg-gray-700 hover:text-white"}`}>
           🎓 E-Sertifikat
-        </button>
+         </button>
+        )}
      </div>
     </div>
     {activeTab !== "aduan" && activeTab !== "e-sertifikat" && (
@@ -578,7 +594,7 @@ function CategoryCard({card, participant}: {card: CategoryScore, participant?: a
      </motion.div>
     )}
 
-    {activeTab === "e-sertifikat" && (
+    {isSertifikatReady && activeTab === "e-sertifikat" && (
        <motion.div
         initial={{height: 0, opacity: 0}}
         animate={{height: "auto", opacity: 1}}
@@ -878,7 +894,12 @@ export default function ParticipantDashboard({
  const [scores, setScores] = useState<CategoryScore[]>(prefetchedScores || []);
  const [scoresLoading, setScoresLoading] = useState(false);
  const [isRefreshing, setIsRefreshing] = useState(false);
- const [globalState, setGlobalState] = useState({
+ const [globalState, setGlobalState] = useState<{
+  tanding: boolean | string;
+  upp: boolean | string;
+  sertifikat: boolean | string;
+  [key: string]: any;
+ }>({
   tanding: false,
   upp: false,
   sertifikat: false,
@@ -1811,6 +1832,7 @@ export default function ParticipantDashboard({
          key={card.kategoriKey}
          card={card}
          participant={p}
+         isSertifikatReady={globalState.sertifikat === "done" || globalState.sertifikat === true}
         />
        ),
       )
