@@ -1224,6 +1224,7 @@ export default function ParticipantDashboard({
   const provVal = p["Provinsi"] && p["Provinsi"] !== "-" ? p["Provinsi"] : "";
   const kabVal = p["Kabupaten/Kota"] && p["Kabupaten/Kota"] !== "-" ? p["Kabupaten/Kota"] : "";
   const wilayahStr = [kabVal, provVal].filter(Boolean).join(", ");
+  const rawNoKta = p["No KTA"] || p["noKta"] || p.noKta || p["No. KTA"] || "";
 
   const isOfficial =
     Boolean(p.isOfficial) ||
@@ -1413,6 +1414,11 @@ export default function ParticipantDashboard({
       {!isNisnMissing && rawNisn && (
        <div className="px-4 py-1.5 rounded-full bg-blue-950/60 border border-blue-800 text-blue-300 text-sm font-mono tracking-wider shadow-inner">
         NISN: {rawNisn}
+       </div>
+      )}
+      {rawNoKta && rawNoKta !== "-" && (
+       <div className="px-4 py-1.5 rounded-full bg-amber-950/60 border border-amber-800 text-amber-300 text-sm font-mono tracking-wider shadow-inner">
+        No. KTA: {rawNoKta}
        </div>
       )}
       {asalSekolah && (
