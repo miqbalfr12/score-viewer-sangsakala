@@ -8,9 +8,11 @@ import { encryptVerificationParam } from "@/lib/verify-crypto";
 export default function CertificateTab({
   card,
   participant,
+  certificateConfig,
 }: {
   card: any;
   participant: any;
+  certificateConfig?: any;
 }) {
   const [mounted, setMounted] = useState(false);
   const [qrPelaksana, setQrPelaksana] = useState<string>("");
@@ -75,11 +77,55 @@ export default function CertificateTab({
   const catName =
     card?.kategoriNama || catDetail?.name || card?.kategoriKey || "Horsebow";
 
-  // Use certificate number from DB (card or catDetail), fallback to structured ID
-  const certNumber =
-    card?.certificateNumber ||
-    catDetail?.certificateNumber ||
-    `000/IHC/${formattedUniqueId}/IX-2026`;
+  const isSelekcab =
+    (typeof window !== "undefined" &&
+      (window.location.hostname.toLowerCase().includes("selekcab") ||
+        window.location.hostname.toLowerCase().includes("scoring-day"))) ||
+    participant?.eventSlug?.includes("selekcab") ||
+    participant?.eventSlug?.includes("scoring-day") ||
+    card?.eventSlug?.includes("selekcab") ||
+    card?.eventSlug?.includes("scoring-day") ||
+    (catName && catName.toLowerCase().includes("pelajar u-"));
+
+  const certCfg = certificateConfig || participant?.certificateConfig;
+  const eventCode = certCfg?.eventCode || (isSelekcab ? "SDSG" : "IHC");
+  const period = certCfg?.period || (isSelekcab ? "X-2026" : "IX-2026");
+  const bgCert = certCfg?.bgCert || (!isSelekcab ? "/bg-sertifikat-ihc-01.png" : "");
+  const hasBgCert = Boolean(bgCert && bgCert.trim().length > 0);
+
+  const signer1 = {
+    name: certCfg?.signerPelaksana?.name || (isSelekcab ? "PANITIA SELEKCAB FESPATI GARUT" : "LIA NURLAELA"),
+    title: certCfg?.signerPelaksana?.title || (isSelekcab ? "KETUA PELAKSANA SELEKCAB 2026" : "KETUA PELAKSANA"),
+    date: certCfg?.signerPelaksana?.date || (isSelekcab ? "17 Oktober 2026" : "19 September 2026"),
+    logoUrl: certCfg?.signerPelaksana?.logoUrl || (isSelekcab ? "/logo-fespati-garut.png" : "/logo-ihc.png"),
+  };
+
+  const signer2 = {
+    name: certCfg?.signerPengcab?.name || "ALIF FIRMANSYAH",
+    title: certCfg?.signerPengcab?.title || "KETUA PENGCAB FESPATI GARUT",
+    date: certCfg?.signerPengcab?.date || (isSelekcab ? "17 Oktober 2026" : "19 September 2026"),
+    logoUrl: certCfg?.signerPengcab?.logoUrl || "/logo-fespati-garut.png",
+  };
+
+  const signer3 = {
+    name: certCfg?.signerJuri?.name || (isSelekcab ? "KOMITE WASIT SELEKCAB" : "NASIR ANAS"),
+    title: certCfg?.signerJuri?.title || (isSelekcab ? "KOMITE WASIT & JURI PERTANDINGAN" : "Steering Commeette / Komite Wasit Pertandingan"),
+    date: certCfg?.signerJuri?.date || (isSelekcab ? "17 Oktober 2026" : "19 September 2026"),
+    logoUrl: certCfg?.signerJuri?.logoUrl || (isSelekcab ? "/logo-fespati-garut.png" : "/logo-ihc.png"),
+  };
+
+  // Check if certificate has already been synced from admin
+  const rawCertNumber = card?.certificateNumber || catDetail?.certificateNumber;
+  const isAlreadySynced = Boolean(
+    rawCertNumber &&
+      !rawCertNumber.startsWith("000/") &&
+      !rawCertNumber.startsWith("XXX/")
+  );
+
+  // Use certificate number from DB, fallback to structured ID per event
+  const certNumber = isAlreadySynced
+    ? rawCertNumber
+    : `XXX/${eventCode}/${formattedUniqueId}/${period}`;
 
   // Use custom juara label if present, otherwise default to PESERTA
   const rawJuara = card?.juaraLabel || catDetail?.juaraLabel;
@@ -98,7 +144,10 @@ export default function CertificateTab({
   };
 
   // URLs untuk Validasi TTD Digital Resmi (URL Ringkas & Terenkripsi Caesar Shift 5)
-  const baseVerifyUrl = "https://indonesia-horsebow-competition-2026.sangsakala.com";
+  const baseVerifyUrl =
+    typeof window !== "undefined"
+      ? window.location.origin
+      : "https://indonesia-horsebow-competition-2026.sangsakala.com";
   const encPelaksana = encryptVerificationParam(rawUniqueId, 1);
   const encPengcab = encryptVerificationParam(rawUniqueId, 2);
   const encJuri = encryptVerificationParam(rawUniqueId, 3);
@@ -162,7 +211,7 @@ export default function CertificateTab({
     >
       {/* Background Sertifikat */}
       <img
-        src="/bg-sertifikat-ihc-01.png"
+        src={bgCert.startsWith("http") || bgCert.startsWith("/") ? bgCert : `https://api.sangsakala.com${bgCert}`}
         alt="Background"
         className="absolute inset-0 w-full h-full object-cover z-0"
       />
@@ -324,8 +373,8 @@ export default function CertificateTab({
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="w-[5.8mm] h-[5.8mm] bg-white rounded-full p-0.5 shadow-xs border border-slate-200 flex items-center justify-center">
                 <img
-                  src="/logo-ihc.png"
-                  alt="Logo IHC"
+                  src={signer1.logoUrl}
+                  alt="Logo TTD"
                   className="w-full h-full object-contain"
                 />
               </div>
@@ -344,9 +393,9 @@ export default function CertificateTab({
             lineHeight: 1.4,
           }}
         >
-          <div style={{ fontWeight: 700 }}>LIA NURLAELA</div>
+          <div style={{ fontWeight: 700 }}>{signer1.name}</div>
           <div style={{ fontWeight: 400, fontSize: "8pt" }}>
-            KETUA PELAKSANA
+            {signer1.title}
           </div>
         </div>
 
@@ -398,9 +447,9 @@ export default function CertificateTab({
             lineHeight: 1.4,
           }}
         >
-          <div style={{ fontWeight: 700 }}>ALIF FIRMANSYAH</div>
+          <div style={{ fontWeight: 700 }}>{signer2.name}</div>
           <div style={{ fontWeight: 400, fontSize: "8pt" }}>
-            KETUA PENGCAB FESPATI GARUT
+            {signer2.title}
           </div>
         </div>
 
@@ -727,7 +776,7 @@ export default function CertificateTab({
       <div className="flex justify-end items-end mt-2 mb-1">
         <div className="flex flex-col items-center text-center">
           <div className="text-[10px] text-slate-700 font-bold mb-1">
-            Garut, 19 September 2026
+            Garut, {signer3.date}
           </div>
 
           {/* QR Tanda Tangan Dewan Juri */}
@@ -751,8 +800,8 @@ export default function CertificateTab({
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="w-[5.2mm] h-[5.2mm] bg-white rounded-full p-0.5 shadow-xs border border-slate-200 flex items-center justify-center">
                 <img
-                  src="/logo-ihc.png"
-                  alt="Logo IHC"
+                  src={signer3.logoUrl}
+                  alt="Logo TTD"
                   className="w-full h-full object-contain"
                 />
               </div>
@@ -760,10 +809,10 @@ export default function CertificateTab({
           </div>
 
           <div className="text-slate-950 font-bold text-[10px] mt-1 tracking-tight">
-            NASIR ANAS
+            {signer3.name}
           </div>
           <div className="text-slate-500 font-medium text-[8.5px]">
-            Steering Commeette / Komite Wasit Pertandingan
+            {signer3.title}
           </div>
         </div>
       </div>
@@ -777,6 +826,75 @@ export default function CertificateTab({
       </div>
     </div>
   );
+
+  if (!hasBgCert) {
+    return (
+      <div className="w-full max-w-2xl mx-auto py-8 px-4 text-center">
+        <div className="bg-white rounded-3xl border border-amber-200 shadow-xl p-6 sm:p-8 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="w-16 h-16 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-xs border border-amber-200">
+            <img
+              src="/logo-fespati-garut.png"
+              alt="Logo FESPATI Garut"
+              className="w-10 h-10 object-contain"
+            />
+          </div>
+
+          <div className="inline-block px-3 py-1 bg-amber-100 text-amber-800 text-xs font-bold rounded-full mb-3">
+            ⏳ E-Sertifikat Sedang Dipersiapkan
+          </div>
+
+          <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mb-2">
+            Scoring Day & SELEKCAB FESPATI Garut 2026
+          </h3>
+
+          <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mb-6 leading-relaxed">
+            Desain template resmi, pejabat penandatangan, dan penomoran surat resmi sedang dipersiapkan oleh Panitia Pelaksana & Pengcab FESPATI Garut.
+          </p>
+
+          <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 text-left space-y-3 mb-6">
+            <div className="flex justify-between items-center text-xs border-b border-slate-200 pb-2">
+              <span className="text-slate-500 font-medium">Format Nomor Surat:</span>
+              <span className="font-mono font-bold text-slate-800">{certNumber}</span>
+            </div>
+            <div className="flex justify-between items-center text-xs border-b border-slate-200 pb-2">
+              <span className="text-slate-500 font-medium">Status Penomoran:</span>
+              <span
+                className={`font-semibold ${
+                  isAlreadySynced ? "text-emerald-600" : "text-amber-600"
+                }`}
+              >
+                {isAlreadySynced
+                  ? "✅ Telah Disinkronisasi"
+                  : "⏳ Menunggu Sinkronisasi Panitia (BELUM DISINKRON)"}
+              </span>
+            </div>
+            <div className="flex justify-between items-center text-xs border-b border-slate-200 pb-2">
+              <span className="text-slate-500 font-medium">Nama Atlet:</span>
+              <span className="font-bold text-slate-900">{participantName}</span>
+            </div>
+            {participant?.noKta && participant.noKta !== "-" && (
+              <div className="flex justify-between items-center text-xs border-b border-slate-200 pb-2">
+                <span className="text-slate-500 font-medium">No. KTA FESPATI:</span>
+                <span className="font-mono font-bold text-emerald-600">
+                  {participant.noKta}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-slate-500 font-medium">Kategori:</span>
+              <span className="font-bold text-slate-800">{catName}</span>
+            </div>
+          </div>
+
+          <div className="text-[11px] text-slate-500 bg-amber-50 border border-amber-200 rounded-xl p-3">
+            💡 <strong>Catatan:</strong> Setelah desain latar belakang dan SK kepanitiaan resmi disahkan, sertifikat digital beserta riwayat skor lengkap dapat dicetak / disimpan PDF di halaman ini.
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full relative overflow-x-auto">

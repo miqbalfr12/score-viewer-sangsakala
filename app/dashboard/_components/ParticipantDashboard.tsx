@@ -323,10 +323,12 @@ function CategoryCard({
  card,
  participant,
  isSertifikatReady = false,
+ certificateConfig = null,
 }: {
  card: CategoryScore;
  participant?: any;
  isSertifikatReady?: boolean;
+ certificateConfig?: any;
 }) {
  const [expanded, setExpanded] = useState(false);
  const [activeTab, setActiveTab] = useState<
@@ -601,7 +603,11 @@ function CategoryCard({
         exit={{height: 0, opacity: 0}}
         className="overflow-hidden bg-slate-50 border-t border-gray-200 p-4"
        >
-         <CertificateTab card={card} participant={participant} />
+         <CertificateTab
+           card={card}
+           participant={participant}
+           certificateConfig={certificateConfig}
+         />
        </motion.div>
      )}
 
@@ -1839,6 +1845,7 @@ export default function ParticipantDashboard({
          card={card}
          participant={p}
          isSertifikatReady={globalState.sertifikat === "done" || globalState.sertifikat === true}
+          certificateConfig={data?.certificateConfig}
         />
        ),
       )
@@ -1895,3 +1902,4 @@ export default function ParticipantDashboard({
   </div>
  );
 }
+

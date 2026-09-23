@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { headers } from "next/headers";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -24,6 +25,8 @@ const API_URL =
 
 export default async function VerifyPage({ searchParams }: Props) {
   const params = await searchParams;
+  const headersList = await headers();
+  const host = (headersList.get("x-forwarded-host") || headersList.get("host") || "").toLowerCase();
 
   // Support parameter c, id, no, cert
   const rawParam =
@@ -165,10 +168,30 @@ export default async function VerifyPage({ searchParams }: Props) {
     part.categoriesDetail?.[0] ||
     {};
 
-  const certNumber =
-    catDetail.certificateNumber ||
-    part["certificateNumber"] ||
-    `000/IHC/${uniqueId}/IX-2026`;
+  const isSelekcab =
+    host.includes("selekcab") ||
+    host.includes("scoring-day") ||
+    rawParam.toUpperCase().includes("SDSG") ||
+    part["eventSlug"]?.includes("selekcab") ||
+    part["eventSlug"]?.includes("scoring-day") ||
+    participantData?.eventSlug?.includes("selekcab") ||
+    catDetail.name?.toLowerCase().includes("pelajar u-") ||
+    part["Kategori"]?.toLowerCase().includes("pelajar u-");
+
+  const certCfg = participantData?.certificateConfig;
+  const eventCode = certCfg?.eventCode || (isSelekcab ? "SDSG" : "IHC");
+  const period = certCfg?.period || (isSelekcab ? "X-2026" : "IX-2026");
+
+  const rawCertNumber = catDetail.certificateNumber || part["certificateNumber"];
+  const isAlreadySynced = Boolean(
+    rawCertNumber &&
+      !rawCertNumber.startsWith("000/") &&
+      !rawCertNumber.startsWith("XXX/")
+  );
+
+  const certNumber = isAlreadySynced
+    ? rawCertNumber
+    : `XXX/${eventCode}/${uniqueId}/${period}`;
   const catName = catDetail.name || part["Kategori"] || "Horsebow";
   const rawJuara = catDetail.juaraLabel || part["juaraLabel"];
   const juaraLabel =
@@ -179,29 +202,29 @@ export default async function VerifyPage({ searchParams }: Props) {
   // Data Penandatangan Resmi (1 = Pelaksana, 2 = Pengcab, 3 = Juri)
   const signerPelaksana = {
     id: "1",
-    name: "LIA NURLAELA",
-    title: "Ketua Pelaksana",
-    event: "Indonesia Horsebow Competition 2026",
-    verifiedDate: "19 September 2026",
-    hash: `SIG-IHC-PELAKSANA-${uniqueId}-AUTH2026`,
+    name: certCfg?.signerPelaksana?.name || (isSelekcab ? "PANITIA SELEKCAB FESPATI GARUT" : "LIA NURLAELA"),
+    title: certCfg?.signerPelaksana?.title || (isSelekcab ? "Ketua Pelaksana Selekcab 2026" : "Ketua Pelaksana"),
+    event: certCfg?.signerPelaksana?.event || (isSelekcab ? "Scoring Day & SELEKCAB FESPATI Garut 2026" : "Indonesia Horsebow Competition 2026"),
+    verifiedDate: certCfg?.signerPelaksana?.date || (isSelekcab ? "17 Oktober 2026" : "19 September 2026"),
+    hash: `SIG-${eventCode}-PELAKSANA-${uniqueId}-AUTH2026`,
   };
 
   const signerPengcab = {
     id: "2",
-    name: "ALIF FIRMANSYAH",
-    title: "Ketua Pengcab FESPATI Garut",
-    event: "Pengurus Cabang FESPATI Kabupaten Garut",
-    verifiedDate: "19 September 2026",
+    name: certCfg?.signerPengcab?.name || "ALIF FIRMANSYAH",
+    title: certCfg?.signerPengcab?.title || "Ketua Pengcab FESPATI Garut",
+    event: certCfg?.signerPengcab?.event || "Pengurus Cabang FESPATI Kabupaten Garut",
+    verifiedDate: certCfg?.signerPengcab?.date || (isSelekcab ? "17 Oktober 2026" : "19 September 2026"),
     hash: `SIG-FESPATI-GARUT-${uniqueId}-AUTH2026`,
   };
 
   const signerJuri = {
     id: "3",
-    name: "NASIR ANAS",
-    title: "Steering Commeette / Komite Wasit Pertandingan",
-    event: "Bidang Perwasitan & Penjurian IHC 2026",
-    verifiedDate: "19 September 2026",
-    hash: `SIG-KOMITE-WASIT-${uniqueId}-AUTH2026`,
+    name: certCfg?.signerJuri?.name || (isSelekcab ? "KOMITE WASIT SELEKCAB" : "NASIR ANAS"),
+    title: certCfg?.signerJuri?.title || (isSelekcab ? "Komite Wasit & Juri Pertandingan" : "Steering Commeette / Komite Wasit Pertandingan"),
+    event: certCfg?.signerJuri?.event || (isSelekcab ? "Bidang Perwasitan & Penjurian Selekcab Garut 2026" : "Bidang Perwasitan & Penjurian IHC 2026"),
+    verifiedDate: certCfg?.signerJuri?.date || (isSelekcab ? "17 Oktober 2026" : "19 September 2026"),
+    hash: `SIG-WASIT-${eventCode}-${uniqueId}-AUTH2026`,
   };
 
   const allSigners = [signerPelaksana, signerPengcab, signerJuri];
@@ -216,9 +239,11 @@ export default async function VerifyPage({ searchParams }: Props) {
         {/* HEADER BRANDING */}
         <div className="bg-slate-900/80 backdrop-blur border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 bg-white rounded-2xl p-2 shadow-sm flex items-center justify-center shrink-0">
-              <img src="/logo-ihc.png" alt="Logo IHC" className="w-full h-full object-contain" />
-            </div>
+            {!isSelekcab && (
+              <div className="w-14 h-14 bg-white rounded-2xl p-2 shadow-sm flex items-center justify-center shrink-0">
+                <img src="/logo-ihc.png" alt="Logo IHC" className="w-full h-full object-contain" />
+              </div>
+            )}
             <div className="w-14 h-14 bg-white rounded-2xl p-2 shadow-sm flex items-center justify-center shrink-0">
               <img src="/logo-fespati-garut.png" alt="Logo FESPATI" className="w-full h-full object-contain" />
             </div>
@@ -227,7 +252,9 @@ export default async function VerifyPage({ searchParams }: Props) {
                 SISTEM VERIFIKASI DOKUMEN ELEKTRONIK
               </h1>
               <p className="text-xs text-slate-400">
-                Indonesia Horsebow Competition 2026 • Kabupaten Garut
+                {isSelekcab
+                  ? "Scoring Day & SELEKCAB FESPATI Garut 2026 • Kabupaten Garut"
+                  : "Indonesia Horsebow Competition 2026 • Kabupaten Garut"}
               </p>
             </div>
           </div>
