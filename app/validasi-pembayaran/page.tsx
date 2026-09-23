@@ -76,6 +76,7 @@ export default function ValidasiPembayaranPage() {
  const [loadingBelumBayar, setLoadingBelumBayar] = useState(true);
  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
  const [processingOrders, setProcessingOrders] = useState<Set<string>>(new Set());
+ const [sendingInvoiceIds, setSendingInvoiceIds] = useState<Set<string>>(new Set());
  const [isSelekcab, setIsSelekcab] = useState(false);
  const [buktiModal, setBuktiModal] = useState<{
   isOpen: boolean;
