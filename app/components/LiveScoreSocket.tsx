@@ -4,7 +4,7 @@ import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
 import {io} from "socket.io-client";
 
-export default function LiveScoreSocket() {
+export default function LiveScoreSocket({ activeKategori }: { activeKategori?: string }) {
  const router = useRouter();
  const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -13,7 +13,16 @@ export default function LiveScoreSocket() {
    process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
   const socket = io(SOCKET_URL);
 
-  socket.on("livescore_updated", () => {
+  socket.on("livescore_updated", (data: any) => {
+   // Jika server mengirimkan kategori spesifik, hanya refresh jika cocok dengan kategori yang dibuka
+   if (data && data.kategori && activeKategori) {
+     const katTarget = String(data.kategori).toLowerCase().trim();
+     const katAktif = String(activeKategori).toLowerCase().trim();
+     if (katTarget !== katAktif && katTarget !== "all") {
+       return; // Lewati refresh karena bukan kategori ini yang diupdate!
+     }
+   }
+
    setIsRefreshing(true);
    router.refresh();
    setTimeout(() => {
@@ -24,7 +33,7 @@ export default function LiveScoreSocket() {
   return () => {
    socket.disconnect();
   };
- }, [router]);
+ }, [router, activeKategori]);
 
  if (!isRefreshing) return null;
 

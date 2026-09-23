@@ -505,13 +505,23 @@ export default function RunnerPage() {
       const video = videoRef.current;
       const canvas = canvasRef.current;
 
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+      // Batasi resolusi maksimal 1280px agar upload dari venue cepat dan hemat kuota
+      const MAX_WIDTH = 1280;
+      let w = video.videoWidth || 1280;
+      let h = video.videoHeight || 720;
+      if (w > MAX_WIDTH) {
+        h = Math.round((h * MAX_WIDTH) / w);
+        w = MAX_WIDTH;
+      }
+
+      canvas.width = w;
+      canvas.height = h;
 
       const context = canvas.getContext("2d");
       if (context) {
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        context.drawImage(video, 0, 0, w, h);
+        // Kualitas JPEG 0.75 menghasilkan gambar ~200-300KB (jauh lebih ringan dari ~3.5MB namun angka tetap sangat tajam)
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
         setPhotoBase64(dataUrl);
         setPhotoName(
           "Score_" +

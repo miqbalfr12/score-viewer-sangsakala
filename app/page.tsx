@@ -920,7 +920,7 @@ export default async function Home({searchParams}: Props) {
      <EventTimeline />
     </div>
    </div>
-   <LiveScoreSocket />
+   <LiveScoreSocket activeKategori={kategoriAktif} />
   </main>
  );
 }
