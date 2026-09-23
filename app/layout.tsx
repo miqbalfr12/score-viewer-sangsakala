@@ -51,7 +51,7 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
     className="min-h-full flex flex-col">
     {children}
     <MaintenanceOverlay />
-    <Toaster position="top-center" richColors />
+    <Toaster position="top-right" richColors />
    </body>
   </html>
  );
