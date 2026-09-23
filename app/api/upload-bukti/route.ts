@@ -46,22 +46,35 @@ export async function POST(request: Request) {
     try {
      const wabotUrl =
       process.env.URL_WABOT || "http://localhost:3001/webhook-kirim";
+     const host = request.headers.get("host") || "";
+     const isSelekcab =
+      host.toLowerCase().includes("selekcab") ||
+      host.toLowerCase().includes("scoring-day") ||
+      Boolean(apiData?.eventSlug?.includes("selekcab"));
+
+     const currentEventName = isSelekcab
+      ? "Scoring Day & SELEKCAB FESPATI Garut 2026"
+      : "Indonesia Horsebow Competition 2026";
+     const currentSubdomain = isSelekcab
+      ? "scoring-day-selekcab-garut-2026"
+      : "indonesia-horsebow-competition-2026";
+     const targetWag = isSelekcab
+      ? "120363429580179622@g.us"
+      : "120363413734879078@g.us";
+
      const contacts = [
-      //    {name: "Ery", phone: "0821-7381-4916"},
-      //    {name: "Ratih", phone: "0881-0223-99080"},
-      //    {name: "Apih", phone: "082-1159-75090"},
-      {name: "Grup Panitia WAG", phone: "120363413734879078@g.us"},
+      {name: isSelekcab ? "Grup Panitia WAG Selekcab" : "Grup Panitia WAG IHC", phone: targetWag},
      ];
 
-          let adminMessage = `\uD83D\uDCB0 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* \uD83D\uDCB0\n\n`;
-      adminMessage += `Order ID: *${orderId}*${participantId ? ` (Peserta: *${participantId}*)` : ""} baru saja mengunggah (${fileList.length} file) bukti pembayaran.\n\n`;
-      adminMessage += `Koordinator: ${koordinator || "-"}\n`;
-      adminMessage += `Klub/Utusan: ${klub || "-"}\n`;
-      adminMessage += `Wilayah: ${kabupatenKota || "-"}, ${provinsi || "-"}\n`;
-      adminMessage += `Total Tagihan: *Rp ${Number(totalTagihan || 0).toLocaleString("id-ID")}*\n\n`;
+     let adminMessage = `💰 *BUKTI PEMBAYARAN DIUNGGAH / DIGANTI* 💰\n\n`;
+     adminMessage += `Event: *${currentEventName}*\n`;
+     adminMessage += `Order ID: *${orderId}*${participantId ? ` (Peserta: *${participantId}*)` : ""} baru saja mengunggah (${fileList.length} file) bukti pembayaran.\n\n`;
+     adminMessage += `Koordinator: ${koordinator || "-"}\n`;
+     adminMessage += `Klub/Utusan: ${klub || "-"}\n`;
+     adminMessage += `Wilayah: ${kabupatenKota || "-"}, ${provinsi || "-"}\n`;
+     adminMessage += `Total Tagihan: *Rp ${Number(totalTagihan || 0).toLocaleString("id-ID")}*\n\n`;
      adminMessage += `Harap segera lakukan validasi melalui dashboard Data Entry:\n`;
-     const subdomain = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
-     adminMessage += `👉 https://${subdomain}.sangsakala.com/validasi-pembayaran\n\n`;
+     adminMessage += `👉 https://${currentSubdomain}.sangsakala.com/validasi-pembayaran\n\n`;
      adminMessage += `Link Foto Bukti:\n${finalFileUrl}`;
 
      for (const contact of contacts) {

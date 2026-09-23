@@ -76,7 +76,7 @@ export default function ValidasiPembayaranPage() {
  const [loadingBelumBayar, setLoadingBelumBayar] = useState(true);
  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
  const [processingOrders, setProcessingOrders] = useState<Set<string>>(new Set());
- const [sendingInvoiceIds, setSendingInvoiceIds] = useState<Set<string>>(new Set());
+ const [isSelekcab, setIsSelekcab] = useState(false);
  const [buktiModal, setBuktiModal] = useState<{
   isOpen: boolean;
   orderId: string;
@@ -142,6 +142,10 @@ export default function ValidasiPembayaranPage() {
 
  // === Check Auth on Load ===
  useEffect(() => {
+  if (typeof window !== "undefined") {
+   const h = window.location.hostname.toLowerCase();
+   setIsSelekcab(h.includes("selekcab") || h.includes("scoring-day"));
+  }
   const storedPin = sessionStorage.getItem("panitia_pin");
   if (storedPin) {
      const loginTime = parseInt(sessionStorage.getItem("panitia_login_time") || "0");
@@ -211,7 +215,9 @@ export default function ValidasiPembayaranPage() {
   setLoadingBelumBayar(true);
   try {
    const storedPin = sessionStorage.getItem("panitia_pin") || "";
-   const res = await fetch("/api/pending-validations", {
+   const isSel = typeof window !== "undefined" && (window.location.hostname.toLowerCase().includes("selekcab") || window.location.hostname.toLowerCase().includes("scoring-day"));
+   const eventSlug = isSel ? "scoring-day-selekcab-garut-2026" : "indonesia-horsebow-competition-2026";
+   const res = await fetch(`/api/pending-validations?event=${eventSlug}`, {
     headers: {"x-pin": storedPin},
    });
    const result = await res.json();
@@ -629,7 +635,7 @@ export default function ValidasiPembayaranPage() {
        Dashboard Validasi Pembayaran
       </h2>
       <p className="text-gray-400 text-xs mt-1 print:text-black">
-       Garut Open Archery & Horsebow Championship 2026
+       {isSelekcab ? "Scoring Day & SELEKCAB FESPATI Garut 2026" : "Indonesia Horsebow Competition 2026"}
       </p>
      </div>
      <div className="flex items-center gap-2 flex-wrap print:hidden">

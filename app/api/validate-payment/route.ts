@@ -138,6 +138,12 @@ export async function POST(request: Request) {
     const coordPhone = rawCoordPhone.toString().replace(/\D/g, "");
     const isSingleParticipant = targetId.startsWith("P-") || participants.length === 1;
 
+    const host = request.headers.get("host") || "";
+    const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day") || Boolean(participants[0]?.eventSlug?.includes("selekcab"));
+    const currentEventName = participants[0]?.eventName || (isSelekcab ? "Scoring Day dan SELEKCAB FESPATI Garut 2026" : "Indonesia Horsebow Competition 2026");
+    const currentEventSlug = participants[0]?.eventSlug || (isSelekcab ? "scoring-day-selekcab-garut-2026" : "indonesia-horsebow-competition-2026");
+    const eventBaseUrl = `https://${currentEventSlug}.sangsakala.com`;
+
     // 1. Kirim Laporan Rekap ke Koordinator HANYA jika kolektif (> 1 peserta) dan bukan resend per-peserta
     if (coordPhone && participants.length > 1 && !targetId.startsWith("P-")) {
       let reportMsg = isResend
@@ -155,7 +161,7 @@ export async function POST(request: Request) {
         reportMsg += `${idx + 1}. ${nama} (${id}) - ${kat}\n`;
       });
       reportMsg += `\nCek status & cetak ulang tiket Anda di dashboard:\n`;
-      reportMsg += `🔗 Dashboard Kolektif: ${BASE_URL}/dashboard?kolektif=${targetId}\n\n`;
+      reportMsg += `🔗 Dashboard Kolektif: ${eventBaseUrl}/dashboard?kolektif=${targetId}\n\n`;
       reportMsg += `Terima kasih!`;
 
       try {
@@ -192,7 +198,7 @@ export async function POST(request: Request) {
         width: 500,
       });
       const pdfBuffer = await renderToBuffer(
-        React.createElement(ETicketPDF, { participant: p, qrDataUrl }) as any,
+        React.createElement(ETicketPDF, { participant: p, qrDataUrl, eventName: currentEventName }) as any,
       );
       const base64Pdf = pdfBuffer.toString("base64");
 
@@ -217,13 +223,13 @@ export async function POST(request: Request) {
         try {
           const tiketPesan =
             (isResend ? `[KIRIM ULANG] ` : ``) +
-            `*E-TICKET RESMI INDONESIA HORSEBOW COMPETITION 2026*\n\n` +
+            `*E-TICKET RESMI ${currentEventName.toUpperCase()}*\n\n` +
             `👤 Nama Atlet: *${athleteName}*\n` +
             `🆔 ID Peserta: *${idPeserta}*\n` +
             `🏹 Kategori: *${p["Kategori"] || "-"}*\n` +
             `🎯 G-BT: *${p["gbtKualLabel"] || "Sesuai Jadwal"}*\n\n` +
             `Lihat detail tiket, barcode & cetak mandiri di Dashboard:\n` +
-            `🔗 ${BASE_URL}/dashboard?peserta=${idPeserta}${extraNote}\n\n` +
+            `🔗 ${eventBaseUrl}/dashboard?peserta=${idPeserta}${extraNote}\n\n` +
             `_Simpan pesan ini sebagai bukti pendaftaran & registrasi ulang saat kompetisi._`;
 
           const waRes = await fetch(WA_BOT_URL, {

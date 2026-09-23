@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   },
 });
 
-export const ETicketPDF = ({ participant, qrDataUrl }: { participant: any, qrDataUrl: string }) => {
+export const ETicketPDF = ({ participant, qrDataUrl, eventName }: { participant: any, qrDataUrl: string, eventName?: string }) => {
   const athleteName = participant['Nama Atlet'] || participant['Name'] || participant['Nama Peserta'] || participant['Nama'] || '-';
   const categoryName = participant['Kategori'] || '-';
   const contingent = participant['Asal Kontingen'] || participant['Kontingen'] || participant['Klub'] || '-';
@@ -218,6 +218,7 @@ export const ETicketPDF = ({ participant, qrDataUrl }: { participant: any, qrDat
   const prov = participant['Provinsi'] && participant['Provinsi'] !== '-' ? participant['Provinsi'] : '';
   const kab = participant['Kabupaten/Kota'] && participant['Kabupaten/Kota'] !== '-' ? participant['Kabupaten/Kota'] : '';
   const region = [kab, prov].filter(Boolean).join(', ');
+  const displayEventName = (eventName || participant['eventName'] || 'INDONESIA HORSEBOW COMPETITION 2026').toUpperCase();
 
   const isOfficial =
     categoryName.toLowerCase().includes('official') ||
@@ -231,7 +232,7 @@ export const ETicketPDF = ({ participant, qrDataUrl }: { participant: any, qrDat
           {/* Top Header Banner */}
           <View style={styles.topBanner}>
             <View>
-              <Text style={styles.eventBadge}>INDONESIA HORSEBOW COMPETITION 2026</Text>
+              <Text style={styles.eventBadge}>{displayEventName}</Text>
               <Text style={styles.eventTitle}>OFFICIAL E-TICKET PASS</Text>
             </View>
             <View style={styles.passTag}>

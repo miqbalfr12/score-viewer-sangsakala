@@ -18,12 +18,17 @@ export async function GET(request: Request) {
   );
  }
 
+  const { searchParams } = new URL(request.url);
+  const host = request.headers.get("host") || "";
+  const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day");
+  const eventSlug = searchParams.get("event") || searchParams.get("eventSlug") || (isSelekcab ? "scoring-day-selekcab-garut-2026" : "indonesia-horsebow-competition-2026");
+
   try {
     // 🚀 PRIORITAS 1: sangsakala-api (PostgreSQL Kilat < 20ms)
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
     try {
-      const apiRes = await fetch(`${API_URL}/payments/pending`, {
+      const apiRes = await fetch(`${API_URL}/payments/pending?event=${eventSlug}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
