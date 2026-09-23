@@ -70,8 +70,47 @@ export async function POST(request: Request) {
      adminMessage += `Event: *${currentEventName}*\n`;
      adminMessage += `Order ID: *${orderId}*${participantId ? ` (Peserta: *${participantId}*)` : ""} baru saja mengunggah (${fileList.length} file) bukti pembayaran.\n\n`;
      adminMessage += `Koordinator: ${koordinator || "-"}\n`;
-     adminMessage += `Klub/Utusan: ${klub || "-"}\n`;
-     adminMessage += `Wilayah: ${kabupatenKota || "-"}, ${provinsi || "-"}\n`;
+     adminMessage += `> Klub/Utusan: ${klub || "-"}\n`;
+     adminMessage += `> Wilayah: ${kabupatenKota || "-"}, ${provinsi || "-"}\n\n`;
+
+     const rawParts = apiData?.participants || body?.participants || [];
+     const partsList = Array.isArray(rawParts)
+      ? rawParts.map((p: any) => ({
+          uniqueId: p.uniqueId || p["ID Peserta"] || p.id || "-",
+          name: p.name || p["Nama Atlet"] || p["Nama Peserta"] || p.nama || "-",
+          asalSekolah: p.asalSekolah || p["Asal Sekolah"],
+          nisn: p.nisn || p["NISN"],
+          noKta: p.noKta || p["No KTA"] || p.kta,
+          kategori: p.kategori || p["Kategori"] || (Array.isArray(p.kategoriSlugs) ? p.kategoriSlugs.join(", ") : p.kategoriKeys) || "",
+        }))
+      : [];
+
+     if (partsList.length > 0) {
+      adminMessage += `*DATA PESERTA:*\n`;
+      partsList.forEach((p: any, idx: number) => {
+       adminMessage += `[${p.uniqueId}] ${p.name}\n`;
+       const cleanSekolah = p.asalSekolah?.trim();
+       if (cleanSekolah && cleanSekolah !== "-" && cleanSekolah.toLowerCase() !== "none") {
+        adminMessage += `> Asal sekolah : ${cleanSekolah}\n`;
+       }
+       const cleanNisn = p.nisn?.trim();
+       if (cleanNisn && cleanNisn !== "-" && cleanNisn.toLowerCase() !== "none") {
+        adminMessage += `> NISN : ${cleanNisn}\n`;
+       }
+       const cleanKta = p.noKta?.trim();
+       if (cleanKta && cleanKta !== "-" && cleanKta.toLowerCase() !== "none") {
+        adminMessage += `> KTA: ${cleanKta}\n`;
+       }
+       if (p.kategori) {
+        adminMessage += `> Kategori : ${p.kategori}\n`;
+       }
+       if (idx < partsList.length - 1) {
+        adminMessage += `\n`;
+       }
+      });
+      adminMessage += `\n`;
+     }
+
      adminMessage += `Total Tagihan: *Rp ${Number(totalTagihan || 0).toLocaleString("id-ID")}*\n\n`;
      adminMessage += `Harap segera lakukan validasi melalui dashboard Data Entry:\n`;
      adminMessage += `👉 https://${currentSubdomain}.sangsakala.com/validasi-pembayaran\n\n`;
