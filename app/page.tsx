@@ -112,6 +112,7 @@ export default async function Home({searchParams}: Props) {
   const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
   let vpsStageConfig: { showKualifikasi: boolean; showEliminasi: boolean; showAduan: boolean } | null = null;
   let dynamicCategories: Array<{ slug: string; name: string }> = [];
+  let localDataLoaded = false;
 
   // 🚀 PRIORITAS 1: Ambil data langsung dari sangsakala-api (PostgreSQL VPS Single Source of Truth)
   try {
