@@ -102,8 +102,11 @@ export default function CollectiveDashboard({id}: {id: string}) {
 
  useEffect(() => {
   fetchDashboard();
+  const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+  const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
+  const eventSlug = isSelekcab ? "scoring-day-selekcab-garut-2026" : "indonesia-horsebow-competition-2026";
   const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
-  const socket = io(SOCKET_URL);
+  const socket = io(SOCKET_URL, { query: { event: eventSlug } });
   socket.on("sync_global_state", (state: any) => {
    if (state) setGlobalState((prev) => ({...prev, ...state}));
   });

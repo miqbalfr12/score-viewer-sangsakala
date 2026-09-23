@@ -114,9 +114,11 @@ export default async function Home({searchParams}: Props) {
   let dynamicCategories: Array<{ slug: string; name: string }> = [];
   let localDataLoaded = false;
 
+  const currentEventSlug = isSelekcab ? "scoring-day-selekcab-garut-2026" : "indonesia-horsebow-competition-2026";
+
   // 🚀 PRIORITAS 1: Ambil data langsung dari sangsakala-api (PostgreSQL VPS Single Source of Truth)
   try {
-   const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}`, {
+   const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}?event=${currentEventSlug}`, {
     cache: "no-store",
    });
    if (res.ok) {
@@ -892,17 +894,19 @@ export default async function Home({searchParams}: Props) {
       alt="Logo Fespati"
       className="h-16 md:h-20 object-contain"
      />
-     <img
-      src="/indonesia-horsebow-competition-2026.png"
-      alt="Logo Indonesia Horsebow Competition 2026"
-      className="h-20 md:h-24 object-contain"
-     />
+     {!isSelekcab && (
+      <img
+       src="/indonesia-horsebow-competition-2026.png"
+       alt="Logo Indonesia Horsebow Competition 2026"
+       className="h-20 md:h-24 object-contain"
+      />
+     )}
     </div>
    </header>
 
    <div className="max-w-7xl mx-auto px-4 mt-6">
     {/* SPONSOR */}
-    <SponsorMarquee />
+    {!isSelekcab && <SponsorMarquee />}
 
     {/* TOMBOL KATEGORI & TABEL SCORE */}
     {(() => {

@@ -31,7 +31,7 @@ export default function ControllerPage() {
   if (typeof window !== "undefined") {
    const host = window.location.hostname.toLowerCase();
    if (host.includes("selekcab") || host.includes("scoring-day")) {
-    setEventSlug("selekcab-garut-2026");
+    setEventSlug("scoring-day-selekcab-garut-2026");
     setEventName("Scoring Day & SELEKCAB FESPATI Garut 2026");
    } else {
     setEventSlug("indonesia-horsebow-competition-2026");
@@ -100,7 +100,7 @@ export default function ControllerPage() {
 
   const SOCKET_URL =
    process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
-  const newSocket = io(SOCKET_URL);
+  const newSocket = io(SOCKET_URL, { query: { event: eventSlug } });
 
   newSocket.on("connect", () => {
    setIsConnected(true);
