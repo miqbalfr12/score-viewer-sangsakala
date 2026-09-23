@@ -27,6 +27,8 @@ export default function CollectiveDashboard({id}: {id: string}) {
   sertifikat: false,
  });
  const [isRefreshing, setIsRefreshing] = useState(false);
+ const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+ const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
 
   // Ambil kategoriKeys per peserta dari raw participants data
   const buildParticipantPayload = (rawParticipants: any[]) => {
@@ -470,19 +472,21 @@ export default function CollectiveDashboard({id}: {id: string}) {
             <span>🏦</span> Rekening Resmi Panitia
            </span>
            <div className="text-lg font-bold text-gray-800">
-            Bank Central Asia (BCA)
+            {isSelekcab ? "Bank Mandiri" : "Bank Central Asia (BCA)"}
            </div>
            <div className="text-2xl sm:text-3xl font-mono font-black text-gray-900 tracking-wider">
-            4460447688
+            {isSelekcab ? "1770026066255" : "4460447688"}
            </div>
            <div className="text-sm font-semibold text-gray-600">
-            Atas Nama: <strong className="text-gray-800">Ratih</strong>
+            Atas Nama: <strong className="text-gray-800">{isSelekcab ? "ALIF FIRMANSYAH" : "Ratih"}</strong>
            </div>
           </div>
           <button
            onClick={() => {
-            navigator.clipboard.writeText("4460447688");
-            toast.success("Nomor rekening BCA 4460447688 berhasil disalin!");
+            const rek = isSelekcab ? "1770026066255" : "4460447688";
+            const bankName = isSelekcab ? "Mandiri" : "BCA";
+            navigator.clipboard.writeText(rek);
+            toast.success(`Nomor rekening ${bankName} ${rek} berhasil disalin!`);
            }}
            className="self-start sm:self-center px-4 py-2.5 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold rounded-xl border border-blue-200 shadow-sm transition-all flex items-center gap-2 active:scale-95">
            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>

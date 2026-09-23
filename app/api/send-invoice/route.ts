@@ -90,6 +90,12 @@ export async function POST(request: Request) {
     ? `${BASE_URL}/dashboard?peserta=${participants[0].id}`
     : `${BASE_URL}/dashboard?kolektif=${orderId}`;
 
+   const host = request.headers.get("host") || "";
+   const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
+   const bankName = isSelekcab ? "Bank Mandiri" : "Bank BCA";
+   const rekNum = isSelekcab ? "1770026066255" : "4460447688";
+   const anName = isSelekcab ? "ALIF FIRMANSYAH" : "Ratih";
+
    let invoiceMsg = "";
 
    if (isPartial) {
@@ -110,8 +116,8 @@ export async function POST(request: Request) {
     }
 
     invoiceMsg += `💳 *Pembayaran sisa ditransfer ke rekening resmi:*\n`;
-    invoiceMsg += `Bank BCA: *4460447688*\n`;
-    invoiceMsg += `a.n: *Ratih*\n\n`;
+    invoiceMsg += `${bankName}: *${rekNum}*\n`;
+    invoiceMsg += `a.n: *${anName}*\n\n`;
     invoiceMsg += `Mohon segera selesaikan sisa pembayaran dan unggah bukti transfer baru melalui link berikut agar seluruh pendaftaran segera divalidasi:\n`;
     invoiceMsg += `🔗 *Link Upload Bukti:*\n${dashboardUrl}\n\n`;
     invoiceMsg += `_Abaikan pesan ini jika Anda baru saja melakukan transfer. Hubungi admin panitia jika Anda membutuhkan bantuan._\n\nTerima kasih! 🙏`;
@@ -132,8 +138,8 @@ export async function POST(request: Request) {
     }
 
     invoiceMsg += `💳 *Pembayaran ditransfer ke rekening resmi:*\n`;
-    invoiceMsg += `Bank BCA: *4460447688*\n`;
-    invoiceMsg += `a.n: *Ratih*\n\n`;
+    invoiceMsg += `${bankName}: *${rekNum}*\n`;
+    invoiceMsg += `a.n: *${anName}*\n\n`;
     invoiceMsg += `Segera selesaikan pembayaran Anda dan unggah bukti transfer melalui link berikut agar tiket dan jadwal pertandingan segera terbit:\n`;
     invoiceMsg += `🔗 *Link Upload Bukti:*\n${dashboardUrl}\n\n`;
     invoiceMsg += `_Abaikan pesan ini jika Anda merasa sudah melakukan transfer. Hubungi panitia jika Anda mengalami kendala._\n\nTerima kasih! 🙏`;

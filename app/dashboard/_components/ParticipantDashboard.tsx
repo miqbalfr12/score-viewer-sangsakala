@@ -894,6 +894,8 @@ export default function ParticipantDashboard({
     }
   };
      
+ const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+ const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
  const [error, setError] = useState("");
  const [qrCode, setQrCode] = useState("");
  // Gunakan prefetchedScores dari parent jika ada, fallback ke fetch sendiri
@@ -1544,20 +1546,22 @@ export default function ParticipantDashboard({
              <span>🏦</span> Rekening Resmi Panitia
             </span>
             <div className="text-lg font-bold text-gray-800">
-             Bank Central Asia (BCA)
+             {isSelekcab ? "Bank Mandiri" : "Bank Central Asia (BCA)"}
             </div>
             <div className="text-2xl sm:text-3xl font-mono font-black text-gray-900 tracking-wider">
-             4460447688
+             {isSelekcab ? "1770026066255" : "4460447688"}
             </div>
             <div className="text-sm font-semibold text-gray-600">
-             Atas Nama: <strong className="text-gray-800">Ratih</strong>
+             Atas Nama: <strong className="text-gray-800">{isSelekcab ? "ALIF FIRMANSYAH" : "Ratih"}</strong>
             </div>
            </div>
 
            <button
             onClick={() => {
-             navigator.clipboard.writeText("4460447688");
-             showModal("Nomor rekening BCA 4460447688 berhasil disalin!");
+             const rek = isSelekcab ? "1770026066255" : "4460447688";
+             const bankName = isSelekcab ? "Mandiri" : "BCA";
+             navigator.clipboard.writeText(rek);
+             showModal(`Nomor rekening ${bankName} ${rek} berhasil disalin!`);
             }}
             className="self-start sm:self-center px-4 py-2.5 bg-white hover:bg-blue-50 text-blue-700 text-xs font-bold rounded-xl border border-blue-200 shadow-sm transition-all flex items-center gap-2 active:scale-95">
             <svg
