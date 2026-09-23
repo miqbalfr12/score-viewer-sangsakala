@@ -4,6 +4,29 @@ import React, { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { KUMPULAN_SHEET } from "@/lib/constants";
 
+function getCategoryOrderRank(val: string): number {
+  const s = val.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (s.includes("u9pa") || (s.includes("u9") && (s.includes("putra") || s.includes("pa")))) return 1;
+  if (s.includes("u9pi") || (s.includes("u9") && (s.includes("putri") || s.includes("pi")))) return 2;
+  if (s.includes("u12pa") || (s.includes("u12") && (s.includes("putra") || s.includes("pa")))) return 3;
+  if (s.includes("u12pi") || (s.includes("u12") && (s.includes("putri") || s.includes("pi")))) return 4;
+  if (s.includes("u15pa") || (s.includes("u15") && (s.includes("putra") || s.includes("pa")))) return 5;
+  if (s.includes("u15pi") || (s.includes("u15") && (s.includes("putri") || s.includes("pi")))) return 6;
+  if (
+    s.includes("dewasapa") ||
+    s.includes("dwspa") ||
+    ((s.includes("dewasa") || s.includes("dws")) && (s.includes("putra") || s.includes("pa")))
+  )
+    return 7;
+  if (
+    s.includes("dewasapi") ||
+    s.includes("dwspi") ||
+    ((s.includes("dewasa") || s.includes("dws")) && (s.includes("putri") || s.includes("pi")))
+  )
+    return 8;
+  return 50;
+}
+
 export default function CategorySwitcher({
   activeKategori,
   activeTab,
@@ -23,9 +46,16 @@ export default function CategorySwitcher({
     });
   };
 
-  const list = categories && categories.length > 0
+  const rawList = categories && categories.length > 0
     ? categories.map((c) => ({ key: c.slug, nama: c.name }))
     : Object.entries(KUMPULAN_SHEET).map(([kunci, info]) => ({ key: kunci, nama: info.nama }));
+
+  const list = [...rawList].sort((a, b) => {
+    const rankA = getCategoryOrderRank(a.key + " " + a.nama);
+    const rankB = getCategoryOrderRank(b.key + " " + b.nama);
+    if (rankA !== rankB) return rankA - rankB;
+    return a.nama.localeCompare(b.nama);
+  });
 
   return (
     <div className="flex flex-wrap gap-2 justify-center bg-white p-4 rounded-t-lg shadow-sm border border-gray-200 border-b-0 relative">
