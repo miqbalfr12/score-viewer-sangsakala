@@ -36,7 +36,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description: "Pantau skor dan peringkat peserta secara real-time di sini!",
     url: "/",
     siteName: "Scoring Day & SELEKCAB FESPATI Garut 2026",
-    images: [{ url: "/fespatigarut.png" }],
     locale: "id_ID",
     type: "website",
    },
@@ -60,14 +59,6 @@ export async function generateMetadata(): Promise<Metadata> {
    description: "Pantau skor dan peringkat peserta secara real-time di sini!",
    url: "/",
    siteName: "Indonesia Horsebow Competition 2026",
-   images: [
-    {
-     url: "/opengraph-image.png",
-     width: 1200,
-     height: 630,
-     alt: "Indonesia Horsebow Competition 2026 Preview",
-    },
-   ],
    locale: "id_ID",
    type: "website",
   },
