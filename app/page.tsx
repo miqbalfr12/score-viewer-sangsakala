@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import FadeIn from "./components/FadeIn";
 import LiveScoreSocket from "./components/LiveScoreSocket";
 import {KUMPULAN_SHEET} from "@/lib/constants";
@@ -84,14 +85,18 @@ type TabKey = "daftarpeserta" | "kualifikasi" | "eliminasi" | "aduan";
 
 export default async function Home({searchParams}: Props) {
  const params = await searchParams;
+ const reqHeaders = await headers();
+ const host = reqHeaders.get("host") || "";
+ const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day");
+
+ const currentEventName = isSelekcab ? "Scoring Day & SELEKCAB FESPATI Garut 2026" : "Indonesia Horsebow Competition 2026";
+ const currentEventDate = isSelekcab ? "17 Oktober 2026" : "19 September 2026";
+ const currentEventLocation = isSelekcab ? "SOR Raa Adiwidjaya, Kabupaten Garut" : "Stadion Sepakbola Jayaraga, Kabupaten Garut";
+
  const kategoriAktif = (params.kategori as KategoriKey) || "u9-pa";
  let showKualifikasi = true;
  let tabAktif = (params.tab as TabKey) || undefined;
- const sheetPilihan = KUMPULAN_SHEET[kategoriAktif];
-
- if (!sheetPilihan) {
-  return <div className="p-8 text-center">Kategori tidak ditemukan.</div>;
- }
+ const sheetPilihan = KUMPULAN_SHEET[kategoriAktif] || { nama: kategoriAktif.toUpperCase(), id: "" };
 
  const SHEET_NAME = "Input Skor!A:ZZ";
  const API_KEY = process.env.GOOGLE_API_KEY;
@@ -106,7 +111,8 @@ export default async function Home({searchParams}: Props) {
 
   const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
   let vpsStageConfig: { showKualifikasi: boolean; showEliminasi: boolean; showAduan: boolean } | null = null;
-  let localDataLoaded = false;
+  let dynamicCategories: Array<{ slug: string; name: string }> = [];
+
   // 🚀 PRIORITAS 1: Ambil data langsung dari sangsakala-api (PostgreSQL VPS Single Source of Truth)
   try {
    const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}`, {
@@ -123,6 +129,9 @@ export default async function Home({searchParams}: Props) {
      showEliminasi = Boolean(json.category.showEliminasi);
      showAduan = Boolean(json.category.showAduan);
      vpsStageConfig = { showKualifikasi, showEliminasi, showAduan };
+     if (Array.isArray(json.categories) && json.categories.length > 0) {
+      dynamicCategories = json.categories.map((c: any) => ({ slug: c.slug, name: c.name }));
+     }
      localDataLoaded = true;
     }
    }
@@ -862,11 +871,11 @@ export default async function Home({searchParams}: Props) {
    <header className="bg-black text-white px-8 py-6 flex flex-col md:flex-row justify-between items-center gap-6 border-b-4 border-red-600">
     <div className="flex-1 text-center md:text-left">
      <h1 className="text-2xl md:text-3xl font-bold mb-2">
-      {sheetPilihan.nama} - Indonesia Horsebow Competition 2026
+      {sheetPilihan.nama} - {currentEventName}
      </h1>
-     <p className="text-sm md:text-base font-semibold">19 September 2026</p>
+     <p className="text-sm md:text-base font-semibold">{currentEventDate}</p>
      <p className="text-sm md:text-base">
-      Stadion Sepakbola Jayaraga, Kabupaten Garut
+      {currentEventLocation}
      </p>
     </div>
 
@@ -899,7 +908,11 @@ export default async function Home({searchParams}: Props) {
       const rightMostUnlockedTab = showAduan ? "aduan" : (showEliminasi ? "eliminasi" : (showKualifikasi ? "kualifikasi" : "daftarpeserta"));
       return (
         <>
-          <CategorySwitcher activeKategori={kategoriAktif} activeTab={tabAktif || rightMostUnlockedTab} />
+          <CategorySwitcher
+            activeKategori={kategoriAktif}
+            activeTab={tabAktif || rightMostUnlockedTab}
+            categories={dynamicCategories}
+          />
           <TabContainer
            kategoriAktif={kategoriAktif}
            initialTab={tabAktif || rightMostUnlockedTab}
@@ -917,7 +930,7 @@ export default async function Home({searchParams}: Props) {
 
     {/* RANGKAIAN ACARA (DI TAMPILKAN DI BAWAH TABEL SCORE) */}
     <div className="mt-10 mb-8">
-     <EventTimeline />
+     <EventTimeline title={currentEventName} />
     </div>
    </div>
    <LiveScoreSocket activeKategori={kategoriAktif} />

@@ -115,9 +115,23 @@ function TimelineCard({item}: {item: TimelineItem}) {
  );
 }
 
-export default function EventTimeline() {
+export default function EventTimeline({ title }: { title?: string }) {
  const [items, setItems] = useState<TimelineItem[]>([]);
  const [loading, setLoading] = useState(true);
+ const [eventTitle, setEventTitle] = useState(title || "");
+
+ useEffect(() => {
+  if (!title && typeof window !== "undefined") {
+   const host = window.location.hostname.toLowerCase();
+   if (host.includes("selekcab") || host.includes("scoring-day")) {
+    setEventTitle("SCORING DAY & SELEKCAB FESPATI GARUT 2026");
+   } else {
+    setEventTitle("INDONESIA HORSEBOW COMPETITION 2026");
+   }
+  } else if (title) {
+   setEventTitle(title);
+  }
+ }, [title]);
 
  useEffect(() => {
   // Normal fetch call to respect revalidate caching
@@ -140,7 +154,7 @@ export default function EventTimeline() {
  return (
   <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6 mb-6">
    <h2 className="text-xs sm:text-sm font-black text-gray-400 mb-6 uppercase tracking-wider flex items-center gap-2">
-    <span>📅</span> RANGKAIAN ACARA INDONESIA HORSEBOW COMPETITION 2026
+    <span>📅</span> RANGKAIAN ACARA {eventTitle.toUpperCase()}
    </h2>
 
    <div className="flex flex-col w-full relative">

@@ -54,6 +54,7 @@ async function getSmartStatusMapper() {
     return "akan-datang";
   };
 
+  const statusTandingController = parseSocketState(socketState.tanding);
   const statusAduanController = parseSocketState(socketState.aduan);
   const statusUpp = parseSocketState(socketState.upp);
   const statusSertifikat = parseSocketState(socketState.sertifikat);
@@ -91,11 +92,14 @@ async function getSmartStatusMapper() {
     statusAduan = "berlangsung";
   }
 
-  let statusPelaksanaan = "akan-datang";
-  if (statusEliminasi === "selesai" && statusAduan === "selesai") {
-    statusPelaksanaan = "selesai";
-  } else if (now >= startOf19Sep) {
-    statusPelaksanaan = "berlangsung";
+  // Status Pelaksanaan / Pertandingan: Prioritaskan langsung status dari Controller
+  let statusPelaksanaan = statusTandingController;
+  if (statusPelaksanaan === "akan-datang") {
+    if (statusEliminasi === "selesai" && statusAduan === "selesai") {
+      statusPelaksanaan = "selesai";
+    } else if (statusKualifikasi === "berlangsung" || statusEliminasi === "berlangsung" || statusAduan === "berlangsung") {
+      statusPelaksanaan = "berlangsung";
+    }
   }
 
   return (judul: string, rawStatus: string): string => {
@@ -119,7 +123,7 @@ async function getSmartStatusMapper() {
       return statusSertifikat;
     }
     if (j.includes("pasca sanggah")) {
-      return now >= startOf19Sep ? "selesai" : "berlangsung";
+      return "selesai";
     }
     if (j.includes("technical meeting")) {
       return "selesai";

@@ -21,8 +21,24 @@ export default function ControllerPage() {
  const [allowRunnerManualRambahan, setAllowRunnerManualRambahan] = useState(false);
  const [notifTitle, setNotifTitle] = useState("");
  const [notifBody, setNotifBody] = useState("");
+ const [eventSlug, setEventSlug] = useState("indonesia-horsebow-competition-2026");
+ const [eventName, setEventName] = useState("Indonesia Horsebow Competition 2026");
 
  const router = useRouter();
+
+ // Detect Event from Subdomain
+ useEffect(() => {
+  if (typeof window !== "undefined") {
+   const host = window.location.hostname.toLowerCase();
+   if (host.includes("selekcab") || host.includes("scoring-day")) {
+    setEventSlug("selekcab-garut-2026");
+    setEventName("Scoring Day & SELEKCAB FESPATI Garut 2026");
+   } else {
+    setEventSlug("indonesia-horsebow-competition-2026");
+    setEventName("Indonesia Horsebow Competition 2026");
+   }
+  }
+ }, []);
 
  // Check Auth on Load
  useEffect(() => {
@@ -131,17 +147,17 @@ export default function ControllerPage() {
 
  const handleSetRambahan = (rambahanName: string) => {
   if (!socket) return;
-  socket.emit("set_global_state", {rambahan: rambahanName});
+  socket.emit("set_global_state", { eventSlug, rambahan: rambahanName });
  };
 
  const handleSetStageStatus = (field: "tanding" | "aduan" | "upp" | "sertifikat", value: "pending" | "loading" | "done") => {
   if (!socket) return;
-  socket.emit("set_global_state", { [field]: value });
+  socket.emit("set_global_state", { eventSlug, [field]: value });
  };
 
  const handleToggle = (field: "allowRunnerManualRambahan", value: boolean) => {
   if (!socket) return;
-  socket.emit("set_global_state", { [field]: value });
+  socket.emit("set_global_state", { eventSlug, [field]: value });
  };
 
  const handleSendNotif = () => {
@@ -247,12 +263,15 @@ export default function ControllerPage() {
  return (
   <div className="min-h-screen bg-gray-950 text-white p-4 pb-20">
    <div className="max-w-2xl mx-auto space-y-8">
-    <div className="text-center mt-8">
-     <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-2">
-      CONTROL CENTER
-     </h1>
-     <p className="text-gray-400">Atur status lapangan secara real-time</p>
-    </div>
+     <div className="text-center mt-8">
+      <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 mb-2">
+       CONTROL CENTER
+      </h1>
+      <p className="text-gray-400">Atur status lapangan secara real-time</p>
+      <div className="inline-block mt-3 px-3 py-1 rounded-full bg-blue-950/80 border border-blue-500/40 text-blue-300 text-xs font-semibold">
+       🏆 {eventName}
+      </div>
+     </div>
 
     <div className="bg-gray-900 border border-gray-800 rounded-xl shadow-2xl relative overflow-hidden">
      <div className="absolute top-0 w-full h-1 bg-gradient-to-r from-blue-500 to-purple-500" />

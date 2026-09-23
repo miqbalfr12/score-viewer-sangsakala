@@ -4,7 +4,15 @@ import React, { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { KUMPULAN_SHEET } from "@/lib/constants";
 
-export default function CategorySwitcher({ activeKategori, activeTab }: { activeKategori: string, activeTab: string }) {
+export default function CategorySwitcher({
+  activeKategori,
+  activeTab,
+  categories,
+}: {
+  activeKategori: string;
+  activeTab: string;
+  categories?: Array<{ slug: string; name: string }>;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -14,6 +22,10 @@ export default function CategorySwitcher({ activeKategori, activeTab }: { active
       router.push(`/?kategori=${kunci}`, { scroll: false });
     });
   };
+
+  const list = categories && categories.length > 0
+    ? categories.map((c) => ({ key: c.slug, nama: c.name }))
+    : Object.entries(KUMPULAN_SHEET).map(([kunci, info]) => ({ key: kunci, nama: info.nama }));
 
   return (
     <div className="flex flex-wrap gap-2 justify-center bg-white p-4 rounded-t-lg shadow-sm border border-gray-200 border-b-0 relative">
@@ -27,12 +39,12 @@ export default function CategorySwitcher({ activeKategori, activeTab }: { active
         </div>
       )}
       
-      {Object.entries(KUMPULAN_SHEET).map(([kunci, info]) => {
-        const isActive = activeKategori === kunci;
+      {list.map((info) => {
+        const isActive = activeKategori === info.key;
         return (
           <button
-            key={kunci}
-            onClick={() => handleCategoryChange(kunci)}
+            key={info.key}
+            onClick={() => handleCategoryChange(info.key)}
             className={`px-4 py-2 rounded-md font-semibold transition-colors text-sm ${
               isActive
                 ? "bg-red-600 text-white shadow-md"
