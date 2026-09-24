@@ -88,15 +88,20 @@ export default async function Home({searchParams}: Props) {
  const reqHeaders = await headers();
  const host = reqHeaders.get("host") || "";
  const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day");
+ const isIhc = host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc");
 
- const currentEventName = isSelekcab ? "Scoring Day & SELEKCAB FESPATI Garut 2026" : "Indonesia Horsebow Competition 2026";
- const currentEventDate = isSelekcab ? "17 Oktober 2026" : "19 September 2026";
- const currentEventLocation = isSelekcab ? "SOR Raa Adiwidjaya, Kabupaten Garut" : "Stadion Sepakbola Jayaraga, Kabupaten Garut";
+ const queryEvent = (params.event as string) || (params.eventSlug as string);
+ const currentEventSlug = queryEvent || (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : ""));
+
+ let currentEventName = isSelekcab ? "Scoring Day & SELEKCAB FESPATI Garut 2026" : "Indonesia Horsebow Competition 2026";
+ let currentEventDate = isSelekcab ? "17 Oktober 2026" : "19 September 2026";
+ let currentEventLocation = isSelekcab ? "SOR Raa Adiwidjaya, Kabupaten Garut" : "Stadion Sepakbola Jayaraga, Kabupaten Garut";
 
  const kategoriAktif = (params.kategori as KategoriKey) || "u9-pa";
  let showKualifikasi = true;
  let tabAktif = (params.tab as TabKey) || undefined;
  const sheetPilihan = KUMPULAN_SHEET[kategoriAktif] || { nama: kategoriAktif.toUpperCase(), id: "" };
+ let currentCategoryName = sheetPilihan.nama;
 
  const SHEET_NAME = "Input Skor!A:ZZ";
  const API_KEY = process.env.GOOGLE_API_KEY;
@@ -114,11 +119,10 @@ export default async function Home({searchParams}: Props) {
   let dynamicCategories: Array<{ slug: string; name: string }> = [];
   let localDataLoaded = false;
 
-  const currentEventSlug = isSelekcab ? "scoring-day-selekcab-garut-2026" : "indonesia-horsebow-competition-2026";
-
   // 🚀 PRIORITAS 1: Ambil data langsung dari sangsakala-api (PostgreSQL VPS Single Source of Truth)
   try {
-   const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}?event=${currentEventSlug}`, {
+   const eventParam = currentEventSlug ? `?event=${encodeURIComponent(currentEventSlug)}` : "";
+   const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}${eventParam}`, {
     cache: "no-store",
    });
    if (res.ok) {
@@ -134,6 +138,17 @@ export default async function Home({searchParams}: Props) {
      vpsStageConfig = { showKualifikasi, showEliminasi, showAduan };
      if (Array.isArray(json.categories) && json.categories.length > 0) {
       dynamicCategories = json.categories.map((c: any) => ({ slug: c.slug, name: c.name }));
+     }
+     if (json.category?.name) {
+      currentCategoryName = json.category.name;
+     } else {
+      const foundInDyn = dynamicCategories.find((c: any) => c.slug === kategoriAktif);
+      if (foundInDyn) currentCategoryName = foundInDyn.name;
+     }
+     if (json.event) {
+      if (json.event.name) currentEventName = json.event.name;
+      if (json.event.venue) currentEventLocation = json.event.venue;
+      if (json.event.dateStart) currentEventDate = json.event.dateStart;
      }
      localDataLoaded = true;
     }
@@ -874,7 +889,7 @@ export default async function Home({searchParams}: Props) {
    <header className="bg-black text-white px-8 py-6 flex flex-col md:flex-row justify-between items-center gap-6 border-b-4 border-red-600">
     <div className="flex-1 text-center md:text-left">
      <h1 className="text-2xl md:text-3xl font-bold mb-2">
-      {sheetPilihan.nama} - {currentEventName}
+      {currentCategoryName} - {currentEventName}
      </h1>
      <p className="text-sm md:text-base font-semibold">{currentEventDate}</p>
      <p className="text-sm md:text-base">
@@ -894,7 +909,7 @@ export default async function Home({searchParams}: Props) {
       alt="Logo Fespati"
       className="h-16 md:h-20 object-contain"
      />
-     {!isSelekcab && (
+     {!currentEventName.toLowerCase().includes("selekcab") && !currentEventName.toLowerCase().includes("scoring day") && (
       <img
        src="/indonesia-horsebow-competition-2026.png"
        alt="Logo Indonesia Horsebow Competition 2026"

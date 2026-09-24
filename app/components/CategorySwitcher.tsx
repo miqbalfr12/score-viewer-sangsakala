@@ -6,24 +6,39 @@ import { KUMPULAN_SHEET } from "@/lib/constants";
 
 function getCategoryOrderRank(val: string): number {
   const s = val.toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (s.includes("u9pa") || (s.includes("u9") && (s.includes("putra") || s.includes("pa")))) return 1;
-  if (s.includes("u9pi") || (s.includes("u9") && (s.includes("putri") || s.includes("pi")))) return 2;
-  if (s.includes("u12pa") || (s.includes("u12") && (s.includes("putra") || s.includes("pa")))) return 3;
-  if (s.includes("u12pi") || (s.includes("u12") && (s.includes("putri") || s.includes("pi")))) return 4;
-  if (s.includes("u15pa") || (s.includes("u15") && (s.includes("putra") || s.includes("pa")))) return 5;
-  if (s.includes("u15pi") || (s.includes("u15") && (s.includes("putri") || s.includes("pi")))) return 6;
-  if (
-    s.includes("dewasapa") ||
-    s.includes("dwspa") ||
-    ((s.includes("dewasa") || s.includes("dws")) && (s.includes("putra") || s.includes("pa")))
-  )
-    return 7;
-  if (
-    s.includes("dewasapi") ||
-    s.includes("dwspi") ||
-    ((s.includes("dewasa") || s.includes("dws")) && (s.includes("putri") || s.includes("pi")))
-  )
-    return 8;
+  const isPutra = s.includes("pa") || s.includes("putra");
+  const isPutri = s.includes("pi") || s.includes("putri");
+
+  // 1. U9 Putra
+  if (s.includes("u9") && isPutra) return 1;
+  // 2. U9 Putri
+  if (s.includes("u9") && isPutri) return 2;
+
+  // 3. U12 Putra
+  if (s.includes("u12") && isPutra) return 3;
+  // 4. U12 Putri
+  if (s.includes("u12") && isPutri) return 4;
+
+  // 5. U15 Putra
+  if (s.includes("u15") && isPutra) return 5;
+  // 6. U15 Putri
+  if (s.includes("u15") && isPutri) return 6;
+
+  // 7. U18 Putra
+  if (s.includes("u18") && isPutra) return 7;
+  // 8. U18 Putri
+  if (s.includes("u18") && isPutri) return 8;
+
+  // 9. Dewasa Putra (Bukan Jemparing)
+  if (!s.includes("jemparing") && (s.includes("dewasa") || s.includes("dws")) && isPutra) return 9;
+  // 10. Dewasa Putri (Bukan Jemparing)
+  if (!s.includes("jemparing") && (s.includes("dewasa") || s.includes("dws")) && isPutri) return 10;
+
+  // 11. Dewasa Jemparing Putra
+  if (s.includes("jemparing") && isPutra) return 11;
+  // 12. Dewasa Jemparing Putri
+  if (s.includes("jemparing") && isPutri) return 12;
+
   return 50;
 }
 

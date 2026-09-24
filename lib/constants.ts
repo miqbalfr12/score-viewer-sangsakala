@@ -23,6 +23,14 @@ export const KUMPULAN_SHEET: Record<string, {nama: string; id: string}> = {
   nama: "U15 Putri",
   id: "1-vY96I_WsE1XF97HQsWAtJnP0iE954lytpDnsUYCGMw",
  },
+ "u18-pa": {
+  nama: "Pelajar U-18 Putra",
+  id: "",
+ },
+ "u18-pi": {
+  nama: "Pelajar U-18 Putri",
+  id: "",
+ },
  "dewasa-pa": {
   nama: "Dewasa Putra",
   id: "1ykKOxSX9QTfNXex0r233CfQaa6O0rzEbcuDk4C3PyCo",
@@ -30,5 +38,13 @@ export const KUMPULAN_SHEET: Record<string, {nama: string; id: string}> = {
  "dewasa-pi": {
   nama: "Dewasa Putri",
   id: "11G9zzIruR4PKPX-4f6N2GEJOQ6tn2DQvJTADEJexFuw",
+ },
+ "jemparing-pa": {
+  nama: "Dewasa Jemparing Putra",
+  id: "",
+ },
+ "jemparing-pi": {
+  nama: "Dewasa Jemparing Putri",
+  id: "",
  },
 };
