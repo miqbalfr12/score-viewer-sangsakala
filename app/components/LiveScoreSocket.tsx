@@ -1,12 +1,13 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import {useEffect, useState, useRef} from "react";
 import {useRouter} from "next/navigation";
 import {io} from "socket.io-client";
 
 export default function LiveScoreSocket({ activeKategori }: { activeKategori?: string }) {
  const router = useRouter();
  const [isRefreshing, setIsRefreshing] = useState(false);
+ const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
  useEffect(() => {
   const SOCKET_URL =
@@ -23,14 +24,24 @@ export default function LiveScoreSocket({ activeKategori }: { activeKategori?: s
      }
    }
 
-   setIsRefreshing(true);
-   router.refresh();
-   setTimeout(() => {
-    setIsRefreshing(false);
-   }, 2000);
+   // 🚀 Debounce 300ms: Jika beberapa wasit submit bersamaan, gabungkan ke tepat 1 kali refresh
+   if (debounceTimerRef.current) {
+     clearTimeout(debounceTimerRef.current);
+   }
+
+   debounceTimerRef.current = setTimeout(() => {
+     setIsRefreshing(true);
+     router.refresh();
+     setTimeout(() => {
+      setIsRefreshing(false);
+     }, 1500);
+   }, 300);
   });
 
   return () => {
+   if (debounceTimerRef.current) {
+     clearTimeout(debounceTimerRef.current);
+   }
    socket.disconnect();
   };
  }, [router, activeKategori]);
