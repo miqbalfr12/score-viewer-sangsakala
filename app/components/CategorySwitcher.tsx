@@ -2,7 +2,6 @@
 
 import React, { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { KUMPULAN_SHEET } from "@/lib/constants";
 
 function getCategoryOrderRank(val: string): number {
   const s = val.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -63,7 +62,7 @@ export default function CategorySwitcher({
 
   const rawList = categories && categories.length > 0
     ? categories.map((c) => ({ key: c.slug, nama: c.name }))
-    : Object.entries(KUMPULAN_SHEET).map(([kunci, info]) => ({ key: kunci, nama: info.nama }));
+    : [];
 
   const list = [...rawList].sort((a, b) => {
     const rankA = getCategoryOrderRank(a.key + " " + a.nama);
