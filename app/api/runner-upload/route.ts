@@ -38,8 +38,15 @@ export async function POST(request: Request) {
       });
       if (apiRes.ok) {
         const apiData = await apiRes.json();
-        const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || 'https://socket.sangsakala.com';
-        fetch(`${socketUrl}/clear-cache`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kategori }) }).catch(()=>console.log('socket failed'));
+        const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3002';
+        fetch(`${socketUrl}/clear-cache`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-socket-secret': process.env.SOCKET_SECRET || 'SANGSAKALA_SECRET',
+          },
+          body: JSON.stringify({ kategori })
+        }).catch(()=>console.log('socket failed'));
         return NextResponse.json({ success: true, message: apiData.message || "Scorecard tersimpan di server lokal!", id: apiData.id });
       }
       console.warn(`[runner-upload] ⚠️ sangsakala-api merespons error (${apiRes.status}), beralih ke fallback GAS...`);
@@ -69,8 +76,15 @@ export async function POST(request: Request) {
         const data = JSON.parse(text);
         
         if (data.status === 'success') {
-          const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || 'https://socket.sangsakala.com';
-          fetch(`${socketUrl}/clear-cache`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kategori }) }).catch(()=>console.log('socket failed'));
+          const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3002';
+          fetch(`${socketUrl}/clear-cache`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-socket-secret': process.env.SOCKET_SECRET || 'SANGSAKALA_SECRET',
+            },
+            body: JSON.stringify({ kategori }),
+          }).catch(()=>console.log('socket failed'));
           return NextResponse.json({ success: true, message: data.message });
         } else {
           return NextResponse.json({ success: false, message: data.message }, { status: 400 });

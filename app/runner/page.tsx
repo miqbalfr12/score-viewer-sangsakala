@@ -155,7 +155,7 @@ export default function RunnerPage() {
 
    newSocket.on("sync_global_state", (state) => {
      const currentRole = sessionStorage.getItem("panitia_role") || "";
-     const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole) || sessionStorage.getItem("panitia_pin") === "082026" || sessionStorage.getItem("panitia_pin") === "123123";
+     const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole);
      if (!isRunnerAdminUser && state && state.rambahan) {
        setRambahan(state.rambahan);
      }
@@ -166,7 +166,7 @@ export default function RunnerPage() {
 
    newSocket.on("global_state_changed", (state) => {
      const currentRole = sessionStorage.getItem("panitia_role") || "";
-     const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole) || sessionStorage.getItem("panitia_pin") === "082026" || sessionStorage.getItem("panitia_pin") === "123123";
+     const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole);
      if (!isRunnerAdminUser && state && state.rambahan) {
        setRambahan(state.rambahan);
      }
@@ -208,9 +208,6 @@ export default function RunnerPage() {
         if (["runner_admin", "master", "admin"].includes(data.role)) {
           setAllowManualRambahan(true);
         }
-      } else if (storedPin === "082026" || storedPin === "123123") {
-        sessionStorage.setItem("panitia_role", "master");
-        setAllowManualRambahan(true);
       }
       setIsAuthenticated(true);
      } else {
@@ -553,7 +550,7 @@ export default function RunnerPage() {
 
   const storedName = sessionStorage.getItem("panitia_nama") || "Runner";
   const storedRole = sessionStorage.getItem("panitia_role") || "";
-  const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(storedRole) || sessionStorage.getItem("panitia_pin") === "082026" || sessionStorage.getItem("panitia_pin") === "123123";
+  const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(storedRole);
   const finalRunnerName = isRunnerAdminUser ? `${storedName} (Admin Runner)` : storedName;
 
   // Siapkan data untuk dikirim

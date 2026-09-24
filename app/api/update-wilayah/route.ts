@@ -30,8 +30,14 @@ export async function POST(request: Request) {
     if (pgSuccess) {
       // 🔥 Fire-and-forget: GAS dual-write & cache clear berjalan di background
       // TIDAK menunggu GAS — response langsung dikirim ke user
-      const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
-      fetch(`${socketUrl}/clear-cache`, { method: "POST" }).catch(() => {});
+      const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002";
+      fetch(`${socketUrl}/clear-cache`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-socket-secret": process.env.SOCKET_SECRET || "SANGSAKALA_SECRET",
+        },
+      }).catch(() => {});
 
       // GAS sync berjalan background (sudah di-handle oleh sangsakala-api BullMQ)
       // Tapi jika ingin dual-write direct ke GAS sebagai ekstra backup, lakukan tanpa await:
@@ -71,8 +77,14 @@ export async function POST(request: Request) {
       const text = await response.text();
       const data = JSON.parse(text);
       if (data.status === "success") {
-        const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
-        fetch(`${socketUrl}/clear-cache`, { method: "POST" }).catch(() => {});
+        const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002";
+        fetch(`${socketUrl}/clear-cache`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-socket-secret": process.env.SOCKET_SECRET || "SANGSAKALA_SECRET",
+          },
+        }).catch(() => {});
         return NextResponse.json({ success: true, message: data.message || "Data wilayah berhasil diperbarui!" });
       }
     } catch (err: any) {

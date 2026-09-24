@@ -933,12 +933,12 @@ export default async function Home({searchParams}: Props) {
       );
     })()}
 
-    {/* RANGKAIAN ACARA (DI TAMPILKAN DI BAWAH TABEL SCORE - HANYA IHC UNTUK SAAT INI) */}
-    {!isSelekcab && (
+    {/* RANGKAIAN ACARA (DISEMBUNYIKAN SEMENTARA) */}
+    {/* {!isSelekcab && (
      <div className="mt-10 mb-8">
       <EventTimeline title={currentEventName} />
      </div>
-    )}
+    )} */}
    </div>
    <LiveScoreSocket activeKategori={kategoriAktif} />
   </main>

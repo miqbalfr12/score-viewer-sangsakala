@@ -30,8 +30,14 @@ export async function POST(request: Request) {
 
     if (pgSuccess) {
       // Clear socket cache agar score-viewer & dashboard terupdate cepat
-      const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
-      fetch(`${socketUrl}/clear-cache`, { method: "POST" }).catch(() => {});
+      const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002";
+      fetch(`${socketUrl}/clear-cache`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-socket-secret": process.env.SOCKET_SECRET || "SANGSAKALA_SECRET",
+        },
+      }).catch(() => {});
 
       return NextResponse.json({
         success: true,

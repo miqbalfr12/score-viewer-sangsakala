@@ -177,8 +177,11 @@ export default function ControllerPage() {
 
   const handleForceRefresh = async () => {
   try {
-   const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
-   const res = await fetch(`${socketUrl}/clear-cache`, { method: "POST" });
+   const res = await fetch("/api/clear-cache", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pin: sessionStorage.getItem("panitia_pin") || "" }),
+   });
    if(res.ok) {
     alert("Perintah Refresh Live Score berhasil dikirim!\n\nSeluruh perangkat penonton akan otomatis me-refresh data dalam 3 detik.");
    } else {

@@ -273,9 +273,13 @@ export default function ValidasiPembayaranPage() {
 
     playBeep("success");
     toast.success(`Pembayaran ${targetOrderId} berhasil ditolak! Notifikasi WA telah dikirim.`);
-    // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
+    // Ping server untuk bersihkan cache agar data peserta langsung ter-refresh
     try {
-     fetch(`${process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002"}/clear-cache`, {method: "POST"});
+     fetch("/api/clear-cache", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: sessionStorage.getItem("panitia_pin") || "" }),
+     });
     } catch (_) {}
     fetchData(); // Silently refresh real data
    } catch (error: any) {
@@ -342,9 +346,13 @@ export default function ValidasiPembayaranPage() {
       ? `E-Ticket ${idToValidate} berhasil dikirim ulang!`
       : `Pembayaran ${idToValidate} berhasil divalidasi!`,
     );
-    // Ping proxy untuk bersihkan cache agar data peserta langsung ter-refresh
+    // Ping server untuk bersihkan cache agar data peserta langsung ter-refresh
     try {
-     fetch(`${process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3002"}/clear-cache`, {method: "POST"});
+     fetch("/api/clear-cache", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: sessionStorage.getItem("panitia_pin") || "" }),
+     });
     } catch (_) {}
     if (!isResend) fetchData();
    } catch (error: any) {
