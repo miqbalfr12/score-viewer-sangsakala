@@ -102,9 +102,13 @@ export default function RunnerPage() {
  const [tahapan, setTahapan] = useState("KUALIFIKASI");
  const [arrowCount, setArrowCount] = useState("");
  const [ssId, setSsId] = useState("");
- const [rambahan, setRambahan] = useState("Menunggu Pusat...");
+ const [rambahan, setRambahan] = useState("Cek Semua");
+ const [targetRambahan, setTargetRambahan] = useState<number | "ALL" | null>(null);
+ const [userRole, setUserRole] = useState<string>("");
  const [showRambahanPicker, setShowRambahanPicker] = useState(false);
  const [allowManualRambahan, setAllowManualRambahan] = useState(false);
+
+ const isRunnerAdmin = ["runner_admin", "master", "admin"].includes(userRole);
 
  const [photoBase64, setPhotoBase64] = useState("");
  const [photoMimeType, setPhotoMimeType] = useState("image/jpeg");
@@ -128,6 +132,9 @@ export default function RunnerPage() {
   const savedPin = localStorage.getItem("sangsakala_runner_pin");
   if (savedPin === "082026") {
    setIsAuthenticated(true);
+   setUserRole("master");
+   setTargetRambahan("ALL");
+   setRambahan("Cek Semua");
   }
  }, []);
 
@@ -141,6 +148,7 @@ export default function RunnerPage() {
   newSocket.on("force_logout", () => {
       sessionStorage.removeItem("panitia_pin");
       sessionStorage.removeItem("panitia_nama");
+      sessionStorage.removeItem("panitia_role");
       sessionStorage.removeItem("panitia_login_time");
       alert("Anda telah dikeluarkan (Logout) secara paksa oleh Admin dari pusat pengendali.");
       window.location.reload();
@@ -154,7 +162,7 @@ export default function RunnerPage() {
   });
 
    newSocket.on("sync_global_state", (state) => {
-     const currentRole = sessionStorage.getItem("panitia_role") || "";
+     const currentRole = sessionStorage.getItem("panitia_role") || userRole || "";
      const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole);
      if (!isRunnerAdminUser && state && state.rambahan) {
        setRambahan(state.rambahan);
@@ -165,7 +173,7 @@ export default function RunnerPage() {
    });
 
    newSocket.on("global_state_changed", (state) => {
-     const currentRole = sessionStorage.getItem("panitia_role") || "";
+     const currentRole = sessionStorage.getItem("panitia_role") || userRole || "";
      const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole);
      if (!isRunnerAdminUser && state && state.rambahan) {
        setRambahan(state.rambahan);
@@ -180,10 +188,20 @@ export default function RunnerPage() {
   return () => {
    newSocket.disconnect();
   };
- }, [isAuthenticated]);
+ }, [isAuthenticated, userRole]);
 
  useEffect(() => {
   const storedPin = sessionStorage.getItem("panitia_pin");
+  const storedRole = sessionStorage.getItem("panitia_role") || "";
+  if (storedRole) {
+    setUserRole(storedRole);
+    if (["runner_admin", "master", "admin"].includes(storedRole)) {
+      setAllowManualRambahan(true);
+      setTargetRambahan("ALL");
+      setRambahan("Cek Semua");
+    }
+  }
+
   if (storedPin) {
      const loginTime = parseInt(sessionStorage.getItem("panitia_login_time") || "0");
      if (Date.now() - loginTime > 24 * 60 * 60 * 1000) {
@@ -203,11 +221,13 @@ export default function RunnerPage() {
     .then(async (res) => {
      if (res.ok) {
       const data = await res.json().catch(() => ({}));
-      if (data.role) {
-        sessionStorage.setItem("panitia_role", data.role);
-        if (["runner_admin", "master", "admin"].includes(data.role)) {
-          setAllowManualRambahan(true);
-        }
+      const role = data.role || (storedPin === "082026" ? "master" : "runner");
+      sessionStorage.setItem("panitia_role", role);
+      setUserRole(role);
+      if (["runner_admin", "master", "admin"].includes(role)) {
+        setAllowManualRambahan(true);
+        setTargetRambahan("ALL");
+        setRambahan("Cek Semua");
       }
       setIsAuthenticated(true);
      } else {
@@ -239,11 +259,13 @@ export default function RunnerPage() {
      sessionStorage.setItem("panitia_pin", inputPin);
      sessionStorage.setItem("panitia_login_time", Date.now().toString());
      if (data.nama) sessionStorage.setItem("panitia_nama", data.nama);
-     if (data.role) {
-      sessionStorage.setItem("panitia_role", data.role);
-      if (["runner_admin", "master", "admin"].includes(data.role)) {
-       setAllowManualRambahan(true);
-      }
+     const role = data.role || (inputPin === "082026" ? "master" : "runner");
+     sessionStorage.setItem("panitia_role", role);
+     setUserRole(role);
+     if (["runner_admin", "master", "admin"].includes(role)) {
+      setAllowManualRambahan(true);
+      setTargetRambahan("ALL");
+      setRambahan("Cek Semua");
      }
      
      setIsAuthenticated(true);
@@ -520,13 +542,19 @@ export default function RunnerPage() {
         // Kualitas JPEG 0.75 menghasilkan gambar ~200-300KB (jauh lebih ringan dari ~3.5MB namun angka tetap sangat tajam)
         const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
         setPhotoBase64(dataUrl);
+        const currentRole = sessionStorage.getItem("panitia_role") || userRole || "";
+        const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole);
+        const tag = isRunnerAdminUser
+          ? (targetRambahan === "ALL" || rambahan.includes("Semua") ? "ALL" : `R${targetRambahan || 1}`)
+          : "Scorecard";
+
         setPhotoName(
           "Score_" +
             scannedId +
             "_" +
             tahapan +
             "_" +
-            rambahan +
+            tag +
             "_" +
             Date.now() +
             ".jpg",
@@ -545,23 +573,42 @@ export default function RunnerPage() {
  const handleSubmitScorecard = () => {
   if (!scannedId || !photoBase64 || !kategori) return;
 
-  const effectiveRambahan = (!rambahan || rambahan.includes("Menunggu")) ? "Rambahan 1" : rambahan;
-  const effectiveArrow = arrowCount ? Number(arrowCount) || 6 : 6;
-
   const storedName = sessionStorage.getItem("panitia_nama") || "Runner";
-  const storedRole = sessionStorage.getItem("panitia_role") || "";
+  const storedRole = sessionStorage.getItem("panitia_role") || userRole || "";
   const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(storedRole);
   const finalRunnerName = isRunnerAdminUser ? `${storedName} (Admin Runner)` : storedName;
+  const effectiveArrow = arrowCount ? Number(arrowCount) || 6 : 6;
+
+  // Formulasikan tahapan & targetRambahan
+  let submissionTahapan = tahapan;
+  let finalTargetRambahan: number | "ALL" | undefined = undefined;
+
+  if (isRunnerAdminUser) {
+    if (targetRambahan === "ALL" || rambahan.toLowerCase().includes("semua")) {
+      submissionTahapan = `${tahapan} - Cek Semua`;
+      finalTargetRambahan = "ALL";
+    } else {
+      const effectiveR = (!rambahan || rambahan.includes("Menunggu")) ? "Rambahan 1" : rambahan;
+      submissionTahapan = `${tahapan} - ${effectiveR}`;
+      const numMatch = effectiveR.match(/\d+/);
+      finalTargetRambahan = numMatch ? Number(numMatch[0]) : (typeof targetRambahan === "number" ? targetRambahan : 1);
+    }
+  } else {
+    // Regular runner: Tidak mencantumkan rambahan spesifik
+    submissionTahapan = tahapan;
+    finalTargetRambahan = undefined;
+  }
 
   // Siapkan data untuk dikirim
   const payload = {
    pin: sessionStorage.getItem("panitia_pin"),
    runnerName: finalRunnerName,
    runnerRole: isRunnerAdminUser ? "runner_admin" : "runner",
+   targetRambahan: finalTargetRambahan,
    idPeserta: scannedId,
    namaPeserta: scannedName,
    kategori,
-   tahapan: tahapan + " - " + effectiveRambahan,
+   tahapan: submissionTahapan,
    arrowCount: effectiveArrow,
    ssId: ssId,
    fileBase64: photoBase64,
@@ -593,7 +640,10 @@ export default function RunnerPage() {
            idPeserta: currentId,
            namaPeserta: currentName,
            kategori: kategori,
-           tahapan: tahapan + " - " + rambahan,
+           tahapan: submissionTahapan,
+           targetRambahan: finalTargetRambahan,
+           isRunnerAdmin: isRunnerAdminUser,
+           runnerRole: isRunnerAdminUser ? "runner_admin" : "runner",
            arrow: arrowCount,
            arrowCount: arrowCount,
          });
@@ -876,53 +926,88 @@ export default function RunnerPage() {
       id="qr-runner"
       className="w-full h-full overflow-hidden bg-black relative"
      />
-      <div className="absolute top-4 left-4 right-4 z-30 bg-black/85 rounded-xl p-3 border-2 border-blue-500 shadow-lg flex flex-col items-center">
-        <div className="flex items-center justify-between w-full mb-1">
-         <label className="text-blue-300 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-          STATUS RAMBAHAN
-          <div className={`w-2 h-2 rounded-full ${isSocketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-         </label>
-         {(allowManualRambahan || ["runner_admin", "master", "admin"].includes(sessionStorage.getItem("panitia_role") || "")) ? (
-          <button
-           onClick={() => setShowRambahanPicker(!showRambahanPicker)}
-           className="text-[10px] text-amber-300 font-bold bg-amber-950/80 hover:bg-amber-900 px-2 py-0.5 rounded border border-amber-700 animate-pulse">
-           {showRambahanPicker ? "Tutup" : "✏️ Ubah Rambahan (Admin)"}
-          </button>
-         ) : (
-          <span className="text-[10px] text-gray-400 bg-gray-900/80 px-2 py-0.5 rounded border border-gray-700 flex items-center gap-1">
-           🔒 Disetel Pusat
-          </span>
-         )}
-        </div>
-        <div 
-         onClick={() => {
-          if (allowManualRambahan || ["runner_admin", "master", "admin"].includes(sessionStorage.getItem("panitia_role") || "")) setShowRambahanPicker(!showRambahanPicker);
-         }}
-         className={`w-full bg-transparent text-white font-bold text-center text-xl transition-colors ${(allowManualRambahan || ["runner_admin", "master", "admin"].includes(sessionStorage.getItem("panitia_role") || "")) ? "cursor-pointer hover:text-blue-300" : "cursor-default"}`}>
-         {rambahan}
-        </div>
+      {isRunnerAdmin ? (
+        <div className="absolute top-4 left-4 right-4 z-30 bg-black/90 rounded-xl p-3 border-2 border-amber-500 shadow-xl flex flex-col items-center">
+          <div className="flex items-center justify-between w-full mb-1">
+            <label className="text-amber-400 text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+              <span>🛡️ ADMIN RUNNER</span>
+              <div className={`w-2 h-2 rounded-full ${isSocketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+            </label>
+            <button
+              onClick={() => setShowRambahanPicker(!showRambahanPicker)}
+              className="text-[10px] text-amber-200 font-bold bg-amber-900/80 hover:bg-amber-800 px-2 py-0.5 rounded border border-amber-600 transition-colors">
+              {showRambahanPicker ? "Tutup" : "✏️ Pilih Target"}
+            </button>
+          </div>
 
-        {(allowManualRambahan || ["runner_admin", "master", "admin"].includes(sessionStorage.getItem("panitia_role") || "")) && showRambahanPicker && (
-        <div className="mt-2 pt-2 border-t border-gray-700 w-full grid grid-cols-4 gap-1.5 animate-in fade-in">
-         {["Rambahan 1", "Rambahan 2", "Rambahan 3", "Rambahan 4", "Rambahan 5", "Rambahan 6", "Rambahan 7"].map((r) => (
-          <button
-           key={r}
-           onClick={() => {
-            setRambahan(r);
-            setShowRambahanPicker(false);
-            toast.info(`Rambahan disetel manual ke ${r}`);
-           }}
-           className={`text-xs py-1.5 px-2 rounded font-semibold border ${
-            rambahan === r 
-              ? "bg-blue-600 text-white border-blue-400" 
-              : "bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700"
-           }`}>
-           {r}
-          </button>
-         ))}
+          <div 
+            onClick={() => setShowRambahanPicker(!showRambahanPicker)}
+            className="w-full cursor-pointer text-center py-1 hover:opacity-90 transition-opacity">
+            {targetRambahan === "ALL" || rambahan.includes("Semua") ? (
+              <span className="text-xs font-black bg-amber-500 text-slate-950 px-3 py-1 rounded-full shadow inline-block tracking-wide">
+                🔍 Cek Semua Rambahan (Full Review)
+              </span>
+            ) : (
+              <span className="text-sm font-extrabold text-amber-300">
+                ✏️ Target Koreksi: {rambahan}
+              </span>
+            )}
+          </div>
+
+          {showRambahanPicker && (
+            <div className="mt-2 pt-2 border-t border-gray-700 w-full flex flex-col gap-2 animate-in fade-in">
+              <button
+                onClick={() => {
+                  setRambahan("Cek Semua");
+                  setTargetRambahan("ALL");
+                  setShowRambahanPicker(false);
+                  toast.info("Mode disetel: Cek Semua Rambahan (Full Scorecard Review)");
+                }}
+                className={`w-full py-2 px-3 rounded-lg text-xs font-bold border transition-all flex items-center justify-center gap-2 ${
+                  targetRambahan === "ALL" || rambahan.includes("Semua")
+                    ? "bg-amber-500 text-slate-950 border-amber-300 shadow ring-2 ring-amber-400"
+                    : "bg-amber-950/60 text-amber-300 border-amber-700 hover:bg-amber-900/60"
+                }`}>
+                <span>🔍</span> Periksa Semua Rambahan (Full Review)
+              </button>
+              <div className="grid grid-cols-4 gap-1.5">
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => {
+                  const rLabel = `Rambahan ${num}`;
+                  const isSel = targetRambahan === num;
+                  return (
+                    <button
+                      key={num}
+                      onClick={() => {
+                        setRambahan(rLabel);
+                        setTargetRambahan(num);
+                        setShowRambahanPicker(false);
+                        toast.info(`Target koreksi disetel ke ${rLabel}`);
+                      }}
+                      className={`text-xs py-2 px-1 rounded font-bold border transition-all ${
+                        isSel
+                          ? "bg-blue-600 text-white border-blue-400 shadow ring-1 ring-blue-300"
+                          : "bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700"
+                      }`}>
+                      R{num}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
-       )}
-      </div>
+      ) : (
+        <div className="absolute top-4 left-4 right-4 z-30 bg-black/80 backdrop-blur-sm rounded-xl px-4 py-2.5 border border-blue-500/50 shadow-lg flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-bold text-white tracking-wide">🏃 Runner Scanner</span>
+            <span className="text-[10px] bg-blue-900/60 text-blue-300 px-2 py-0.5 rounded border border-blue-700/50 font-semibold">Aktif</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-gray-300">
+            <div className={`w-2 h-2 rounded-full ${isSocketConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+            <span className="text-[11px] font-medium">{isSocketConnected ? 'Online' : 'Offline'}</span>
+          </div>
+        </div>
+      )}
 
      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90vmin] h-[90vmin] max-w-[600px] max-h-[600px] border-2 border-dashed border-white/50 rounded-xl z-20 pointer-events-none transition-all duration-300">
       <div className="absolute top-0 left-0 w-12 h-12 border-t-4 border-l-4 border-blue-500 rounded-tl-lg"></div>
@@ -957,7 +1042,15 @@ export default function RunnerPage() {
       </h3>
       <p className="text-xs text-gray-300">{formatKategori(kategori)}</p>
       <p className="text-xs text-gray-300 font-bold">
-       {tahapan} - {rambahan} {arrowCount ? `(${arrowCount} Arrow)` : ""}
+       {tahapan}
+       {isRunnerAdmin ? (
+         targetRambahan === "ALL" || rambahan.includes("Semua") ? (
+           <span className="text-amber-400 font-extrabold ml-1.5">• 🔍 Cek Semua</span>
+         ) : (
+           <span className="text-amber-400 font-bold ml-1.5">• ✏️ {rambahan}</span>
+         )
+       ) : null}
+       {arrowCount ? ` • ${arrowCount} Arrow` : ""}
       </p>
       <p className="text-xs text-gray-400 mt-1 italic">
        Ambil foto kertas scorecard dengan jelas
@@ -1000,9 +1093,19 @@ export default function RunnerPage() {
           {scannedName ? `${scannedName} (${scannedId})` : scannedId} - {formatKategori(kategori)}
          </p>
         </div>
-        <span className="text-[10px] sm:text-xs bg-blue-900/60 text-blue-300 font-bold px-2 py-0.5 rounded border border-blue-700/50 shrink-0">
-         {rambahan}
-        </span>
+        {isRunnerAdmin ? (
+          <span className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded border shrink-0 ${
+            targetRambahan === "ALL" || rambahan.includes("Semua")
+              ? "bg-amber-500 text-slate-950 border-amber-400 shadow font-black"
+              : "bg-blue-900/60 text-blue-300 border-blue-700/50"
+          }`}>
+           {targetRambahan === "ALL" || rambahan.includes("Semua") ? "🔍 Cek Semua" : rambahan}
+          </span>
+        ) : (
+          <span className="text-[10px] sm:text-xs bg-gray-800 text-gray-300 font-semibold px-2 py-0.5 rounded border border-gray-700 shrink-0">
+           {tahapan}
+          </span>
+        )}
        </div>
        <p className="text-[11px] text-gray-400 mt-0.5">
         {tahapan} {arrowCount ? `• ${arrowCount} Arrow` : ""}

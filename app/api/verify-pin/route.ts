@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       return NextResponse.json({
         success: true,
         nama: "Admin Master",
-        role: role,
+        role: "master",
       });
     }
 
