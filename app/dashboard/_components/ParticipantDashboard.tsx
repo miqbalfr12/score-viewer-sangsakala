@@ -944,9 +944,6 @@ export default function ParticipantDashboard({
   }
  };
 
- const host =
-  typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
- const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
  const [error, setError] = useState("");
  const [qrCode, setQrCode] = useState("");
  // Gunakan prefetchedScores dari parent jika ada, fallback ke fetch sendiri
@@ -1263,6 +1260,30 @@ export default function ParticipantDashboard({
   data.participants?.find((item: any) => item["Order ID"] === id) ||
   data.participants?.[0] ||
   {};
+
+ // Event Sensing untuk Rekening Panitia & Konfigurasi Event
+ const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+ const queryEvent = typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("event") || "").toLowerCase() : "";
+ const isSelekcab =
+  host.includes("selekcab") ||
+  host.includes("scoring-day") ||
+  queryEvent.includes("selekcab") ||
+  queryEvent.includes("scoring-day") ||
+  Boolean(
+   data?.eventSlug?.includes("selekcab") ||
+   data?.eventSlug?.includes("scoring-day") ||
+   data?.eventName?.toLowerCase().includes("selekcab") ||
+   p?.["Event Slug"]?.toLowerCase().includes("selekcab") ||
+   p?.["Event Name"]?.toLowerCase().includes("selekcab") ||
+   p?.["eventSlug"]?.toLowerCase().includes("selekcab") ||
+   p?.["eventName"]?.toLowerCase().includes("selekcab") ||
+   p?.["Kategori Lomba"]?.toLowerCase().includes("selekcab") ||
+   (p?.["Kategori"] || "").toLowerCase().includes("selekcab")
+  );
+
+ const bankName = isSelekcab ? "Bank Mandiri" : "Bank BCA";
+ const bankRekening = isSelekcab ? "1770026066255" : "4460447688";
+ const bankAtasNama = isSelekcab ? "Alif Firmansyah" : "Ratih";
 
  // Prioritaskan status & bukti pembayaran perorangan peserta yang sedang dilihat
  const participantStatus = (p["Status Tagihan"] || "").toLowerCase();
@@ -1909,31 +1930,19 @@ export default function ParticipantDashboard({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
            <div>
             <div className="font-display font-bold text-white text-base tracking-wider">
-             {p["Kategori Lomba"]?.toLowerCase().includes("selekcab") ||
-             (p["Kategori"] || "").toLowerCase().includes("selekcab")
-              ? "Bank Mandiri — 1770026066255"
-              : "Bank BCA — 4460447688"}
+             {bankName} — {bankRekening}
             </div>
             <div className="text-xs text-slate-400 mt-1 font-mono">
-             a.n{" "}
-             {p["Kategori Lomba"]?.toLowerCase().includes("selekcab") ||
-             (p["Kategori"] || "").toLowerCase().includes("selekcab")
-              ? "FESPATI KABUPATEN GARUT"
-              : "MOHAMMAD IQBAL DWI PRASETYO"}
+             a.n {bankAtasNama}
             </div>
            </div>
            <button
             type="button"
             onClick={() => {
-             const noRek =
-              p["Kategori Lomba"]?.toLowerCase().includes("selekcab") ||
-              (p["Kategori"] || "").toLowerCase().includes("selekcab")
-               ? "1770026066255"
-               : "4460447688";
-             navigator.clipboard.writeText(noRek);
-             showModal("Nomor rekening berhasil disalin ke clipboard!");
+             navigator.clipboard.writeText(bankRekening);
+             showModal(`Nomor rekening ${bankName} (${bankRekening}) berhasil disalin ke clipboard!`);
             }}
-            className="relative z-10 self-start sm:self-center px-6 py-3 clip-chamfer-btn bg-blue-600 hover:bg-blue-500 text-white font-display text-xs font-bold uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95">
+            className="relative z-10 self-start sm:self-center px-6 py-3 clip-chamfer-btn bg-blue-600 hover:bg-blue-500 text-white font-display text-xs font-bold uppercase tracking-widest transition-all flex items-center gap-2 active:scale-95 cursor-pointer">
             <span>SALIN REKENING</span>
            </button>
           </div>

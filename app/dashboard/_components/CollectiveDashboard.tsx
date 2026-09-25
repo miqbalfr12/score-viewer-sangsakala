@@ -29,7 +29,22 @@ export default function CollectiveDashboard({id}: {id: string}) {
  });
  const [isRefreshing, setIsRefreshing] = useState(false);
  const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
- const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
+ const queryEvent = typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("event") || "").toLowerCase() : "";
+ const isSelekcab =
+  host.includes("selekcab") ||
+  host.includes("scoring-day") ||
+  queryEvent.includes("selekcab") ||
+  queryEvent.includes("scoring-day") ||
+  Boolean(
+   data?.eventSlug?.includes("selekcab") ||
+   data?.eventSlug?.includes("scoring-day") ||
+   data?.eventName?.toLowerCase().includes("selekcab") ||
+   data?.participants?.some((p: any) =>
+    (p?.["Event Slug"] && p["Event Slug"].toLowerCase().includes("selekcab")) ||
+    (p?.["Kategori Lomba"] && p["Kategori Lomba"].toLowerCase().includes("selekcab")) ||
+    (p?.["Kategori"] && p["Kategori"].toLowerCase().includes("selekcab"))
+   )
+  );
 
   // Ambil kategoriKeys per peserta dari raw participants data
   const buildParticipantPayload = (rawParticipants: any[]) => {

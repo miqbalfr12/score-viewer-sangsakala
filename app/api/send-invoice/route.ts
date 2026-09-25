@@ -22,6 +22,7 @@ export async function POST(request: Request) {
    pin,
    jumlahPeserta,
    jumlahSlotsOfficial,
+   eventSlug,
   } = await request.json();
 
   // ── Auth: hanya role "validasi" atau master PIN ──
@@ -91,7 +92,10 @@ export async function POST(request: Request) {
     : `${BASE_URL}/dashboard?kolektif=${orderId}`;
 
    const host = request.headers.get("host") || "";
-   const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
+   const isSelekcab =
+    (Boolean(eventSlug) && (eventSlug.includes("selekcab") || eventSlug.includes("scoring-day"))) ||
+    host.includes("selekcab") ||
+    host.includes("scoring-day");
    const bankName = isSelekcab ? "Bank Mandiri" : "Bank BCA";
    const rekNum = isSelekcab ? "1770026066255" : "4460447688";
    const anName = isSelekcab ? "ALIF FIRMANSYAH" : "Ratih";

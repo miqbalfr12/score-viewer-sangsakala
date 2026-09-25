@@ -403,6 +403,9 @@ export default function ValidasiPembayaranPage() {
      tipe: item.tipe,
       jumlahPeserta: item.jumlahPeserta,
       jumlahSlotsOfficial: item.jumlahSlotsOfficial,
+      eventSlug: typeof window !== "undefined" && (window.location.hostname.toLowerCase().includes("selekcab") || window.location.hostname.toLowerCase().includes("scoring-day"))
+       ? "scoring-day-selekcab-garut-2026"
+       : "indonesia-horsebow-competition-2026",
     }),
    });
    const data = await response.json();
