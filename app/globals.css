@@ -1,28 +1,133 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-montserrat);
+  --font-display: var(--font-display);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+  }
 }
 
 @keyframes marquee {
@@ -36,4 +141,313 @@ body {
 
 .animate-marquee {
   animation: marquee 25s linear infinite;
+}
+
+/* Tactical Valorant-style Utilities */
+.font-display {
+  font-family: var(--font-display), var(--font-heading), sans-serif;
+}
+
+.clip-chamfer {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+
+.clip-chamfer-btn {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+
+.clip-chamfer-btn-tl {
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
+}
+
+.clip-chamfer-card {
+  clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%);
+}
+
+/* ==========================================================================
+   TACTICAL VALORANT CHAMFER SYSTEM WITH CONTINUOUS OUTLINES
+   Solves the issue where standard CSS border is sliced off by clip-path.
+   Uses ::before (border) and ::after (fill) with matching polygon clipping.
+   ========================================================================== */
+
+/* 1. Chamfered Card (Top-Right 20px cut) */
+.tactical-card-chamfer-tr {
+  position: relative;
+  border: none !important;
+  isolation: isolate;
+  background: transparent !important;
+  --card-border: rgba(255, 255, 255, 0.12);
+  --card-bg: #121820;
+}
+.tactical-card-chamfer-tr::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--card-border);
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+  z-index: -2;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+  pointer-events: none;
+}
+.tactical-card-chamfer-tr::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background: var(--card-bg);
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+  z-index: -1;
+  transition: background-color 0.25s ease;
+  pointer-events: none;
+}
+.tactical-card-chamfer-tr:hover {
+  --card-border: #FF4655;
+}
+
+/* Card Chamfer with translucent background (e.g. description boxes) */
+.tactical-box-chamfer-tr {
+  position: relative;
+  border: none !important;
+  isolation: isolate;
+  background: transparent !important;
+  --box-border: rgba(255, 255, 255, 0.12);
+  --box-bg: rgba(18, 24, 32, 0.85);
+}
+.tactical-box-chamfer-tr::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--box-border);
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+  z-index: -2;
+  transition: background-color 0.25s ease;
+  pointer-events: none;
+}
+.tactical-box-chamfer-tr::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background: var(--box-bg);
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%);
+  z-index: -1;
+  transition: background-color 0.25s ease;
+  pointer-events: none;
+}
+.tactical-box-chamfer-tr:hover {
+  --box-border: rgba(255, 70, 85, 0.5);
+}
+
+/* 2. Chamfered Buttons (Bottom-Right 12px cut) */
+.tactical-btn-chamfer {
+  position: relative;
+  border: none !important;
+  isolation: isolate;
+  background: transparent !important;
+  --btn-border: rgba(255, 255, 255, 0.2);
+  --btn-bg: #121820;
+}
+.tactical-btn-chamfer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--btn-border);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  z-index: -2;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  pointer-events: none;
+}
+.tactical-btn-chamfer::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background: var(--btn-bg);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  z-index: -1;
+  transition: background-color 0.2s ease;
+  pointer-events: none;
+}
+.tactical-btn-chamfer:hover {
+  --btn-border: #FF4655;
+  --btn-bg: rgba(255, 70, 85, 0.1);
+}
+
+/* Red Outline Button (e.g. Portal Live Score Shortcut) */
+.tactical-btn-chamfer-red {
+  position: relative;
+  border: none !important;
+  isolation: isolate;
+  background: transparent !important;
+  --btn-border: #FF4655;
+  --btn-bg: #121820;
+}
+.tactical-btn-chamfer-red::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--btn-border);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  z-index: -2;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 0 15px rgba(255, 70, 85, 0.25);
+  pointer-events: none;
+}
+.tactical-btn-chamfer-red::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background: var(--btn-bg);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  z-index: -1;
+  transition: background-color 0.2s ease;
+  pointer-events: none;
+}
+.tactical-btn-chamfer-red:hover {
+  --btn-border: #FF4655;
+  --btn-bg: rgba(255, 70, 85, 0.25);
+}
+
+/* Solid Red Action Button (Detail & Pendaftaran, Ikuti Turnamen) */
+.tactical-btn-chamfer-solid {
+  position: relative;
+  border: none !important;
+  background: #FF4655 !important;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  transition: background-color 0.2s ease;
+}
+.tactical-btn-chamfer-solid:hover {
+  background: #e03444 !important;
+}
+
+/* Green Outline Button (WhatsApp) */
+.tactical-btn-chamfer-green {
+  position: relative;
+  border: none !important;
+  isolation: isolate;
+  background: transparent !important;
+  --btn-border: rgba(16, 185, 129, 0.5);
+  --btn-bg: rgba(6, 78, 59, 0.25);
+}
+.tactical-btn-chamfer-green::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--btn-border);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  z-index: -2;
+  transition: background-color 0.2s ease;
+  pointer-events: none;
+}
+.tactical-btn-chamfer-green::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background: var(--btn-bg);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  z-index: -1;
+  transition: background-color 0.2s ease;
+  pointer-events: none;
+}
+.tactical-btn-chamfer-green:hover {
+  --btn-border: #10B981;
+  --btn-bg: rgba(6, 78, 59, 0.45);
+}
+
+/* 3. Small Chips (Date, Location metadata) */
+.tactical-chip-chamfer {
+  position: relative;
+  border: none !important;
+  isolation: isolate;
+  background: transparent !important;
+  --chip-border: rgba(255, 255, 255, 0.15);
+  --chip-bg: #121820;
+}
+.tactical-chip-chamfer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--chip-border);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  z-index: -2;
+  pointer-events: none;
+}
+.tactical-chip-chamfer::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background: var(--chip-bg);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.tactical-grid {
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+
+.tactical-dots {
+  background-size: 24px 24px;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+}
+
+/* ==========================================================================
+   AESTHETIC TACTICAL SCROLLBAR
+   Ultra-sleek, minimal dark scrollbar with Radiant Red accents
+   ========================================================================== */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080B10;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #FF4655;
+}
+
+::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) #080B10;
+}
+
+.tactical-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 70, 85, 0.5) transparent;
+}
+
+.tactical-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.tactical-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 9999px;
+}
+
+.tactical-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 70, 85, 0.5);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.tactical-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #FF4655;
+}
+
+.tactical-scrollbar::-webkit-scrollbar-button {
+  display: none !important;
 }

@@ -1,18 +1,24 @@
 import type {Metadata} from "next";
-import {Geist, Geist_Mono} from "next/font/google";
+import {Inter, Montserrat, Oswald} from "next/font/google";
 import {headers} from "next/headers";
 import "./globals.css";
 import { Toaster } from 'sonner';
 import { MaintenanceOverlay } from "./components/MaintenanceOverlay";
 
-const geistSans = Geist({
- variable: "--font-geist-sans",
+const inter = Inter({
+ variable: "--font-inter",
  subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
- variable: "--font-geist-mono",
+const montserrat = Montserrat({
+ variable: "--font-montserrat",
  subsets: ["latin"],
+});
+
+const oswald = Oswald({
+ variable: "--font-display",
+ subsets: ["latin"],
+ weight: ["500", "600", "700"],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -75,7 +81,7 @@ export default async function RootLayout({children}: {children: React.ReactNode}
   <html
    lang="id"
    suppressHydrationWarning
-   className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+   className={`dark ${inter.variable} ${montserrat.variable} ${oswald.variable} h-full antialiased`}>
    <head>
     <link rel="icon" href={faviconHref} sizes="any" />
     <link rel="shortcut icon" href={faviconHref} />
@@ -83,10 +89,10 @@ export default async function RootLayout({children}: {children: React.ReactNode}
    </head>
    <body
     suppressHydrationWarning
-    className="min-h-full flex flex-col">
+    className="min-h-screen flex flex-col font-sans bg-background text-foreground transition-colors duration-200 tactical-scrollbar">
     {children}
     <MaintenanceOverlay />
-    <Toaster position="top-right" richColors />
+    <Toaster position="top-right" richColors theme="dark" />
    </body>
   </html>
  );

@@ -9,18 +9,42 @@ export default function CertificateTab({
   card,
   participant,
   certificateConfig,
+  portalOnly = false,
 }: {
   card: any;
   participant: any;
   certificateConfig?: any;
+  portalOnly?: boolean;
 }) {
   const [mounted, setMounted] = useState(false);
   const [qrPelaksana, setQrPelaksana] = useState<string>("");
   const [qrPengcab, setQrPengcab] = useState<string>("");
   const [qrJuri, setQrJuri] = useState<string>("");
 
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState<number>(0.75);
+
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    const updateScale = () => {
+      if (previewRef.current) {
+        const availableW = previewRef.current.clientWidth;
+        const targetW = 1122.52; // 297mm at standard 96dpi
+        const newScale = Math.min(1, Math.max(0.2, (availableW - 8) / targetW));
+        setScale(newScale);
+      }
+    };
+    updateScale();
+    const observer = new ResizeObserver(updateScale);
+    if (previewRef.current) observer.observe(previewRef.current);
+    window.addEventListener("resize", updateScale);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateScale);
+    };
   }, []);
 
   const handlePrint = () => {
@@ -896,111 +920,159 @@ export default function CertificateTab({
     );
   }
 
+  const printStylesHtml = `
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&display=swap');
+    @font-face {
+      font-family: 'Adobe Handwriting Ernie';
+      src: url('/fonts/AdobeHandwriting-Ernie.woff2') format('woff2'),
+           url('/fonts/AdobeHandwriting-Ernie.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @page {
+      size: 297mm 210mm;
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      @page {
+        size: 297mm 210mm;
+        size: A4 landscape;
+        margin: 0;
+      }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 297mm !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body > *:not(#print-portal-root) {
+        display: none !important;
+      }
+      #print-portal-root {
+        display: block !important;
+        width: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      .print-page {
+        width: 297mm !important;
+        height: 210mm !important;
+        max-height: 210mm !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        overflow: hidden !important;
+        position: relative !important;
+        box-sizing: border-box !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+      }
+      .score-history-page {
+        padding: 14mm !important;
+        box-sizing: border-box !important;
+      }
+    }
+
+    @media screen {
+      #print-portal-root {
+        display: none !important;
+      }
+    }
+  `;
+
+  if (portalOnly) {
+    return mounted
+      ? createPortal(
+          <div id="print-portal-root">
+            <style dangerouslySetInnerHTML={{ __html: printStylesHtml }} />
+            {renderCertificatePage(true)}
+            {renderScoreHistoryPage(true)}
+          </div>,
+          document.body
+        )
+      : null;
+  }
+
   return (
-    <div className="w-full relative overflow-x-auto">
+    <div className="w-full relative overflow-hidden">
       {/* Global CSS untuk Screen Preview & Print Portal */}
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-            @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&display=swap');
-            @font-face {
-              font-family: 'Adobe Handwriting Ernie';
-              src: url('/fonts/AdobeHandwriting-Ernie.woff2') format('woff2'),
-                   url('/fonts/AdobeHandwriting-Ernie.ttf') format('truetype');
-              font-weight: normal;
-              font-style: normal;
-              font-display: swap;
-            }
+      <style dangerouslySetInnerHTML={{ __html: printStylesHtml }} />
 
-            /* ATURAN CETAK UTAMA (PRINT PORTAL) */
-            @media print {
-              @page {
-                size: A4 landscape;
-                margin: 0;
-              }
-              html, body {
-                margin: 0 !important;
-                padding: 0 !important;
-                width: 297mm !important;
-                background: #ffffff !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-              }
-              /* Sembunyikan SEMUA elemen di body KECUALI print portal */
-              body > *:not(#print-portal-root) {
-                display: none !important;
-              }
-              #print-portal-root {
-                display: block !important;
-                width: 297mm !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                background: #ffffff !important;
-              }
-              .print-page {
-                width: 297mm !important;
-                height: 210mm !important;
-                max-height: 210mm !important;
-                page-break-after: always !important;
-                break-after: page !important;
-                overflow: hidden !important;
-                position: relative !important;
-                box-sizing: border-box !important;
-                background: #ffffff !important;
-                margin: 0 !important;
-              }
-              /* Margin khusus Halaman Riwayat Skor saat dicetak */
-              .score-history-page {
-                padding: 14mm !important;
-                box-sizing: border-box !important;
-              }
-            }
-
-            /* ATURAN TAMPILAN SCREEN (PREVIEW) */
-            @media screen {
-              #print-portal-root {
-                display: none !important;
-              }
-              .cert-screen-scale {
-                transform: scale(0.35);
-                transform-origin: top center;
-                margin-bottom: -130mm;
-              }
-              @media (min-width: 640px) {
-                .cert-screen-scale {
-                  transform: scale(0.52);
-                  margin-bottom: -95mm;
-                }
-              }
-              @media (min-width: 1024px) {
-                .cert-screen-scale {
-                  transform: scale(0.78);
-                  margin-bottom: -45mm;
-                }
-              }
-            }
-          `,
-        }}
-      />
-
-      {/* Tombol Cetak / PDF */}
-      <div className="flex justify-end mb-4 print:hidden">
+      {/* Tombol Cetak / PDF Bar (Tactical Chamfer) */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6 p-4 bg-[#121820] clip-chamfer border border-white/10 print:hidden w-full">
+        <div className="text-xs text-slate-400">
+          <span className="text-white font-bold block mb-0.5">Siap Dicetak / Disimpan</span>
+          Dokumen resmi berformat 2 lembar A4 Landscape (Sertifikat & Riwayat Skor).
+        </div>
         <button
           onClick={handlePrint}
-          className="flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg shadow-red-600/30 transition-all active:scale-95 cursor-pointer"
+          className="w-full sm:w-auto flex items-center justify-center gap-2.5 bg-red-600 hover:bg-red-500 text-white px-6 py-3 clip-chamfer-btn font-display text-xs font-bold uppercase tracking-widest shadow-[0_0_20px_rgba(239,68,68,0.3)] transition-all active:scale-95 cursor-pointer shrink-0"
         >
           <Printer className="w-4 h-4" />
           <span>Cetak / Simpan PDF (Ctrl + P)</span>
         </button>
       </div>
 
-      {/* SCREEN PREVIEW CONTAINER */}
-      <div className="w-full flex flex-col items-center">
-        <div className="cert-screen-scale">
-          {renderCertificatePage(false)}
+      {/* SCREEN PREVIEW CONTAINER (RESPONSIVE AUTO-FIT CARD WIDTH) */}
+      <div ref={previewRef} className="w-full flex flex-col items-center gap-6 py-2 overflow-hidden print:hidden">
+        {/* Page 1 (Sertifikat) */}
+        <div className="w-full flex flex-col items-center">
+          <div className="flex items-center justify-between w-full max-w-[1123px] px-2 text-slate-400 font-mono text-[10px] uppercase tracking-widest border-b border-white/5 pb-2 mb-3">
+            <span>// PREVIEW LEMBAR 01 // SERTIFIKAT KEJUARAAN</span>
+            <span className="text-emerald-400 font-bold">A4 LANDSCAPE</span>
+          </div>
+          <div
+            className="relative shadow-2xl clip-chamfer overflow-hidden border border-white/10 bg-white"
+            style={{
+              width: `${1122.52 * scale}px`,
+              height: `${793.7 * scale}px`,
+              maxWidth: "100%",
+            }}
+          >
+            <div
+              style={{
+                width: "1122.52px",
+                height: "793.7px",
+                transform: `scale(${scale})`,
+                transformOrigin: "top left",
+              }}
+            >
+              {renderCertificatePage(false)}
+            </div>
+          </div>
         </div>
-        <div className="cert-screen-scale">
-          {renderScoreHistoryPage(false)}
+
+        {/* Page 2 (Score History) */}
+        <div className="w-full flex flex-col items-center">
+          <div className="flex items-center justify-between w-full max-w-[1123px] px-2 text-slate-400 font-mono text-[10px] uppercase tracking-widest border-b border-white/5 pb-2 mb-3 mt-4">
+            <span>// PREVIEW LEMBAR 02 // RIWAYAT SKOR PESERTA</span>
+            <span className="text-emerald-400 font-bold">A4 LANDSCAPE</span>
+          </div>
+          <div
+            className="relative shadow-2xl clip-chamfer overflow-hidden border border-white/10 bg-white"
+            style={{
+              width: `${1122.52 * scale}px`,
+              height: `${793.7 * scale}px`,
+              maxWidth: "100%",
+            }}
+          >
+            <div
+              style={{
+                width: "1122.52px",
+                height: "793.7px",
+                transform: `scale(${scale})`,
+                transformOrigin: "top left",
+              }}
+            >
+              {renderScoreHistoryPage(false)}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1008,6 +1080,58 @@ export default function CertificateTab({
       {mounted &&
         createPortal(
           <div id="print-portal-root">
+            <style
+              dangerouslySetInnerHTML={{
+                __html: `
+                  @page {
+                    size: 297mm 210mm;
+                    size: A4 landscape;
+                    margin: 0;
+                  }
+                  @media print {
+                    @page {
+                      size: 297mm 210mm;
+                      size: A4 landscape;
+                      margin: 0;
+                    }
+                    html, body {
+                      margin: 0 !important;
+                      padding: 0 !important;
+                      width: 297mm !important;
+                      background: #ffffff !important;
+                      -webkit-print-color-adjust: exact !important;
+                      print-color-adjust: exact !important;
+                    }
+                    body > *:not(#print-portal-root) {
+                      display: none !important;
+                    }
+                    #print-portal-root {
+                      display: block !important;
+                      width: 297mm !important;
+                      margin: 0 !important;
+                      padding: 0 !important;
+                      background: #ffffff !important;
+                    }
+                    .print-page {
+                      width: 297mm !important;
+                      height: 210mm !important;
+                      max-height: 210mm !important;
+                      page-break-after: always !important;
+                      break-after: page !important;
+                      overflow: hidden !important;
+                      position: relative !important;
+                      box-sizing: border-box !important;
+                      background: #ffffff !important;
+                      margin: 0 !important;
+                    }
+                    .score-history-page {
+                      padding: 14mm !important;
+                      box-sizing: border-box !important;
+                    }
+                  }
+                `,
+              }}
+            />
             {renderCertificatePage(true)}
             {renderScoreHistoryPage(true)}
           </div>,
