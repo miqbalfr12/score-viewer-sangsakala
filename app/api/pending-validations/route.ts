@@ -63,6 +63,7 @@ export async function GET(request: Request) {
   const pendingOrdersMap: Record<string, any> = {};
   const lunasOrdersMap: Record<string, any> = {};
   const belumBayarMap: Record<string, any> = {};
+  const ditolakOrdersMap: Record<string, any> = {};
 
   for (const row of data as any[]) {
    const status = (row["Status Tagihan"] || "").toString().toLowerCase();
@@ -126,7 +127,7 @@ export async function GET(request: Request) {
     slotsOfficial,
    };
 
-   // Pisahkan berdasarkan Lunas atau Pending (tapi punya bukti)
+   // Pisahkan berdasarkan Lunas, Ditolak, atau Pending (tapi punya bukti)
    if (status === "lunas") {
     if (!lunasOrdersMap[oid]) {
      lunasOrdersMap[oid] = {
@@ -147,6 +148,26 @@ export async function GET(request: Request) {
     lunasOrdersMap[oid].jumlahSlotsPeserta += slotsPeserta;
     lunasOrdersMap[oid].jumlahSlotsOfficial += slotsOfficial;
     lunasOrdersMap[oid].pesertaList.push(pesertaData);
+   } else if (status === "ditolak") {
+    if (!ditolakOrdersMap[oid]) {
+     ditolakOrdersMap[oid] = {
+      orderId: oid,
+      tipe: tipe,
+      koordinator: koordinator,
+      buktiUrl: bukti || "",
+      total: total,
+      statusTagihan: "Ditolak",
+      jumlahPeserta: 0,
+      jumlahSlotsPeserta: 0,
+      jumlahSlotsOfficial: 0,
+      pesertaList: [],
+      email,
+     };
+    }
+    ditolakOrdersMap[oid].jumlahPeserta += 1;
+    ditolakOrdersMap[oid].jumlahSlotsPeserta += slotsPeserta;
+    ditolakOrdersMap[oid].jumlahSlotsOfficial += slotsOfficial;
+    ditolakOrdersMap[oid].pesertaList.push(pesertaData);
    } else if (bukti && bukti.toString().trim() !== "") {
     if (!pendingOrdersMap[oid]) {
      pendingOrdersMap[oid] = {
@@ -198,10 +219,16 @@ export async function GET(request: Request) {
    const pendingList = Object.values(pendingOrdersMap);
    const lunasList = Object.values(lunasOrdersMap);
    const belumBayarList = Object.values(belumBayarMap);
+   const ditolakList = Object.values(ditolakOrdersMap);
 
   return NextResponse.json({
    success: true,
-   data: {pending: pendingList, lunas: lunasList, belumBayar: belumBayarList},
+   data: {
+    pending: pendingList,
+    lunas: lunasList,
+    belumBayar: belumBayarList,
+    ditolak: ditolakList,
+   },
   });
  } catch (error: any) {
   console.error("pending-validations error:", error);
