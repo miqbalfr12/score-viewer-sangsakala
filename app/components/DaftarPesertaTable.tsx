@@ -9,6 +9,7 @@ export interface PendaftarData {
   nama: string;
   kontingen: string;
   sekolah: string;
+  evaluationTag?: string | null;
   gelombang: string;
   bt: string; 
   gbt?: string;
@@ -137,8 +138,15 @@ export default function DaftarPesertaTable({ data }: Props) {
                 <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-medium">
                   {peserta.noUrut || "-"}
                 </td>
-                <td className="p-3 border border-gray-300 whitespace-nowrap font-bold text-sm md:text-base">
-                  {peserta.nama || "-"}
+                <td className="p-3 border border-gray-300 whitespace-nowrap text-sm md:text-base">
+                  <div className="font-bold">{peserta.nama || "-"}</div>
+                  {peserta.evaluationTag && peserta.evaluationTag !== "-" && (
+                    <div className="mt-0.5">
+                      <span className="inline-block bg-blue-900/10 text-blue-700 border border-blue-500/30 text-[10px] px-1.5 py-0.5 rounded font-bold">
+                        🏷️ {peserta.evaluationTag}
+                      </span>
+                    </div>
+                  )}
                 </td>
                 <td className="p-3 border border-gray-300 whitespace-nowrap hidden md:table-cell">
                   {peserta.kontingen || "-"}

@@ -9,6 +9,7 @@ export type BracketParticipant = {
   label: string;
   name: string;
   kontingen: string;
+  evaluationTag?: string | null;
   totalScore: string;
   details: ArrowDetail[];
   isWinner?: boolean;
@@ -311,12 +312,17 @@ function PRow({
           <span className="text-gray-300 text-xs">—</span>
         ) : (
           <>
-            <div className={`text-xs leading-tight truncate ${
+            <div className={`text-[11px] flex items-center gap-1 leading-tight truncate ${
               p.isWinner ? `font-bold ${winText}` : "font-medium text-gray-800"
             }`}>
-              {p.name}
+              <span className="truncate">{p.name}</span>
+              {p.evaluationTag && p.evaluationTag !== "-" && (
+                <span className="shrink-0 inline-block bg-blue-100 text-blue-700 border border-blue-300 text-[8px] px-1 py-0.5 rounded leading-none font-bold">
+                  🏷️ {p.evaluationTag}
+                </span>
+              )}
             </div>
-            <div className="text-xs text-gray-400 truncate leading-tight">{p.kontingen || ""}</div>
+            <div className="text-[10px] text-gray-400 truncate leading-tight">{p.kontingen || ""}</div>
           </>
         )}
       </div>

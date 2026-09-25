@@ -1416,6 +1416,12 @@ export default function ParticipantDashboard({
 
      {/* Badges Info: ID, NISN, Asal Sekolah, Wilayah */}
      <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+      {p.evaluationTag && p.evaluationTag !== "-" && (
+        <div className="px-4 py-1.5 rounded-full bg-blue-900/60 border border-blue-500/50 text-blue-300 text-sm font-bold tracking-wider shadow-inner flex items-center gap-1.5">
+          <span>🏷️</span>
+          <span>{p.evaluationTag}</span>
+        </div>
+      )}
       <div className="px-4 py-1.5 rounded-full bg-gray-800 border border-gray-700 text-gray-400 text-sm font-mono tracking-widest shadow-inner">
        ID: {p["ID Peserta"]}
       </div>

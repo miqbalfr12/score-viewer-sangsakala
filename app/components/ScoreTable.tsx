@@ -15,6 +15,7 @@ export type PesertaData = {
  gbt?: string;
  nama: string;
  kontingen: string;
+ evaluationTag?: string | null;
  totalSkor: string | number;
  jmlPlus?: number;
  jml6?: number;
@@ -263,8 +264,15 @@ export default function ScoreTable({data, title}: Props) {
            {peserta.originalIndex}
           </td>
           {/* Nama */}
-          <td className="p-3 border border-gray-300 whitespace-nowrap font-semibold">
-           {peserta.nama || "-"}
+          <td className="p-3 border border-gray-300 whitespace-nowrap">
+           <div className="font-semibold">{peserta.nama || "-"}</div>
+           {peserta.evaluationTag && peserta.evaluationTag !== "-" && (
+             <div className="mt-0.5">
+               <span className="inline-block bg-blue-900/10 text-blue-700 border border-blue-500/30 text-[10px] px-1.5 py-0.5 rounded font-bold">
+                 🏷️ {peserta.evaluationTag}
+               </span>
+             </div>
+           )}
           </td>
           {/* Kontingen (Desktop) */}
           <td className="p-3 border border-gray-300 whitespace-nowrap hidden md:table-cell">

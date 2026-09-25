@@ -286,6 +286,17 @@ export default function DataEntryPage() {
       });
     });
 
+    newSocket.on("lock_denied", ({ queueId }) => {
+      toast.error("Gagal mengunci! Antrean sudah diambil panitia lain.");
+      setSelectedItem((prev: any) => {
+        if (prev && getQueueItemKey(prev) === queueId) {
+          return null; // Force close modal if denied
+        }
+        return prev;
+      });
+      fetchQueue(sessionStorage.getItem("panitia_pin") || ""); // Refresh to see who took it
+    });
+
     newSocket.on("item_completed", (data) => {
       const { queueId, uniqueKey } = data;
       const targetKey = uniqueKey || queueId;
