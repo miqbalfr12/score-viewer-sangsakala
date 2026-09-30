@@ -3,6 +3,8 @@
 import { TacticalOutline } from "./TacticalOutline";
 import React, {useEffect, useState} from "react";
 import Link from "next/link";
+import Script from "next/script";
+import { openDokuCheckout, DOKU_JOKUL_SCRIPT_URL } from "@/lib/doku-popup";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -16,6 +18,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
  const [loading, setLoading] = useState(true);
  
   const [uploading, setUploading] = useState(false);
+  const [checkingDoku, setCheckingDoku] = useState(false);
      
  const [error, setError] = useState("");
  // Map: { [participantId]: CategoryScore[] }
@@ -98,7 +101,27 @@ export default function CollectiveDashboard({id}: {id: string}) {
   }
  };
 
- const fetchDashboard = async () => {
+  const handleCheckDokuStatus = async (silent = false) => {
+    if (!silent) setCheckingDoku(true);
+    try {
+      const lookup = data?.dokuInvoiceNumber || data?.orderId || id;
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
+      const res = await fetch(`${API_URL}/payments/check-doku/${lookup}`);
+      const json = await res.json();
+      if (json.success && json.status === "SUCCESS") {
+        if (!silent) toast.success("Pembayaran telah terverifikasi LUNAS!");
+        fetchDashboard();
+      } else if (!silent) {
+        toast.info(json.message || `Status saat ini: ${json.status || "WAITING_PAYMENT"}. Silakan selesaikan pembayaran di DOKU.`);
+      }
+    } catch (e: any) {
+      if (!silent) toast.error("Gagal memeriksa status pembayaran: " + e.message);
+    } finally {
+      if (!silent) setCheckingDoku(false);
+    }
+  };
+
+  const fetchDashboard = async () => {
   try {
    const res = await fetch("/api/dashboard-data", {
     method: "POST",
@@ -108,6 +131,21 @@ export default function CollectiveDashboard({id}: {id: string}) {
    const result = await res.json();
    if (result.success) {
     setData(result.data);
+    if (
+      result.data.paymentMethod === "PAYMENT_GATEWAY" &&
+      result.data.statusTagihan?.toLowerCase() !== "lunas"
+    ) {
+      const lookup = result.data.dokuInvoiceNumber || result.data.orderId || id;
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
+      fetch(`${API_URL}/payments/check-doku/${lookup}`)
+        .then((r) => r.json())
+        .then((chk) => {
+          if (chk.success && chk.status === "SUCCESS") {
+            fetchDashboard();
+          }
+        })
+        .catch(() => {});
+    }
     // Setelah data dashboard ada, fetch semua skor sekali
     fetchCollectiveScores(result.data.participants || []);
    } else setError(result.message);
@@ -307,11 +345,15 @@ export default function CollectiveDashboard({id}: {id: string}) {
   !isLunas &&
   !isDitolak &&
   (hasBukti || currentStatus === "menunggu validasi" || currentStatus === "revisi bukti");
+ const isPaymentGateway = data?.paymentMethod === "PAYMENT_GATEWAY";
  const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
 
  const timelineSteps: TimelineStep[] = [
   {label: "Pendaftaran Kolektif", status: "done"},
-  {label: "Pembayaran & Bukti", status: getStatus(hasBukti || isLunas)},
+  {
+   label: isPaymentGateway ? "Pembayaran Online" : "Pembayaran & Bukti",
+   status: getStatus(isPaymentGateway ? isLunas : (hasBukti || isLunas)),
+  },
   {label: "Validasi Panitia", status: getStatus(isLunas, isMenungguValidasi)},
   {label: "E-Ticket Diterbitkan", status: getStatus(isLunas)},
   {label: "Pertandingan", status: getStatus(globalState.tanding)},
@@ -321,6 +363,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
 
  return (
   <div className="max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6">
+   <Script src={DOKU_JOKUL_SCRIPT_URL} strategy="afterInteractive" />
    {/* ── 1. TACTICAL CONTINGENT HERO DOSSIER ── */}
    <motion.div
     initial={{opacity: 0, y: 20}}
@@ -498,13 +541,68 @@ export default function CollectiveDashboard({id}: {id: string}) {
                <span className="truncate pr-2">{formatKategori(kat)}</span>
                <span className="font-bold text-slate-300">Rp {price.toLocaleString("id-ID")}</span>
               </div>
+              {part.bundleKta && (
+               <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono border-t border-white/5 pt-1.5 mt-0.5">
+                <span className="text-blue-400 font-bold flex items-center gap-1">
+                 🪪 {part.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "KTA FESPATI Baru"}
+                 <span className="text-slate-400 font-normal">(+Rp {Number(part.ktaFee || (part.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")})</span>
+                </span>
+                <span className={`px-1.5 py-0.5 text-[9px] font-display font-bold uppercase clip-chamfer-btn ${
+                 part.ktaStatus === "ACTIVE" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+                }`}>
+                 {part.ktaStatus === "ACTIVE" ? "KTA AKTIF" : "KTA DIAJUKAN"}
+                </span>
+               </div>
+              )}
+
              </div>
             );
            })}
           </div>
          </div>
 
-       {isBelumBayar && (
+       {isPaymentGateway ? (
+        <div className="space-y-4">
+         <div className="p-5 sm:p-6 bg-[#0f141f] border border-blue-500/30 clip-chamfer flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-[0_0_25px_rgba(59,130,246,0.1)] relative overflow-hidden group">
+          <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-transparent to-red-600/10 pointer-events-none" />
+          <div className="space-y-2 relative z-10">
+           <span className="inline-flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-[0.2em] text-blue-400">
+            <span>⚡</span> PEMBAYARAN ONLINE (DOKU)
+           </span>
+           <div className="text-lg font-bold text-white uppercase tracking-wider">
+            QRIS & VIRTUAL ACCOUNT OTOMATIS
+           </div>
+           <p className="text-xs text-slate-400 leading-relaxed max-w-lg">
+            Pembayaran diverifikasi secara otomatis oleh sistem. Klik tombol di bawah untuk membuka popup pembayaran atau mengecek status terkini.
+           </p>
+           {data.dokuInvoiceNumber && (
+            <div className="text-xs font-mono text-slate-300">
+             INVOICE: <span className="text-emerald-400 font-bold">{data.dokuInvoiceNumber}</span>
+            </div>
+           )}
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 relative z-10 shrink-0">
+           {data.dokuPaymentUrl && (
+            <button
+             type="button"
+             onClick={() => openDokuCheckout(data.dokuPaymentUrl)}
+             className="px-6 py-3.5 clip-chamfer-btn bg-[#FF4655] hover:bg-[#ff5866] text-white font-display text-xs font-bold uppercase tracking-widest shadow-[0_0_20px_rgba(255,70,85,0.4)] transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer">
+             <span>BUKA POPUP PEMBAYARAN DOKU</span>
+            </button>
+           )}
+           <button
+            type="button"
+            onClick={() => handleCheckDokuStatus(false)}
+            disabled={checkingDoku}
+            className="px-5 py-3.5 clip-chamfer-btn bg-[#1a2130] hover:bg-white/10 border border-white/15 text-slate-200 font-display text-xs font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50">
+            <span>{checkingDoku ? "MENGECEK..." : "CEK STATUS PEMBAYARAN"}</span>
+           </button>
+          </div>
+         </div>
+        </div>
+       ) : (
+        <>
+         {isBelumBayar && (
         <div className="space-y-4">
          <div className="p-5 sm:p-6 bg-[#0f141f] border border-white/10 clip-chamfer flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-[inset_0_0_20px_rgba(0,0,0,0.5)] relative overflow-hidden group">
           <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-transparent pointer-events-none"></div>
@@ -581,6 +679,8 @@ export default function CollectiveDashboard({id}: {id: string}) {
          </div>
         </label>
        </div>
+        </>
+       )}
       </div>
      </div>
     ) : (

@@ -6,6 +6,8 @@ import {io} from "socket.io-client";
 import {motion, AnimatePresence} from "framer-motion";
 import CertificateTab from "./CertificateTab";
 import {CheckCircle, Printer} from "lucide-react";
+import Script from "next/script";
+import { openDokuCheckout, DOKU_JOKUL_SCRIPT_URL } from "@/lib/doku-popup";
 
 // --- TYPES ---
 interface RambahanData {
@@ -962,6 +964,27 @@ export default function ParticipantDashboard({
  });
  const [modalMsg, setModalMsg] = useState("");
  const showModal = (msg: string) => setModalMsg(msg);
+ const [checkingDoku, setCheckingDoku] = useState(false);
+
+ const handleCheckDokuStatus = async (silent = false) => {
+  if (!silent) setCheckingDoku(true);
+  try {
+   const lookup = data?.dokuInvoiceNumber || data?.orderId || id;
+   const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
+   const res = await fetch(`${API_URL}/payments/check-doku/${lookup}`);
+   const json = await res.json();
+   if (json.success && json.status === "SUCCESS") {
+    showModal("Pembayaran telah diverifikasi LUNAS!");
+    fetchDashboard();
+   } else if (!silent) {
+    showModal(json.message || `Status saat ini: ${json.status || "WAITING_PAYMENT"}. Silakan selesaikan pembayaran di DOKU.`);
+   }
+  } catch (e: any) {
+   if (!silent) showModal("Gagal memeriksa status pembayaran: " + e.message);
+  } finally {
+   if (!silent) setCheckingDoku(false);
+  }
+ };
 
  // Sync jika prefetchedScores berubah dari parent (saat live refresh)
  useEffect(() => {
@@ -979,6 +1002,21 @@ export default function ParticipantDashboard({
    const result = await res.json();
    if (result.success) {
     setData(result.data);
+    if (
+     result.data.paymentMethod === "PAYMENT_GATEWAY" &&
+     result.data.statusTagihan?.toLowerCase() !== "lunas"
+    ) {
+     const lookup = result.data.dokuInvoiceNumber || result.data.orderId || id;
+     const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
+     fetch(`${API_URL}/payments/check-doku/${lookup}`)
+      .then((r) => r.json())
+      .then((chk) => {
+       if (chk.success && chk.status === "SUCCESS") {
+        fetchDashboard();
+       }
+      })
+      .catch(() => {});
+    }
     const currentParticipant =
      result.data.participants?.find(
       (item: any) => item["ID Peserta"] === id || item["uniqueId"] === id,
@@ -1301,6 +1339,7 @@ export default function ParticipantDashboard({
    currentStatus === "menunggu validasi" ||
    currentStatus === "menunggu divalidasi" ||
    currentStatus === "revisi bukti");
+ const isPaymentGateway = (data?.paymentMethod || p?.paymentMethod) === "PAYMENT_GATEWAY";
  const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
  const isHadir = p["Kehadiran"] === "Hadir";
 
@@ -1320,7 +1359,10 @@ export default function ParticipantDashboard({
 
  const timelineSteps: TimelineStep[] = [
   {label: "Pendaftaran Online", status: "done"},
-  {label: "Pembayaran & Bukti", status: getStatus(hasBukti || isLunas)},
+  {
+   label: isPaymentGateway ? "Pembayaran Online" : "Pembayaran & Bukti",
+   status: getStatus(isPaymentGateway ? isLunas : (hasBukti || isLunas)),
+  },
   {label: "Validasi Panitia", status: getStatus(isLunas, isMenungguValidasi)},
   {label: "Daftar Ulang (Absen)", status: getStatus(isHadir)},
   {label: "Pertandingan", status: getStatus(globalState.tanding)},
@@ -1374,6 +1416,7 @@ export default function ParticipantDashboard({
      ? "space-y-6"
      : "max-w-5xl mx-auto space-y-8 pb-16 px-4 sm:px-6 mt-6"
    }>
+   {!isNested && <Script src={DOKU_JOKUL_SCRIPT_URL} strategy="afterInteractive" />}
    {isProfileIncomplete && (
     <div className="bg-[#121820] border-l-4 border-amber-500 p-5 sm:p-6 mb-6 clip-chamfer shadow-[0_0_20px_rgba(245,158,11,0.1)] relative overflow-hidden">
      <div className="absolute -right-10 -top-10 w-32 h-32 bg-amber-500 opacity-10 rounded-full blur-[40px] pointer-events-none" />
@@ -1544,6 +1587,18 @@ export default function ParticipantDashboard({
          {rawNisn && <span>• NISN: {rawNisn}</span>}
          {rawNoKta && rawNoKta !== "-" && <span>• KTA: {rawNoKta}</span>}
         </div>
+        {p.bundleKta && (
+         <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] font-mono">
+          <span className="px-2 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 clip-chamfer-btn font-bold">
+           🪪 {p.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "Pembuatan KTA Baru"} (+Rp {Number(p.ktaFee || (p.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")})
+          </span>
+          <span className={`px-1.5 py-0.5 text-[9px] font-display font-bold uppercase clip-chamfer-btn ${
+           p.ktaStatus === "ACTIVE" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+          }`}>
+           {p.ktaStatus === "ACTIVE" ? "KTA AKTIF" : "KTA DIAJUKAN"}
+          </span>
+         </div>
+        )}
         {/* Category Chips */}
         <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
          {scores.length > 0 ? (
@@ -1852,6 +1907,28 @@ export default function ParticipantDashboard({
         </span>
        </div>
       </div>
+       {p.bundleKta && (
+        <div className="mt-3 bg-[#0B0E14] border border-blue-500/20 p-3.5 clip-chamfer-btn flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
+         <div className="flex items-center gap-3">
+          <div className="w-9 h-9 bg-blue-500/10 clip-chamfer border border-blue-500/20 flex items-center justify-center text-base">
+           🪪
+          </div>
+          <div>
+           <div className="font-display font-bold text-white text-xs uppercase tracking-wider">
+            Layanan KTA FESPATI: {p.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "Pembuatan KTA Baru"}
+           </div>
+           <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+            Biaya: Rp {Number(p.ktaFee || (p.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")} {p.ktaNumber ? `• No KTA: ${p.ktaNumber}` : ""}
+           </div>
+          </div>
+         </div>
+         <span className={`px-2.5 py-1 text-[10px] font-display font-bold uppercase clip-chamfer-btn self-start sm:self-center ${
+          p.ktaStatus === "ACTIVE" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+         }`}>
+          {p.ktaStatus === "ACTIVE" ? "✓ KTA AKTIF" : "⏳ KTA DALAM PENGAJUAN"}
+         </span>
+        </div>
+       )}
      </motion.div>
 
      {/* ── 2. TIMELINE TAHAPAN ── */}
@@ -1922,7 +1999,46 @@ export default function ParticipantDashboard({
           </div>
          </div>
 
-         {/* Nomor Rekening Panitia */}
+         {isPaymentGateway ? (
+          <div className="p-5 sm:p-6 bg-[#0f141f] border border-blue-500/30 clip-chamfer flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-[0_0_25px_rgba(59,130,246,0.1)] relative overflow-hidden group">
+           <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 via-transparent to-red-600/10 pointer-events-none" />
+           <div className="space-y-2 relative z-10">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-[0.2em] text-blue-400">
+             <span>⚡</span> PEMBAYARAN ONLINE (DOKU)
+            </span>
+            <div className="text-lg font-bold text-white uppercase tracking-wider">
+             QRIS & VIRTUAL ACCOUNT OTOMATIS
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed max-w-lg">
+             Pembayaran diverifikasi secara otomatis oleh sistem. Klik tombol di bawah untuk membuka popup pembayaran atau mengecek status terkini.
+            </p>
+            {(data?.dokuInvoiceNumber || p?.dokuInvoiceNumber) && (
+             <div className="text-xs font-mono text-slate-300">
+              INVOICE: <span className="text-emerald-400 font-bold">{data?.dokuInvoiceNumber || p?.dokuInvoiceNumber}</span>
+             </div>
+            )}
+           </div>
+           <div className="flex flex-col sm:flex-row gap-3 relative z-10 shrink-0">
+            {(data?.dokuPaymentUrl || p?.dokuPaymentUrl) && (
+             <button
+              type="button"
+              onClick={() => openDokuCheckout(data?.dokuPaymentUrl || p?.dokuPaymentUrl)}
+              className="px-6 py-3.5 clip-chamfer-btn bg-[#FF4655] hover:bg-[#ff5866] text-white font-display text-xs font-bold uppercase tracking-widest shadow-[0_0_20px_rgba(255,70,85,0.4)] transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer">
+              <span>BUKA POPUP PEMBAYARAN DOKU</span>
+             </button>
+            )}
+            <button
+             type="button"
+             onClick={() => handleCheckDokuStatus(false)}
+             disabled={checkingDoku}
+             className="px-5 py-3.5 clip-chamfer-btn bg-[#1a2130] hover:bg-white/10 border border-white/15 text-slate-200 font-display text-xs font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50">
+             <span>{checkingDoku ? "MENGECEK..." : "CEK STATUS PEMBAYARAN"}</span>
+            </button>
+           </div>
+          </div>
+         ) : (
+          <>
+          {/* Nomor Rekening Panitia */}
          <div className="bg-[#0f141f] p-5 clip-chamfer border border-white/5">
           <span className="font-display text-[10px] text-slate-400 font-bold uppercase tracking-[0.2em] block mb-3">
            // TRANSFER KE REKENING PANITIA
@@ -1975,6 +2091,8 @@ export default function ParticipantDashboard({
            />
           </label>
          </div>
+          </>
+         )}
         </div>
        </div>
       ) : (
