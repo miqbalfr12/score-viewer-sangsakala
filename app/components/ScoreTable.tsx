@@ -198,9 +198,10 @@ export default function ScoreTable({data, title}: Props) {
   "p-3.5 text-center border-b border-white/15 font-mono font-bold text-xs uppercase tracking-wider text-white/80 whitespace-nowrap cursor-pointer hover:bg-white/5 hover:text-[#FF4655] transition-colors select-none";
 
  return (
-  <div className="relative overflow-x-auto bg-[#0E131B] clip-chamfer-card shadow-2xl select-none">
+  <div className="relative bg-[#0E131B] clip-chamfer-card shadow-2xl select-none">
    <TacticalOutline variant="card" className="text-white/15" />
-   <table className="min-w-full border-collapse relative z-10">
+   <div className="overflow-x-auto w-full">
+    <table className="w-full border-collapse relative z-10">
     <thead className="bg-[#121820] text-white">
      <tr>
       <th className={headerClass} onClick={() => requestSort("rank")}>
@@ -508,5 +509,6 @@ export default function ScoreTable({data, title}: Props) {
      })}
     </table>
    </div>
-  );
+  </div>
+ );
 }
