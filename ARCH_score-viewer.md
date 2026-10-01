@@ -18,9 +18,10 @@
 | **Operasional Lapangan** | `/runner`, `/data-entry`, `/absen`, `/controller` | Petugas panitia saat hari H |
 | **Validasi Admin** | `/validasi-pembayaran`, `/dashboard` | Bendahara, admin event |
 
-Di VPS, folder fisik bernama **`score-viewer-ihc`**. Berjalan di **port 3000** dan diakses via dua subdomain Nginx:
+Di VPS, folder fisik bernama **`score-viewer-ihc`** dengan upstream repository GitHub **`miqbalfr12/score-viewer-sangsakala`**. Berjalan di **port 3000** dan diakses via dua subdomain Nginx:
 - `indonesia-horsebow-competition-2026.sangsakala.com`
 - `scoring-day-selekcab-garut-2026.sangsakala.com`
+
 
 ### Stack Teknologi
 
