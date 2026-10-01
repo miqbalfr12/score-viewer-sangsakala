@@ -1392,6 +1392,9 @@ export default function ParticipantDashboard({
  const isPaymentGateway = (data?.paymentMethod || p?.paymentMethod) === "PAYMENT_GATEWAY";
  const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
  const isHadir = p["Kehadiran"] === "Hadir";
+ const partPaid = Number(p["Total Lunas"] || p.totalLunas) || 0;
+ const partUnpaid = Number(p["Total Belum Bayar"] || p.totalBelumBayar) || 0;
+ const isPartPartial = partPaid > 0 && partUnpaid > 0;
 
  const getDirectImageUrl = (url: string) => {
   if (!url) return "";
@@ -1626,8 +1629,8 @@ export default function ParticipantDashboard({
        />
        <StatusPill
         icon={isLunas ? "✓" : "⏳"}
-        label={isLunas ? "LUNAS" : "PENDING"}
-        color={isLunas ? "green" : "yellow"}
+        label={isLunas ? "LUNAS" : isPartPartial ? "SEBAGIAN LUNAS" : "PENDING"}
+        color={isLunas ? "green" : isPartPartial ? "yellow" : "yellow"}
        />
       </div>
      </div>
@@ -1667,13 +1670,25 @@ export default function ParticipantDashboard({
         {/* Category Chips */}
         <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
          {scores.length > 0 ? (
-          scores.map((sc, scIdx) => (
-           <span
-            key={scIdx}
-            className="px-2.5 py-1 clip-chamfer-btn bg-white/5 border border-white/10 text-white font-display text-[10px] uppercase font-bold tracking-wider">
-            🏹 {sc.kategoriNama}
-           </span>
-          ))
+          scores.map((sc: any, scIdx: number) => {
+           const isCatLunas = sc.isFreePass || (sc.paymentStatus || "").toUpperCase() === "LUNAS";
+           return (
+            <span
+             key={scIdx}
+             className={`px-2.5 py-1 clip-chamfer-btn border font-display text-[10px] uppercase font-bold tracking-wider flex items-center gap-1.5 ${
+              isCatLunas
+               ? "bg-white/5 border-white/10 text-white"
+               : "bg-amber-500/10 border-amber-500/30 text-amber-300"
+             }`}>
+             <span>🏹 {sc.kategoriNama}</span>
+             <span className={`text-[8px] px-1 py-0.5 clip-chamfer-btn font-mono ${
+              isCatLunas ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "bg-amber-500/20 text-amber-400 border border-amber-500/40"
+             }`}>
+              {isCatLunas ? "LUNAS" : "PENDING"}
+             </span>
+            </span>
+           );
+          })
          ) : (
           <span className="px-2 py-0.5 clip-chamfer-btn bg-white/5 border border-white/10 text-white/50 font-display text-[10px] uppercase font-bold">
            {p["Kategori"] || p["Kategori Lomba"] || "Kategori Terdaftar"}

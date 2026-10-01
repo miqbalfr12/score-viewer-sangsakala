@@ -132,15 +132,24 @@ export default function CollectiveDashboard({id}: {id: string}) {
     setOpeningCheckout(true);
     try {
       const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
-      const isBundle = Boolean(data?.hasKtaBundle || data?.ktaBundles?.length > 0);
+      const payableAmount = (data?.totalBelumBayar !== undefined && Number(data?.totalBelumBayar) > 0)
+        ? Number(data.totalBelumBayar)
+        : Number(data?.totalTagihan || data?.totalPrice || data?.total || 0);
+
+      // Cek apakah ada KTA bundle yang masih belum bayar
+      const unpaidKtaBundles = (data?.ktaBundles || []).filter(
+        (kb: any) => !kb.isPaid && kb.ktaStatus !== "DALAM_PENGAJUAN" && kb.ktaStatus !== "ACTIVE"
+      );
+      const isBundle = unpaidKtaBundles.length > 0;
       const endpoint = isBundle ? `${API_URL}/payments/bundle-checkout` : `${API_URL}/payments/checkout`;
 
       const body: any = {
         orderId: data?.orderId || id,
-        amount: data?.totalTagihan || data?.totalPrice || data?.total,
+        amount: payableAmount,
       };
-      if (isBundle && data?.ktaBundles) {
-        body.bundleItems = data.ktaBundles;
+      if (isBundle) {
+        body.bundleItems = unpaidKtaBundles;
+        body.eventAmount = payableAmount - unpaidKtaBundles.reduce((acc: number, k: any) => acc + (k.fee || 0), 0);
       }
 
       const res = await fetch(endpoint, {
@@ -390,12 +399,15 @@ export default function CollectiveDashboard({id}: {id: string}) {
    const isKabupatenMissing = !p["Kabupaten/Kota"] || p["Kabupaten/Kota"] === "-" || p["Kabupaten/Kota"].trim() === "";
    const isProfileIncomplete = isProvinsiMissing || isKabupatenMissing;
     
-   const isMenungguValidasi =
-  !isLunas &&
-  !isDitolak &&
-  (hasBukti || currentStatus === "menunggu validasi" || currentStatus === "revisi bukti");
- const isPaymentGateway = data?.paymentMethod === "PAYMENT_GATEWAY";
- const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
+  const isPaymentGateway = data?.paymentMethod === "PAYMENT_GATEWAY";
+  const isMenungguValidasi =
+   !isLunas &&
+   !isDitolak &&
+   (hasBukti || currentStatus === "menunggu validasi" || currentStatus === "revisi bukti");
+  const isBelumBayar = !isLunas && !isDitolak && !isMenungguValidasi;
+  const isPartiallyPaid = Boolean(
+    Number(data?.totalBelumBayar) > 0 && Number(data?.totalLunas) > 0
+  );
 
  const timelineSteps: TimelineStep[] = [
   {label: "Pendaftaran Kolektif", status: "done"},
@@ -556,54 +568,151 @@ export default function CollectiveDashboard({id}: {id: string}) {
 
           <div className="sm:text-right bg-[#0f141f] p-4 clip-chamfer border border-white/5 shadow-inner">
            <span className="font-display text-xs text-slate-400 font-bold uppercase tracking-widest block mb-1">
-            {data.totalBelumBayar && data.totalLunas ? "Sisa Tagihan Belum Bayar:" : "Total Tagihan:"}
+            {isPartiallyPaid ? "Sisa Tagihan Belum Lunas:" : "Total Tagihan:"}
            </span>
-           <span className="font-display text-2xl font-black text-[#FF4655] tracking-widest">
+           <span className="font-display text-2xl font-black text-[#FF4655] tracking-widest block">
             Rp {Number(data.totalBelumBayar ?? data.total).toLocaleString("id-ID")}
            </span>
-           {data.totalBelumBayar && data.totalLunas ? (
-            <span className="font-display text-[10px] text-[#10B981] font-bold uppercase tracking-widest block mt-1">
-             (Sudah Lunas: Rp {Number(data.totalLunas).toLocaleString("id-ID")})
-            </span>
+           {isPartiallyPaid ? (
+            <div className="flex flex-col sm:items-end gap-0.5 mt-1.5 text-[10px] font-mono">
+             <span className="text-slate-400">
+              Total Order: <strong className="text-slate-200">Rp {Number(data.totalTagihan || data.total).toLocaleString("id-ID")}</strong>
+             </span>
+             <span className="text-emerald-400 font-bold">
+              ✓ Sudah Lunas: Rp {Number(data.totalLunas).toLocaleString("id-ID")}
+             </span>
+            </div>
            ) : null}
           </div>
          </div>
 
          {/* Rincian Pendaftar */}
          <div className="bg-[#0f141f] p-5 clip-chamfer border border-white/5 mt-4">
-          <h4 className="font-display text-[10px] font-bold text-slate-400 mb-4 uppercase tracking-[0.2em]">Rincian Pendaftar ({data.participants.length} Orang)</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex items-center justify-between mb-4">
+           <h4 className="font-display text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">
+            Rincian Pendaftar ({data.participants.length} Orang)
+           </h4>
+           <span className="text-[10px] font-mono text-slate-500">
+            Perincian Status & Biaya Per Kategori
+           </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
            {data.participants.map((part: any, idx: number) => {
-            const kat = part["Kategori"] || part["Kategori Lomba"] || "Kategori";
-            const partStatus = (part["Status Tagihan"] || "").toUpperCase();
-            const isPartLunas = partStatus === "LUNAS";
-            const price = Number(part["Total Tagihan"]) || (kat.toLowerCase().includes("official") || kat.toLowerCase().includes("pendamping") ? 65000 : 185000);
+            const pName = part["Nama Atlet"] || part["Nama Peserta"] || part["Name"] || "Peserta";
+            const pId = part["ID Peserta"] || part["uniqueId"] || `P-${idx + 1}`;
+            const pCategories = part.categoriesDetail || [];
+            const pTotal = Number(part["Total Tagihan"] || part.totalPrice) || 0;
+            const pLunas = Number(part["Total Lunas"] || part.totalLunas) || 0;
+            const pBelum = Number(part["Total Belum Bayar"] || part.totalBelumBayar) || 0;
+            const isAllLunas = pBelum === 0 && (pLunas > 0 || pTotal === 0);
+            const isPartPartial = pLunas > 0 && pBelum > 0;
+
             return (
-             <div key={idx} className="flex flex-col text-sm bg-[#1a2130] px-4 py-3 clip-chamfer-btn border border-white/5 shadow-sm gap-1.5 transition-colors hover:bg-white/5">
-              <div className="flex justify-between items-center">
-               <span className="text-white font-bold font-display uppercase tracking-wider truncate pr-2">{part["Nama Atlet"] || part["Nama Peserta"] || part["Name"] || "Peserta"}</span>
-               <span className={`px-2 py-0.5 clip-chamfer-btn text-[9px] font-display font-bold uppercase tracking-widest ${isPartLunas ? "bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/50" : "bg-amber-500/20 text-amber-500 border border-amber-500/50"}`}>
-                {isPartLunas ? "LUNAS" : "PENDING"}
+             <div key={idx} className="flex flex-col text-sm bg-[#1a2130] p-4 clip-chamfer-btn border border-white/5 shadow-sm gap-2.5 transition-colors hover:bg-white/[0.07]">
+              {/* Header: Nama Atlet & Badge Status */}
+              <div className="flex justify-between items-center pb-2 border-b border-white/10">
+               <div className="flex items-center gap-2 truncate pr-2">
+                <span className="text-white font-bold font-display uppercase tracking-wider truncate text-sm">
+                 {pName}
+                </span>
+                <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                 ({pId})
+                </span>
+               </div>
+               <span className={`px-2 py-0.5 clip-chamfer-btn text-[9px] font-display font-bold uppercase tracking-widest shrink-0 ${
+                isAllLunas
+                 ? "bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/50"
+                 : isPartPartial
+                   ? "bg-amber-500/20 text-amber-400 border border-amber-500/50"
+                   : "bg-red-500/20 text-red-400 border border-red-500/50"
+               }`}>
+                {isAllLunas ? "LUNAS" : isPartPartial ? "SEBAGIAN LUNAS" : "PENDING"}
                </span>
               </div>
-              <div className="flex justify-between items-center text-xs text-slate-500 border-t border-white/5 pt-2 mt-1">
-               <span className="truncate pr-2">{formatKategori(kat)}</span>
-               <span className="font-bold text-slate-300">Rp {price.toLocaleString("id-ID")}</span>
+
+              {/* Rincian Kategori yang Diikuti */}
+              <div className="space-y-1.5 pt-1">
+               <span className="text-[9px] font-mono text-slate-400 uppercase tracking-widest block">
+                Kategori Lomba:
+               </span>
+               {pCategories.length > 0 ? (
+                pCategories.map((cd: any, cIdx: number) => {
+                 const isCatLunas = cd.isFreePass || (cd.paymentStatus || "").toUpperCase() === "LUNAS";
+                 const catPrice = Number(cd.price || 30000);
+                 const gbtInfo = cd.gbt && cd.gbt !== "-" ? ` • Bantalan: ${cd.gbt}` : "";
+
+                 return (
+                  <div
+                   key={cIdx}
+                   className={`flex items-center justify-between p-2 clip-chamfer-btn border text-xs ${
+                    isCatLunas
+                     ? "bg-[#0f141f]/80 border-emerald-500/30 text-slate-200"
+                     : "bg-amber-500/5 border-amber-500/30 text-amber-200"
+                   }`}
+                  >
+                   <div className="flex flex-col min-w-0 pr-2">
+                    <span className="font-semibold truncate">
+                     {formatKategori(cd.name)}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-400">
+                     Rp {catPrice.toLocaleString("id-ID")}{gbtInfo}
+                    </span>
+                   </div>
+                   <span className={`px-1.5 py-0.5 text-[8.5px] font-display font-bold uppercase clip-chamfer-btn shrink-0 ${
+                    isCatLunas
+                     ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
+                     : "bg-amber-500/20 text-amber-400 border border-amber-500/40"
+                   }`}>
+                    {isCatLunas ? "✓ LUNAS" : "⏳ PENDING"}
+                   </span>
+                  </div>
+                 );
+                })
+               ) : (
+                <div className="flex justify-between items-center text-xs text-slate-300">
+                 <span>{formatKategori(part["Kategori"] || "Kategori")}</span>
+                 <span className="font-bold">Rp {pTotal.toLocaleString("id-ID")}</span>
+                </div>
+               )}
               </div>
+
+              {/* KTA Bundling (jika ada) */}
               {part.bundleKta && (
-               <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono border-t border-white/5 pt-1.5 mt-0.5">
-                <span className="text-blue-400 font-bold flex items-center gap-1">
-                 🪪 {part.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "KTA FESPATI Baru"}
-                 <span className="text-slate-400 font-normal">(+Rp {Number(part.ktaFee || (part.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")})</span>
-                </span>
-                <span className={`px-1.5 py-0.5 text-[9px] font-display font-bold uppercase clip-chamfer-btn ${
-                 part.ktaStatus === "ACTIVE" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+               <div className="flex items-center justify-between p-2 clip-chamfer-btn bg-blue-500/10 border border-blue-500/30 text-xs mt-0.5">
+                <div className="flex flex-col pr-2 min-w-0">
+                 <span className="text-blue-300 font-semibold flex items-center gap-1 truncate">
+                  🪪 {part.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "KTA FESPATI Baru"}
+                 </span>
+                 <span className="text-[10px] font-mono text-blue-400/80">
+                  Rp {Number(part.ktaFee || (part.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")}
+                 </span>
+                </div>
+                <span className={`px-1.5 py-0.5 text-[8.5px] font-display font-bold uppercase clip-chamfer-btn shrink-0 ${
+                 part.ktaStatus === "ACTIVE"
+                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                  : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
                 }`}>
-                 {part.ktaStatus === "ACTIVE" ? "KTA AKTIF" : "KTA DIAJUKAN"}
+                 {part.ktaStatus === "ACTIVE" ? "✓ KTA AKTIF" : "KTA DIAJUKAN"}
                 </span>
                </div>
               )}
 
+              {/* Subtotal Atlet */}
+              <div className="flex items-center justify-between pt-2 border-t border-white/5 text-[11px] font-mono mt-1">
+               <span className="text-slate-400">Total Biaya Atlet:</span>
+               <div className="flex items-center gap-2">
+                {isPartPartial ? (
+                 <>
+                  <span className="text-emerald-400 text-[10px]">Lunas: Rp {pLunas.toLocaleString("id-ID")}</span>
+                  <span className="text-[#FF4655] font-bold">Sisa: Rp {pBelum.toLocaleString("id-ID")}</span>
+                 </>
+                ) : (
+                 <span className={`font-bold ${isAllLunas ? "text-emerald-400" : "text-[#FF4655]"}`}>
+                  Rp {pTotal.toLocaleString("id-ID")}
+                 </span>
+                )}
+               </div>
+              </div>
              </div>
             );
            })}
@@ -637,7 +746,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
              disabled={openingCheckout}
              onClick={handleOpenDokuPopup}
              className="px-6 py-3.5 clip-chamfer-btn bg-[#FF4655] hover:bg-[#ff5866] text-white font-display text-xs font-bold uppercase tracking-widest shadow-[0_0_20px_rgba(255,70,85,0.4)] transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50">
-             <span>{openingCheckout ? "MEMUAT PEMBAYARAN..." : data.isDokuExpired ? "PERBARUI & BAYAR DOKU" : "BUKA POPUP PEMBAYARAN DOKU"}</span>
+             <span>{openingCheckout ? "MEMUAT PEMBAYARAN..." : isPartiallyPaid ? `BAYAR SISA TAGIHAN (RP ${Number(data.totalBelumBayar).toLocaleString("id-ID")})` : data.isDokuExpired ? "PERBARUI & BAYAR DOKU" : "BUKA POPUP PEMBAYARAN DOKU"}</span>
             </button>
            )}
            <button
