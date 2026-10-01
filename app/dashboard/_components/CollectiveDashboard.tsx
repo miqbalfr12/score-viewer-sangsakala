@@ -106,13 +106,18 @@ export default function CollectiveDashboard({id}: {id: string}) {
     try {
       const lookup = data?.dokuInvoiceNumber || data?.orderId || id;
       const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
-      const res = await fetch(`${API_URL}/payments/check-doku/${lookup}`);
+      const res = await fetch(`${API_URL}/payments/check-doku/${lookup}`, { cache: "no-store" });
       const json = await res.json();
-      if (json.success && json.status === "SUCCESS") {
+      const status = json.status || json.data?.status;
+
+      if (json.success && (status === "SUCCESS" || status === "LUNAS")) {
         if (!silent) toast.success("Pembayaran telah terverifikasi LUNAS!");
-        fetchDashboard();
+        await fetchDashboard();
+        if (data?.participants) {
+          await fetchCollectiveScores(data.participants, true);
+        }
       } else if (!silent) {
-        toast.info(json.message || `Status saat ini: ${json.status || "WAITING_PAYMENT"}. Silakan selesaikan pembayaran di DOKU.`);
+        toast.info(json.message || `Status saat ini: ${status || "WAITING_PAYMENT"}. Silakan selesaikan pembayaran di DOKU.`);
       }
     } catch (e: any) {
       if (!silent) toast.error("Gagal memeriksa status pembayaran: " + e.message);
@@ -148,7 +153,11 @@ export default function CollectiveDashboard({id}: {id: string}) {
         amount: payableAmount,
       };
       if (isBundle) {
-        body.bundleItems = unpaidKtaBundles;
+        body.bundleItems = unpaidKtaBundles.map((kb: any) => ({
+          ...kb,
+          noKta: kb.ktaNumber || kb.noKta,
+          bundleFee: kb.fee,
+        }));
         body.eventAmount = payableAmount - unpaidKtaBundles.reduce((acc: number, k: any) => acc + (k.fee || 0), 0);
       }
 
@@ -185,6 +194,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({id}),
+    cache: "no-store",
    });
    const result = await res.json();
    if (result.success) {
@@ -195,10 +205,11 @@ export default function CollectiveDashboard({id}: {id: string}) {
     ) {
       const lookup = result.data.dokuInvoiceNumber || result.data.orderId || id;
       const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
-      fetch(`${API_URL}/payments/check-doku/${lookup}`)
+      fetch(`${API_URL}/payments/check-doku/${lookup}`, { cache: "no-store" })
         .then((r) => r.json())
         .then((chk) => {
-          if (chk.success && chk.status === "SUCCESS") {
+          const st = chk.status || chk.data?.status;
+          if (chk.success && (st === "SUCCESS" || st === "LUNAS")) {
             fetchDashboard();
           }
         })
@@ -677,25 +688,32 @@ export default function CollectiveDashboard({id}: {id: string}) {
               </div>
 
               {/* KTA Bundling (jika ada) */}
-              {part.bundleKta && (
-               <div className="flex items-center justify-between p-2 clip-chamfer-btn bg-blue-500/10 border border-blue-500/30 text-xs mt-0.5">
-                <div className="flex flex-col pr-2 min-w-0">
-                 <span className="text-blue-300 font-semibold flex items-center gap-1 truncate">
-                  🪪 {part.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "KTA FESPATI Baru"}
-                 </span>
-                 <span className="text-[10px] font-mono text-blue-400/80">
-                  Rp {Number(part.ktaFee || (part.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")}
+              {part.bundleKta && (() => {
+               const isKtaPaid = part.isKtaPaid ?? (part.ktaStatus === "ACTIVE" || part.ktaStatus === "DALAM_PENGAJUAN");
+               return (
+                <div className={`flex items-center justify-between p-2 clip-chamfer-btn border text-xs mt-0.5 ${
+                 isKtaPaid ? "bg-blue-500/10 border-blue-500/30 text-blue-300" : "bg-amber-500/5 border-amber-500/30 text-amber-200"
+                }`}>
+                 <div className="flex flex-col pr-2 min-w-0">
+                  <span className="font-semibold flex items-center gap-1 truncate">
+                   🪪 {part.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "KTA FESPATI Baru"}
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">
+                   Rp {Number(part.ktaFee || (part.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")}
+                  </span>
+                 </div>
+                 <span className={`px-1.5 py-0.5 text-[8.5px] font-display font-bold uppercase clip-chamfer-btn shrink-0 ${
+                  part.ktaStatus === "ACTIVE"
+                   ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                   : isKtaPaid
+                     ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+                     : "bg-amber-500/20 text-amber-400 border border-amber-500/40"
+                 }`}>
+                  {part.ktaStatus === "ACTIVE" ? "✓ KTA AKTIF" : isKtaPaid ? "KTA DIAJUKAN" : "⏳ PENDING"}
                  </span>
                 </div>
-                <span className={`px-1.5 py-0.5 text-[8.5px] font-display font-bold uppercase clip-chamfer-btn shrink-0 ${
-                 part.ktaStatus === "ACTIVE"
-                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                  : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-                }`}>
-                 {part.ktaStatus === "ACTIVE" ? "✓ KTA AKTIF" : "KTA DIAJUKAN"}
-                </span>
-               </div>
-              )}
+               );
+              })()}
 
               {/* Subtotal Atlet */}
               <div className="flex items-center justify-between pt-2 border-t border-white/5 text-[11px] font-mono mt-1">

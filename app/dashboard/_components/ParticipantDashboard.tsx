@@ -998,15 +998,30 @@ export default function ParticipantDashboard({
   setOpeningCheckout(true);
   try {
    const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
-   const isBundle = Boolean(data?.hasKtaBundle || data?.ktaBundles?.length > 0);
+   const payableAmount = (data?.totalBelumBayar !== undefined && Number(data?.totalBelumBayar) > 0)
+     ? Number(data.totalBelumBayar)
+     : Number(data?.totalTagihan || data?.totalPrice || data?.total || 0);
+
+   const unpaidKtaBundles = (data?.ktaBundles || []).filter(
+     (kb: any) => !kb.isPaid && kb.ktaStatus !== "DALAM_PENGAJUAN" && kb.ktaStatus !== "ACTIVE"
+   );
+   const isBundle = unpaidKtaBundles.length > 0;
    const endpoint = isBundle ? `${API_URL}/payments/bundle-checkout` : `${API_URL}/payments/checkout`;
+
+   const totalKtaFee = unpaidKtaBundles.reduce((acc: number, k: any) => acc + (k.fee || 0), 0);
+   const calculatedEventAmount = Math.max(0, payableAmount - totalKtaFee);
 
    const body: any = {
     orderId: data?.orderId || p?.["Order ID"] || id,
-    amount: data?.totalTagihan || data?.totalPrice || data?.total,
+    amount: payableAmount,
    };
-   if (isBundle && data?.ktaBundles) {
-    body.bundleItems = data.ktaBundles;
+   if (isBundle) {
+    body.bundleItems = unpaidKtaBundles.map((kb: any) => ({
+      ...kb,
+      noKta: kb.ktaNumber || kb.noKta,
+      bundleFee: kb.fee,
+    }));
+    body.eventAmount = calculatedEventAmount;
    }
 
    const res = await fetch(endpoint, {
@@ -1058,10 +1073,11 @@ export default function ParticipantDashboard({
     ) {
      const lookup = result.data.dokuInvoiceNumber || result.data.orderId || id;
      const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
-     fetch(`${API_URL}/payments/check-doku/${lookup}`)
+     fetch(`${API_URL}/payments/check-doku/${lookup}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((chk) => {
-       if (chk.success && chk.status === "SUCCESS") {
+       const st = chk.status || chk.data?.status;
+       if (chk.success && (st === "SUCCESS" || st === "LUNAS")) {
         fetchDashboard();
        }
       })
@@ -1655,18 +1671,27 @@ export default function ParticipantDashboard({
          {rawNisn && <span>• NISN: {rawNisn}</span>}
          {rawNoKta && rawNoKta !== "-" && <span>• KTA: {rawNoKta}</span>}
         </div>
-        {p.bundleKta && (
-         <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] font-mono">
-          <span className="px-2 py-0.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 clip-chamfer-btn font-bold">
-           🪪 {p.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "Pembuatan KTA Baru"} (+Rp {Number(p.ktaFee || (p.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")})
-          </span>
-          <span className={`px-1.5 py-0.5 text-[9px] font-display font-bold uppercase clip-chamfer-btn ${
-           p.ktaStatus === "ACTIVE" ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-          }`}>
-           {p.ktaStatus === "ACTIVE" ? "KTA AKTIF" : "KTA DIAJUKAN"}
-          </span>
-         </div>
-        )}
+        {p.bundleKta && (() => {
+         const isKtaPaid = p.isKtaPaid ?? (p.ktaStatus === "ACTIVE" || p.ktaStatus === "DALAM_PENGAJUAN");
+         return (
+          <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] font-mono">
+           <span className={`px-2 py-0.5 border clip-chamfer-btn font-bold ${
+            isKtaPaid ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : "bg-amber-500/10 text-amber-300 border-amber-500/20"
+           }`}>
+            🪪 {p.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "Pembuatan KTA Baru"} (+Rp {Number(p.ktaFee || (p.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")})
+           </span>
+           <span className={`px-1.5 py-0.5 text-[9px] font-display font-bold uppercase clip-chamfer-btn ${
+            p.ktaStatus === "ACTIVE"
+             ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+             : isKtaPaid
+               ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
+               : "bg-amber-500/20 text-amber-400 border border-amber-500/40"
+           }`}>
+            {p.ktaStatus === "ACTIVE" ? "✓ KTA AKTIF" : isKtaPaid ? "KTA DIAJUKAN" : "⏳ PENDING"}
+           </span>
+          </div>
+         );
+        })()}
         {/* Category Chips */}
         <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
          {scores.length > 0 ? (
