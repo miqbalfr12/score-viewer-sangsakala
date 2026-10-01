@@ -52,7 +52,8 @@ export default function TournamentBracket({ data }: Props) {
 
   if (!data || data.baganSize === 0 || data.rounds.length === 0) {
     return (
-      <div className="p-8 text-center text-gray-500 font-medium bg-white shadow-lg border border-gray-300 rounded-lg">
+      <div className="p-8 text-center text-white/50 font-mono text-sm bg-[#0E131B] border border-white/10 rounded-sm">
+        <span className="text-[#FF4655] mr-2">SYS_BRACKET //</span>
         Bagan Aduan belum tersedia. Bagan pertandingan akan terbentuk otomatis setelah peserta yang lolos kualifikasi ditentukan.
       </div>
     );
@@ -78,9 +79,6 @@ export default function TournamentBracket({ data }: Props) {
   const champLeft  = numRounds * TOTAL_W;
 
   // ── SVG connector lines ─────────────────────────────────────────────────
-  // For each match: one horizontal from card right → xMid (at cardCenterY)
-  // For even/odd pairs: vertical bracket at xMid
-  // Horizontal from xMid at nextRound center → nextRound left
   const lines: React.ReactElement[] = [];
 
   rounds.forEach((round, rIdx) => {
@@ -95,7 +93,7 @@ export default function TournamentBracket({ data }: Props) {
       lines.push(
         <line key={`h-${rIdx}-${mIdx}`}
           x1={xRight} y1={cy} x2={xMid} y2={cy}
-          stroke="#d1d5db" strokeWidth="1.5" />
+          stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />
       );
 
       if (mIdx % 2 === 0 && mIdx + 1 < round.matches.length) {
@@ -106,7 +104,7 @@ export default function TournamentBracket({ data }: Props) {
         lines.push(
           <line key={`v-${rIdx}-${mIdx}`}
             x1={xMid} y1={cy} x2={xMid} y2={cyBottom}
-            stroke="#d1d5db" strokeWidth="1.5" />
+            stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />
         );
 
         // Horizontal to next round
@@ -114,7 +112,7 @@ export default function TournamentBracket({ data }: Props) {
           lines.push(
             <line key={`hn-${rIdx}-${mIdx}`}
               x1={xMid} y1={cyNext} x2={xLeft} y2={cyNext}
-              stroke="#d1d5db" strokeWidth="1.5" />
+              stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />
           );
         }
       }
@@ -128,14 +126,17 @@ export default function TournamentBracket({ data }: Props) {
   const juara2CY = juara2Top + CARD_H / 2;
 
   lines.push(
-    <line key="fn-h"  x1={xFinalR}   y1={finalCY}  x2={xFinalMid}  y2={finalCY}  stroke="#d1d5db" strokeWidth="1.5" />,
-    <line key="fn-v"  x1={xFinalMid} y1={champCY}  x2={xFinalMid}  y2={juara2CY} stroke="#d1d5db" strokeWidth="1.5" />,
-    <line key="fn-c"  x1={xFinalMid} y1={champCY}  x2={champLeft}  y2={champCY}  stroke="#d1d5db" strokeWidth="1.5" />,
-    <line key="fn-j2" x1={xFinalMid} y1={juara2CY} x2={champLeft}  y2={juara2CY} stroke="#d1d5db" strokeWidth="1.5" />,
+    <line key="fn-h"  x1={xFinalR}   y1={finalCY}  x2={xFinalMid}  y2={finalCY}  stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />,
+    <line key="fn-v"  x1={xFinalMid} y1={champCY}  x2={xFinalMid}  y2={juara2CY} stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />,
+    <line key="fn-c"  x1={xFinalMid} y1={champCY}  x2={champLeft}  y2={champCY}  stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />,
+    <line key="fn-j2" x1={xFinalMid} y1={juara2CY} x2={champLeft}  y2={juara2CY} stroke="rgba(255,255,255,0.2)" strokeWidth="1.5" />,
   );
 
   return (
-    <div className="w-full bg-white shadow-lg border border-gray-300 rounded-lg overflow-hidden">
+    <div className="w-full bg-[#0E131B] border border-white/10 relative overflow-hidden">
+      {/* Decorative top tactical bar */}
+      <div className="h-[2px] w-full bg-gradient-to-r from-[#FF4655] via-transparent to-transparent opacity-60" />
+
       <div className="p-6 overflow-x-auto">
 
         {/* Round Headers */}
@@ -143,14 +144,14 @@ export default function TournamentBracket({ data }: Props) {
           {rounds.map((r, i) => (
             <div key={i} style={{ width: TOTAL_W, flexShrink: 0 }}>
               <h3
-                className="text-center font-bold text-red-600 pb-2 border-b-2 border-red-200"
+                className="text-center font-mono text-xs uppercase tracking-widest font-bold text-[#FF4655] pb-2 border-b border-[#FF4655]/30"
                 style={{ marginRight: GAP }}
               >{r.title}</h3>
             </div>
           ))}
           <div style={{ width: RW, flexShrink: 0 }}>
-            <h3 className="text-center font-bold text-red-600 pb-2 border-b-2 border-red-200">
-              Champion
+            <h3 className="text-center font-mono text-xs uppercase tracking-widest font-bold text-amber-400 pb-2 border-b border-amber-500/30">
+              Podium
             </h3>
           </div>
         </div>
@@ -187,60 +188,63 @@ export default function TournamentBracket({ data }: Props) {
 
           {/* Champion Box */}
           <div style={{ position: "absolute", top: champTop, left: champLeft, width: RW, height: CARD_H }}>
-            <div className="h-full rounded-lg p-2 flex flex-col justify-center items-center text-center border-2 border-yellow-500 bg-gradient-to-b from-yellow-400 to-yellow-500 shadow-lg">
-              <div className="text-xs font-bold tracking-widest text-yellow-900 uppercase">🏆 Juara 1</div>
-              <div className="font-bold text-sm text-gray-900 truncate w-full text-center mt-0.5">
+            <div className="h-full p-2 flex flex-col justify-center items-center text-center border border-amber-500/60 bg-gradient-to-b from-amber-500/20 to-black/80 shadow-[0_0_20px_rgba(245,158,11,0.2)]">
+              <div className="text-[10px] font-mono font-bold tracking-widest text-amber-400 uppercase">🏆 Juara 1</div>
+              <div className="font-bold text-sm text-[#ECE8E1] truncate w-full text-center mt-0.5">
                 {championName || "—"}
               </div>
-              <div className="text-xs text-yellow-900 truncate w-full text-center">{championKontingen || ""}</div>
+              <div className="text-[10px] text-amber-300/80 truncate w-full text-center">{championKontingen || ""}</div>
             </div>
           </div>
 
           {/* Juara 2 Box */}
           <div style={{ position: "absolute", top: juara2Top, left: champLeft, width: RW, height: CARD_H }}>
-            <div className="h-full rounded-lg p-2 flex flex-col justify-center items-center text-center border-2 border-gray-400 bg-gradient-to-b from-gray-200 to-gray-300 shadow">
-              <div className="text-xs font-bold tracking-widest text-gray-600 uppercase">🥈 Juara 2</div>
-              <div className="font-bold text-sm text-gray-900 truncate w-full text-center mt-0.5">
+            <div className="h-full p-2 flex flex-col justify-center items-center text-center border border-slate-400/60 bg-gradient-to-b from-slate-400/20 to-black/80 shadow-[0_0_15px_rgba(148,163,184,0.15)]">
+              <div className="text-[10px] font-mono font-bold tracking-widest text-slate-300 uppercase">🥈 Juara 2</div>
+              <div className="font-bold text-sm text-[#ECE8E1] truncate w-full text-center mt-0.5">
                 {juara2Name || "—"}
               </div>
-              <div className="text-xs text-gray-600 truncate w-full text-center">{juara2Kontingen || ""}</div>
+              <div className="text-[10px] text-slate-400 truncate w-full text-center">{juara2Kontingen || ""}</div>
             </div>
           </div>
         </div>
 
         {/* Perebutan Juara 3 */}
         {juara3Match && (
-          <div className="mt-12 pt-8 border-t-2 border-dashed border-gray-300">
+          <div className="mt-12 pt-8 border-t border-dashed border-white/10">
             <div className="mb-4 flex items-center gap-3">
-              <div className="h-0.5 flex-1 bg-orange-200" />
-              <h3 className="font-bold text-orange-600 text-base">🥉 Perebutan Juara 3</h3>
-              <div className="h-0.5 flex-1 bg-orange-200" />
+              <div className="h-px flex-1 bg-amber-700/30" />
+              <h3 className="font-mono text-xs uppercase tracking-widest font-bold text-amber-500 flex items-center gap-2">
+                <span>🥉</span>
+                <span>Perebutan Juara 3</span>
+              </h3>
+              <div className="h-px flex-1 bg-amber-700/30" />
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: GAP }}>
               {/* Match card */}
               <div style={{ width: RW }}>
-                <div className="border-2 border-orange-400 rounded-lg overflow-hidden shadow cursor-pointer hover:border-orange-500 transition-all"
+                <div className="border border-amber-600/50 bg-[#0B0E14] overflow-hidden cursor-pointer hover:border-amber-400 transition-all"
                      onClick={() => setSelected(juara3Match)}>
                   <PRow p={juara3Match.participants[0]} isJuara3 />
-                  <div className="h-px bg-orange-200" />
+                  <div className="h-px bg-white/10" />
                   <PRow p={juara3Match.participants[1]} isJuara3 />
                 </div>
               </div>
               {/* Arrow + Juara 3 winner */}
               <div className="flex items-center gap-3">
-                <div className="text-gray-400">→</div>
+                <div className="text-white/30 font-mono">→</div>
                 <div style={{ width: RW }}>
                   {(() => {
                     const winner = juara3Match.participants.find(p => p.isWinner);
                     const displayName = juara3Name || winner?.name || "—";
                     const displayKontingen = juara3Kontingen || winner?.kontingen || "";
                     return (
-                      <div className="rounded-lg p-2 text-center border-2 border-orange-400 bg-gradient-to-b from-orange-100 to-orange-200 shadow">
-                        <div className="text-xs font-bold tracking-widest text-orange-700 uppercase">🥉 Juara 3</div>
-                        <div className="font-bold text-sm text-gray-900 truncate mt-0.5">
+                      <div className="p-2 text-center border border-amber-700/60 bg-gradient-to-b from-amber-700/20 to-black/80 shadow-[0_0_15px_rgba(180,83,9,0.2)]">
+                        <div className="text-[10px] font-mono font-bold tracking-widest text-amber-500 uppercase">🥉 Juara 3</div>
+                        <div className="font-bold text-sm text-[#ECE8E1] truncate mt-0.5">
                           {displayName}
                         </div>
-                        <div className="text-xs text-orange-700 truncate">{displayKontingen}</div>
+                        <div className="text-[10px] text-amber-400/80 truncate">{displayKontingen}</div>
                       </div>
                     );
                   })()}
@@ -266,10 +270,10 @@ function MatchCard({ match, onOpen }: { match: BracketMatch; onOpen: () => void 
   return (
     <div
       onClick={onOpen}
-      className="h-full border-2 border-red-300 rounded-lg overflow-hidden shadow-sm cursor-pointer hover:border-red-500 hover:shadow-md transition-all flex flex-col"
+      className="h-full border border-white/10 bg-[#0B0E14] overflow-hidden cursor-pointer hover:border-[#FF4655]/60 hover:shadow-[0_0_15px_rgba(255,70,85,0.2)] transition-all flex flex-col group"
     >
       <PRow p={p1} />
-      <div className="h-px bg-red-100" />
+      <div className="h-px bg-white/5" />
       <PRow p={p2} />
     </div>
   );
@@ -284,24 +288,24 @@ function PRow({
   isJuara3?: boolean;
 }) {
   const isEmpty   = !p.name || p.name === "BYE";
-  const winBg     = isJuara3 ? "bg-orange-50" : "bg-red-50";
-  const winText   = isJuara3 ? "text-orange-700" : "text-red-700";
-  const scoreBg   = isJuara3 ? "bg-orange-100" : "bg-red-100";
+  const winBg     = isJuara3 ? "bg-amber-950/40" : "bg-red-950/30";
+  const winText   = isJuara3 ? "text-amber-400" : "text-[#FF4655]";
+  const scoreBg   = isJuara3 ? "bg-amber-950/60" : "bg-red-950/50";
 
   const soDetail  = p.details?.find(d => d.header === "SO");
   const hasSo     = Boolean(!isEmpty && soDetail && soDetail.value && soDetail.value !== "—" && soDetail.value.trim() !== "");
 
   return (
     <div
-      className={`flex items-center flex-1 min-h-0 ${p.isWinner ? winBg : "bg-white"}`}
+      className={`flex items-center flex-1 min-h-0 ${p.isWinner ? winBg : "bg-[#0B0E14]"}`}
       style={{ height: ROW_H }}
     >
       {/* Label */}
       <div
-        className={`text-[11px] font-mono font-bold text-center shrink-0 border-r border-gray-100 h-full flex items-center justify-center px-1 ${
-          p.isWinner ? winText : "text-gray-500 bg-gray-50/50"
+        className={`text-[10px] font-mono font-bold text-center shrink-0 border-r border-white/10 h-full flex items-center justify-center px-1 ${
+          p.isWinner ? winText : "text-white/40 bg-black/40"
         }`}
-        style={{ width: 48, minWidth: 48 }}
+        style={{ width: 44, minWidth: 44 }}
       >
         {p.label || ""}
       </div>
@@ -309,20 +313,20 @@ function PRow({
       {/* Name + Kontingen */}
       <div className="flex-1 px-2 min-w-0 flex flex-col justify-center">
         {isEmpty ? (
-          <span className="text-gray-300 text-xs">—</span>
+          <span className="text-white/20 text-xs font-mono">—</span>
         ) : (
           <>
             <div className={`text-[11px] flex items-center gap-1 leading-tight truncate ${
-              p.isWinner ? `font-bold ${winText}` : "font-medium text-gray-800"
+              p.isWinner ? `font-bold ${winText}` : "font-semibold text-[#ECE8E1]"
             }`}>
               <span className="truncate">{p.name}</span>
               {p.evaluationTag && p.evaluationTag !== "-" && (
-                <span className="shrink-0 inline-block bg-blue-100 text-blue-700 border border-blue-300 text-[8px] px-1 py-0.5 rounded leading-none font-bold">
+                <span className="shrink-0 inline-block bg-blue-950/80 text-blue-400 border border-blue-500/30 text-[8px] px-1 py-0.5 rounded leading-none font-mono font-bold">
                   🏷️ {p.evaluationTag}
                 </span>
               )}
             </div>
-            <div className="text-[10px] text-gray-400 truncate leading-tight">{p.kontingen || ""}</div>
+            <div className="text-[10px] text-white/40 truncate leading-tight font-mono">{p.kontingen || ""}</div>
           </>
         )}
       </div>
@@ -330,12 +334,12 @@ function PRow({
       {/* Shoot-Off Badge (Hanya jika terjadi SO) */}
       {hasSo && (
         <div className="shrink-0 px-1 flex items-center justify-center">
-          <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+          <span className={`text-[9px] font-mono font-bold px-1 py-0.5 rounded border ${
             p.isWinner
               ? isJuara3
-                ? "bg-orange-200 border-orange-300 text-orange-800"
-                : "bg-red-200 border-red-300 text-red-800"
-              : "bg-gray-100 border-gray-300 text-gray-600"
+                ? "bg-amber-950 border-amber-500/50 text-amber-400"
+                : "bg-red-950 border-red-500/50 text-[#FF4655]"
+              : "bg-black/50 border-white/10 text-white/50"
           }`}>
             SO: {soDetail?.value}
           </span>
@@ -344,10 +348,10 @@ function PRow({
 
       {/* Score */}
       <div
-        className={`text-sm font-bold text-center shrink-0 h-full flex items-center justify-center border-l border-gray-100 ${
-          p.isWinner ? `${winText} ${scoreBg}` : "text-gray-500 bg-gray-50"
+        className={`text-xs font-mono font-bold text-center shrink-0 h-full flex items-center justify-center border-l border-white/10 ${
+          p.isWinner ? `${winText} ${scoreBg}` : "text-white/60 bg-black/20"
         }`}
-        style={{ width: 36 }}
+        style={{ width: 34 }}
       >
         {isEmpty ? "" : p.totalScore || "0"}
       </div>
@@ -365,7 +369,7 @@ function MatchModal({ match, onClose }: { match: BracketMatch; onClose: () => vo
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
       onClick={onClose}
     >
       <motion.div
@@ -373,13 +377,16 @@ function MatchModal({ match, onClose }: { match: BracketMatch; onClose: () => vo
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0, y: 20 }}
         transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-        className="bg-white rounded-xl shadow-2xl w-full max-w-4xl overflow-hidden"
+        className="bg-[#0B0E14] border border-white/15 w-full max-w-4xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.8)]"
         onClick={e => e.stopPropagation()}
       >
-        <div className="bg-red-600 p-4 flex justify-between items-center text-white">
-          <h2 className="text-lg font-bold">Detail Match</h2>
-          <button onClick={onClose} className="p-1 hover:bg-red-700 rounded-full transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="bg-[#121820] border-b border-white/10 p-4 flex justify-between items-center text-white">
+          <div className="flex items-center gap-2">
+            <span className="text-[#FF4655] font-mono text-xs">SYS_DETAIL //</span>
+            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-[#ECE8E1]">Detail Match Breakdown</h2>
+          </div>
+          <button onClick={onClose} className="p-1 hover:bg-white/10 text-white/60 hover:text-white transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -387,42 +394,42 @@ function MatchModal({ match, onClose }: { match: BracketMatch; onClose: () => vo
         <div className="p-6 overflow-x-auto">
           <table className="w-full text-sm border-collapse">
             <thead>
-              <tr className="bg-gray-100">
-                <th className="p-3 border border-gray-300 text-left font-bold text-gray-900 w-48">Peserta</th>
+              <tr className="bg-[#0E131B] text-white/70 font-mono text-xs uppercase tracking-wider">
+                <th className="p-3 border border-white/10 text-left font-bold w-48">Peserta</th>
                 {headers.map((h, i) => (
                   <th key={i}
-                    className={`p-2 border border-gray-300 text-center font-semibold text-gray-900 ${
-                      h.startsWith("R") || h === "SO" ? "bg-gray-200" : ""
+                    className={`p-2 border border-white/10 text-center font-semibold ${
+                      h.startsWith("R") || h === "SO" ? "bg-white/5 text-amber-400" : ""
                     }`}
                   >{h}</th>
                 ))}
-                <th className="p-3 border border-gray-300 text-center font-bold text-red-600">Total</th>
+                <th className="p-3 border border-white/10 text-center font-bold text-[#FF4655]">Total</th>
               </tr>
             </thead>
             <tbody>
               {valid.map((p, pIdx) => (
-                <tr key={pIdx} className={p.isWinner ? "bg-red-50/70" : pIdx % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                  <td className="p-3 border border-gray-300">
+                <tr key={pIdx} className={p.isWinner ? "bg-red-950/20" : pIdx % 2 === 0 ? "bg-[#0E131B]" : "bg-[#0B0E14]"}>
+                  <td className="p-3 border border-white/10">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-gray-900">{p.name}</span>
+                      <span className="font-bold text-[#ECE8E1]">{p.name}</span>
                       {p.isWinner && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider bg-red-100 text-red-700 px-1.5 py-0.5 rounded border border-red-200">
+                        <span className="text-[9px] font-mono font-bold uppercase tracking-wider bg-red-950/80 text-[#FF4655] px-1.5 py-0.5 border border-red-500/40">
                           Menang
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-gray-600">{p.kontingen}</div>
+                    <div className="text-xs text-white/40 font-mono mt-0.5">{p.kontingen}</div>
                   </td>
                   {p.details.map((d, i) => (
                     <td key={i}
-                      className={`p-2 border border-gray-300 text-center text-gray-900 ${
-                        d.header.startsWith("R") || d.header === "SO" ? "font-bold bg-gray-100" : ""
+                      className={`p-2 border border-white/10 text-center font-mono text-xs ${
+                        d.header.startsWith("R") || d.header === "SO" ? "font-bold text-amber-400 bg-white/5" : "text-white/70"
                       }`}
                     >
                       {d.value === "" ? "—" : d.value}
                     </td>
                   ))}
-                  <td className="p-3 border border-gray-300 text-center font-bold text-lg text-red-600 bg-red-50">
+                  <td className="p-3 border border-white/10 text-center font-mono font-bold text-lg text-[#FF4655] bg-red-950/30">
                     {p.totalScore || "0"}
                   </td>
                 </tr>

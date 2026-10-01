@@ -72,33 +72,47 @@ export default function CategorySwitcher({
   });
 
   return (
-    <div className="flex flex-wrap gap-2 justify-center bg-white p-4 rounded-t-lg shadow-sm border border-gray-200 border-b-0 relative">
+    <div className="relative bg-[#0E131B] border border-white/10 p-3 sm:p-4 clip-chamfer-card shadow-2xl mb-4 select-none">
+      {/* Category HUD Header */}
+      <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
+        <div className="flex items-center gap-2 text-[10px] font-mono text-[#FF4655] tracking-widest uppercase">
+          <span className="w-1.5 h-1.5 bg-[#FF4655]" />
+          <span>// 01_PILIH_KATEGORI_PERTANDINGAN</span>
+        </div>
+        <span className="text-[10px] font-mono text-white/40 uppercase hidden sm:inline-block">
+          {list.length} KATEGORI RESMI // FESPATI
+        </span>
+      </div>
+
       {/* Loading Overlay */}
       {isPending && (
-        <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] flex items-center justify-center rounded-t-lg z-10">
-          <div className="flex items-center gap-3 bg-white px-4 py-2 rounded-full shadow-lg border border-red-100 text-red-600 font-bold text-sm">
-            <div className="w-5 h-5 border-4 border-red-600 border-t-transparent rounded-full animate-spin"></div>
-            Memuat Kategori...
+        <div className="absolute inset-0 bg-black/75 backdrop-blur-[2px] flex items-center justify-center z-20">
+          <div className="flex items-center gap-2.5 bg-[#121820] border border-[#FF4655] px-4 py-2 clip-chamfer-btn shadow-lg shadow-red-950/50 text-[#FF4655] font-mono font-bold text-xs uppercase tracking-wider">
+            <div className="w-4 h-4 border-2 border-[#FF4655] border-t-transparent rounded-full animate-spin" />
+            <span>Sinkronisasi Kategori...</span>
           </div>
         </div>
       )}
-      
-      {list.map((info) => {
-        const isActive = activeKategori === info.key;
-        return (
-          <button
-            key={info.key}
-            onClick={() => handleCategoryChange(info.key)}
-            className={`px-4 py-2 rounded-md font-semibold transition-colors text-sm ${
-              isActive
-                ? "bg-red-600 text-white shadow-md"
-                : "bg-gray-100 text-gray-700 hover:bg-red-100 hover:text-red-700"
-            }`}
-          >
-            {info.nama}
-          </button>
-        );
-      })}
+
+      {/* Categories Buttons List */}
+      <div className="flex flex-wrap gap-2 justify-center">
+        {list.map((info) => {
+          const isActive = activeKategori === info.key;
+          return (
+            <button
+              key={info.key}
+              onClick={() => handleCategoryChange(info.key)}
+              className={`relative px-3.5 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
+                isActive
+                  ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60 ring-1 ring-white/20"
+                  : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border border-white/10 hover:border-[#FF4655]/50"
+              }`}
+            >
+              {info.nama}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

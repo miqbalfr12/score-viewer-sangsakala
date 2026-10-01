@@ -185,7 +185,7 @@ export default function ScoreTable({data, title}: Props) {
 
  if (data.length === 0) {
   return (
-   <div className="p-8 text-center text-gray-500 font-medium bg-white shadow-lg border border-gray-300">
+   <div className="p-8 text-center text-white/60 font-mono text-sm bg-[#0E131B] border border-white/10 clip-chamfer-card shadow-xl">
     Data tidak ditemukan atau belum tersedia.
    </div>
   );
@@ -193,38 +193,38 @@ export default function ScoreTable({data, title}: Props) {
 
  // CSS Class yang sama untuk semua header agar mudah diklik
  const headerClass =
-  "p-3 text-center border border-red-700 font-bold whitespace-nowrap cursor-pointer hover:bg-red-700 transition-colors select-none";
+  "p-3.5 text-center border-b border-white/15 font-mono font-bold text-xs uppercase tracking-wider text-white/80 whitespace-nowrap cursor-pointer hover:bg-white/5 hover:text-[#FF4655] transition-colors select-none";
 
  return (
-  <div className="overflow-x-auto bg-white shadow-lg border border-gray-300 rounded-lg">
+  <div className="overflow-x-auto bg-[#0E131B] border border-white/10 clip-chamfer-card shadow-2xl select-none">
    <table className="min-w-full border-collapse">
-    <thead className="bg-red-600 text-white">
+    <thead className="bg-[#121820] text-white">
      <tr>
       <th className={headerClass} onClick={() => requestSort("rank")}>
-       Rank <span className="text-red-300 text-xs ml-1">{getSortIcon("rank")}</span>
+       Rank <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("rank")}</span>
       </th>
       <th className={`${headerClass} hidden md:table-cell`} onClick={() => requestSort("originalIndex")}>
-       No. Urut <span className="text-red-300 text-xs ml-1">{getSortIcon("originalIndex")}</span>
+       No. Urut <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("originalIndex")}</span>
       </th>
       <th className={headerClass} onClick={() => requestSort("nama")}>
-       Nama Peserta <span className="text-red-300 text-xs ml-1">{getSortIcon("nama")}</span>
+       Nama Peserta <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("nama")}</span>
       </th>
       <th className={`${headerClass} hidden md:table-cell`} onClick={() => requestSort("kontingen")}>
-       Asal Kontingen <span className="text-red-300 text-xs ml-1">{getSortIcon("kontingen")}</span>
+       Asal Kontingen <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("kontingen")}</span>
       </th>
       <th className={`${headerClass} md:hidden`} onClick={() => requestSort("bantalan")}>
-       G-BT <span className="text-red-300 text-xs ml-1">{getSortIcon("bantalan")}</span>
+       G-BT <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("bantalan")}</span>
       </th>
       <th className={`${headerClass} hidden md:table-cell`} onClick={() => requestSort("gelombang")}>
-       Gel <span className="text-red-300 text-xs ml-1">{getSortIcon("gelombang")}</span>
+       Gel <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("gelombang")}</span>
       </th>
       <th className={`${headerClass} hidden md:table-cell`} onClick={() => requestSort("bantalan")}>
-       Bantalan <span className="text-red-300 text-xs ml-1">{getSortIcon("bantalan")}</span>
+       Bantalan <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("bantalan")}</span>
       </th>
       <th className={headerClass} onClick={() => requestSort("totalSkor")}>
-       Skor <span className="text-red-300 text-xs ml-1">{getSortIcon("totalSkor")}</span>
+       Skor <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("totalSkor")}</span>
       </th>
-      <th className="p-3 text-center border border-red-700 w-8">
+      <th className="p-3 text-center border-b border-white/15 w-8">
       </th>
      </tr>
     </thead>
@@ -239,20 +239,41 @@ export default function ScoreTable({data, title}: Props) {
        animate={{ opacity: 1, y: 0 }}
        transition={{ type: "spring", stiffness: 300, damping: 30 }}
        key={peserta.originalIndex}
-       className="text-gray-800 text-sm md:text-base">
+       className="text-white text-sm md:text-base border-b border-white/5">
          <tr
           onClick={() => toggleRow(peserta.originalIndex)}
           className={`cursor-pointer transition-colors ${
-           indexBarisTerurut % 2 === 0 ? "bg-white" : "bg-red-50"
-          } hover:bg-red-100 group`}>
+           indexBarisTerurut % 2 === 0 ? "bg-[#0B0E14]" : "bg-[#0F141D]"
+          } hover:bg-[#161D27] group`}>
           {/* Rank */}
-          <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold text-red-600 bg-red-50/50">
-           <div className="flex flex-col items-center justify-center gap-1">
-            <span>{peserta.rank || "-"}</span>
+          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center font-bold">
+           <div className="flex flex-col items-center justify-center gap-1 font-mono">
+            {(() => {
+             const rStr = String(peserta.rank || "").trim();
+             const isR1 = rStr === "1";
+             const isR2 = rStr === "2";
+             const isR3 = rStr === "3";
+
+             return (
+              <span
+               className={`px-2 py-0.5 rounded text-xs md:text-sm font-black ${
+                isR1
+                 ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
+                 : isR2
+                 ? "bg-slate-400/20 text-slate-200 border border-slate-400/30"
+                 : isR3
+                 ? "bg-amber-700/20 text-amber-400 border border-amber-700/30"
+                 : "text-white/70"
+               }`}
+              >
+               {peserta.rank || "-"}
+              </span>
+             );
+            })()}
             {peserta.isShootoffDone && peserta.shootoffScore && (
              <span
               title={`Nilai Panah Shoot-Off: ${peserta.shootoffScore}${peserta.shootoffClosest ? ' (Closest to Center)' : ''}`}
-              className="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-400 shadow-2xs inline-flex items-center gap-0.5 tracking-tight"
+              className="text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-flex items-center gap-0.5 tracking-tight"
              >
               SO: {peserta.shootoffScore}{peserta.shootoffClosest ? "*" : ""}
              </span>
@@ -260,26 +281,26 @@ export default function ScoreTable({data, title}: Props) {
            </div>
           </td>
           {/* No Urut (Desktop) */}
-          <td className="p-3 border border-gray-300 whitespace-nowrap text-center hidden md:table-cell">
+          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center font-mono text-xs text-white/40 hidden md:table-cell">
            {peserta.originalIndex}
           </td>
           {/* Nama */}
-          <td className="p-3 border border-gray-300 whitespace-nowrap">
-           <div className="font-semibold">{peserta.nama || "-"}</div>
+          <td className="p-3 border-r border-white/5 whitespace-nowrap">
+           <div className="font-semibold text-white group-hover:text-[#FF4655] transition-colors">{peserta.nama || "-"}</div>
            {peserta.evaluationTag && peserta.evaluationTag !== "-" && (
              <div className="mt-0.5">
-               <span className="inline-block bg-blue-900/10 text-blue-700 border border-blue-500/30 text-[10px] px-1.5 py-0.5 rounded font-bold">
+               <span className="inline-block bg-blue-500/15 text-blue-400 border border-blue-500/30 text-[10px] px-1.5 py-0.5 rounded font-mono font-bold">
                  🏷️ {peserta.evaluationTag}
                </span>
              </div>
            )}
           </td>
           {/* Kontingen (Desktop) */}
-          <td className="p-3 border border-gray-300 whitespace-nowrap hidden md:table-cell">
+          <td className="p-3 border-r border-white/5 whitespace-nowrap text-white/60 text-xs hidden md:table-cell">
            {peserta.kontingen || "-"}
           </td>
           {/* G-BT (Mobile) */}
-          <td className="p-3 border border-gray-300 whitespace-nowrap text-center text-xs md:hidden font-mono">
+          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center text-xs md:hidden font-mono text-white/70">
            {peserta.gbt && peserta.gbt !== "-"
              ? peserta.gbt
              : (peserta.bantalan && peserta.bantalan.includes("-")
@@ -289,29 +310,29 @@ export default function ScoreTable({data, title}: Props) {
                  : (peserta.bantalan && peserta.bantalan !== "-" ? peserta.bantalan : (peserta.gelombang || "-"))))}
           </td>
           {/* Gelombang (Desktop) */}
-          <td className="p-3 border border-gray-300 whitespace-nowrap text-center hidden md:table-cell">
+          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center text-white/50 font-mono text-xs hidden md:table-cell">
            {peserta.gelombang || "-"}
           </td>
           {/* Bantalan (Desktop) */}
-          <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold hidden md:table-cell">
+          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center font-mono font-bold text-white/80 hidden md:table-cell">
            {peserta.bantalan && peserta.bantalan.includes("-")
              ? peserta.bantalan.split("-").slice(1).join("-")
              : (peserta.bantalan || "-")}
           </td>
           {/* Skor */}
-          <td className="p-3 border border-gray-300 whitespace-nowrap text-center font-bold text-red-700">
+          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center font-mono font-black text-[#FF4655] text-base md:text-lg">
            {peserta.totalSkor || "0"}
           </td>
           {/* Icon Expand */}
-          <td className="p-3 border border-gray-300 text-center text-gray-400 group-hover:text-red-600 transition-colors w-8">
-           <svg className={`w-5 h-5 mx-auto transform transition-transform ${isExpanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <td className="p-3 text-center text-white/40 group-hover:text-[#FF4655] transition-colors w-8">
+           <svg className={`w-4 h-4 mx-auto transform transition-transform ${isExpanded ? 'rotate-180 text-[#FF4655]' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
            </svg>
           </td>
          </tr>
 
         {/* EXPANDED ROW (Sub-Table) DENGAN ANIMASI */}
-        <tr className="bg-gray-100 shadow-inner">
+        <tr className="bg-[#070A0F]">
          <td
           colSpan={9}
           className="p-0 border-0">
@@ -323,56 +344,60 @@ export default function ScoreTable({data, title}: Props) {
              : "grid-rows-[0fr] opacity-0"
            }`}>
            <div className="overflow-hidden">
-            {/* Konten Asli (Padding dipindah ke sini agar animasi tidak tersendat) */}
-            <div className="p-4 border-b border-gray-300">
+            {/* Konten Asli Telemetry */}
+            <div className="p-4 sm:p-5 border-t border-b border-white/10">
              {/* --- EXTRA MOBILE DETAILS --- */}
-             <div className="md:hidden flex flex-col gap-2 mb-4 p-3 bg-white border border-gray-200 rounded-md shadow-sm text-sm">
-               <div><span className="font-semibold text-gray-500">Asal Kontingen:</span> {peserta.kontingen || "-"}</div>
-               <div><span className="font-semibold text-gray-500">Gelombang:</span> {peserta.gelombang || "-"}</div>
-               <div><span className="font-semibold text-gray-500">Bantalan:</span> {peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan.split("-").slice(1).join("-") : (peserta.bantalan || "-")}</div>
-               <div><span className="font-semibold text-gray-500">G-BT:</span> {peserta.gbt && peserta.gbt !== "-" ? peserta.gbt : (peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan : (peserta.gelombang && peserta.bantalan ? `${peserta.gelombang}-${peserta.bantalan}` : "-"))}</div>
+             <div className="md:hidden flex flex-col gap-1.5 mb-4 p-3 bg-black/40 border border-white/10 text-xs font-mono text-white/70">
+               <div><span className="text-white/40">KONTINGEN:</span> {peserta.kontingen || "-"}</div>
+               <div><span className="text-white/40">GELOMBANG:</span> {peserta.gelombang || "-"}</div>
+               <div><span className="text-white/40">BANTALAN:</span> {peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan.split("-").slice(1).join("-") : (peserta.bantalan || "-")}</div>
+               <div><span className="text-white/40">G-BT:</span> {peserta.gbt && peserta.gbt !== "-" ? peserta.gbt : (peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan : (peserta.gelombang && peserta.bantalan ? `${peserta.gelombang}-${peserta.bantalan}` : "-"))}</div>
              </div>
              
-              <div className="bg-white p-4 rounded-md shadow-sm border border-gray-200">
+              <div className="bg-[#0B0E14] p-4 border border-white/10 clip-chamfer-btn shadow-inner">
                {(() => {
                 const countPlus = peserta.jmlPlus ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "+" || String(a).trim().toUpperCase() === "X").length, 0);
                 const count6 = peserta.jml6 ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "6").length, 0);
                 const count5 = peserta.jml5 ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "5").length, 0);
 
                 return (
-                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b pb-2">
-                  <h3 className="font-bold text-red-600 text-base">
-                   Detail {title || "Kualifikasi"} - {peserta.nama}
-                  </h3>
-                   {/* Tie-breaker badges: Total, Jml +, Jml 6, Jml 5, Shoot-Off */}
-                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="bg-red-50 text-red-700 font-bold px-2 py-1 rounded border border-red-200 shadow-xs">
-                     Total: {peserta.totalSkor || "0"}
+                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b border-white/10 pb-3">
+                  <div>
+                   <div className="text-[10px] font-mono text-[#FF4655] tracking-widest uppercase">// TELEMETRY_BREAKDOWN</div>
+                   <h3 className="font-display font-bold uppercase text-white text-base">
+                    {title || "Kualifikasi"} — {peserta.nama}
+                   </h3>
+                  </div>
+
+                  {/* Tie-breaker badges: Total, Jml +, Jml 6, Jml 5, Shoot-Off */}
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                   <span className="bg-[#FF4655]/15 text-[#FF4655] font-bold px-2.5 py-1 clip-chamfer-btn border border-[#FF4655]/40 shadow-xs">
+                    TOTAL: {peserta.totalSkor || "0"}
+                   </span>
+                   <span className="bg-amber-500/15 text-amber-300 font-bold px-2.5 py-1 clip-chamfer-btn border border-amber-500/40 shadow-xs flex items-center gap-1">
+                    <span>🎯 (+):</span> <span>{countPlus}</span>
+                   </span>
+                   <span className="bg-blue-500/15 text-blue-300 font-bold px-2.5 py-1 clip-chamfer-btn border border-blue-500/40">
+                    (6): {count6}
+                   </span>
+                   <span className="bg-emerald-500/15 text-emerald-300 font-bold px-2.5 py-1 clip-chamfer-btn border border-emerald-500/40">
+                    (5): {count5}
+                   </span>
+                   {peserta.isShootoffDone && peserta.shootoffScore && (
+                    <span className="bg-amber-500/20 text-amber-200 font-bold px-2.5 py-1 clip-chamfer-btn border border-amber-500/50 flex items-center gap-1.5">
+                     <span>🎯 SO:</span>
+                     <span className="font-extrabold text-amber-300">{peserta.shootoffScore}</span>
+                     {peserta.shootoffClosest && (
+                      <span className="text-[9px] bg-amber-400 text-black px-1 rounded font-black uppercase">
+                       Closest
+                      </span>
+                     )}
+                     {peserta.shootoffNotes && (
+                      <span className="text-[10px] text-amber-400/80 italic font-normal">({peserta.shootoffNotes})</span>
+                     )}
                     </span>
-                    <span className="bg-amber-100 text-amber-900 font-bold px-2 py-1 rounded border border-amber-300 shadow-xs flex items-center gap-1">
-                     <span>🎯 Jml (+):</span> <span>{countPlus}</span>
-                    </span>
-                    <span className="bg-blue-50 text-blue-800 font-semibold px-2 py-1 rounded border border-blue-200">
-                     Jml (6): {count6}
-                    </span>
-                    <span className="bg-emerald-50 text-emerald-800 font-semibold px-2 py-1 rounded border border-emerald-200">
-                     Jml (5): {count5}
-                    </span>
-                    {peserta.isShootoffDone && peserta.shootoffScore && (
-                     <span className="bg-amber-100 text-amber-950 font-bold px-2 py-1 rounded border border-amber-400 shadow-xs flex items-center gap-1.5">
-                      <span>🎯 Nilai SO:</span>
-                      <span className="font-extrabold bg-amber-200 px-1.5 py-0.5 rounded text-amber-950">{peserta.shootoffScore}</span>
-                      {peserta.shootoffClosest && (
-                       <span className="text-[10px] bg-amber-400 text-amber-950 px-1 py-0.2 rounded font-black uppercase tracking-tight">
-                        Closest 🎯
-                       </span>
-                      )}
-                      {peserta.shootoffNotes && (
-                       <span className="text-[11px] text-amber-800 italic font-normal">({peserta.shootoffNotes})</span>
-                      )}
-                     </span>
-                    )}
-                   </div>
+                   )}
+                  </div>
                  </div>
                 );
                })()}
@@ -387,20 +412,20 @@ export default function ScoreTable({data, title}: Props) {
 
                 return (
                  <div className="overflow-x-auto">
-                  <table className="w-full text-sm border-collapse">
-                   <thead className="bg-gray-200 text-gray-700">
+                  <table className="w-full text-xs font-mono border-collapse">
+                   <thead className="bg-[#121820] text-white/60">
                     <tr>
-                     <th className="p-2 border border-gray-300 text-center w-32">
-                      Rambahan Ke-
+                     <th className="p-2 border border-white/10 text-center w-32 uppercase">
+                      Rambahan
                      </th>
                      {arrowHeaders.map((hdr, i) => (
                       <th
                        key={i}
-                       className="p-2 border border-gray-300 text-center">
+                       className="p-2 border border-white/10 text-center uppercase">
                        {hdr}
                       </th>
                      ))}
-                     <th className="p-2 border border-gray-300 text-center font-bold w-24">
+                     <th className="p-2 border border-white/10 text-center font-bold text-white uppercase w-24">
                       Total
                      </th>
                     </tr>
@@ -409,9 +434,9 @@ export default function ScoreTable({data, title}: Props) {
                     {peserta.rambahanData.map((rambahan, rIdx) => (
                      <tr
                       key={rIdx}
-                      className="hover:bg-gray-50">
-                      <td className="p-2 border border-gray-300 text-center font-semibold text-gray-600">
-                       {rambahan.nomor}
+                      className="hover:bg-white/5 transition-colors">
+                      <td className="p-2 border border-white/10 text-center font-bold text-white/70">
+                       R-{rambahan.nomor}
                       </td>
                       {arrowHeaders.map((_, aIdx) => {
                        const score = rambahan.arrows?.[aIdx];
@@ -424,20 +449,20 @@ export default function ScoreTable({data, title}: Props) {
                        return (
                         <td
                          key={aIdx}
-                         className={`p-2 border border-gray-300 text-center whitespace-nowrap ${
+                         className={`p-2 border border-white/10 text-center whitespace-nowrap ${
                           isPlus
-                           ? "bg-amber-50"
+                           ? "bg-amber-500/20 text-amber-300 font-extrabold"
                            : is6
-                           ? "text-blue-700 font-bold"
+                           ? "text-blue-400 font-bold bg-blue-500/10"
                            : is5
-                           ? "text-emerald-700 font-bold"
+                           ? "text-emerald-400 font-bold bg-emerald-500/10"
                            : isMiss
-                           ? "text-gray-400 italic"
-                           : ""
+                           ? "text-white/30 italic"
+                           : "text-white/80"
                          }`}>
                          {isPlus ? (
-                          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950 font-extrabold text-xs sm:text-sm border border-amber-300 shadow-xs">
-                           6 (+)
+                          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-400 text-black font-extrabold text-[11px]">
+                           + (6)
                           </span>
                          ) : (
                           strScore
@@ -445,7 +470,7 @@ export default function ScoreTable({data, title}: Props) {
                         </td>
                        );
                       })}
-                      <td className="p-2 border border-gray-300 text-center font-bold text-red-600 bg-red-50">
+                      <td className="p-2 border border-white/10 text-center font-bold text-[#FF4655] bg-[#FF4655]/10">
                        {rambahan.totalRambahan === "" || rambahan.totalRambahan === undefined
                         ? "-"
                         : rambahan.totalRambahan}
@@ -457,7 +482,7 @@ export default function ScoreTable({data, title}: Props) {
                  </div>
                 );
                })() : (
-                <p className="text-gray-500 italic text-center py-2">
+                <p className="text-white/40 italic text-center py-2 font-mono text-xs">
                  Belum ada data rambahan.
                 </p>
                )}

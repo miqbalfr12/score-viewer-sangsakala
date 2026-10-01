@@ -49,9 +49,12 @@ export default function LiveScoreSocket({ activeKategori }: { activeKategori?: s
  if (!isRefreshing) return null;
 
  return (
-  <div className="fixed bottom-4 right-4 bg-red-600 text-white px-4 py-2 rounded-full shadow-lg font-bold text-sm animate-bounce z-50 flex items-center gap-2">
-   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-   Memperbarui Data...
+  <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#0E131B]/95 backdrop-blur-md text-[#ECE8E1] border border-[#FF4655] px-4 py-2.5 shadow-[0_0_25px_rgba(255,70,85,0.4)] font-mono text-xs font-bold tracking-wider uppercase select-none">
+   <div className="relative flex h-2.5 w-2.5">
+    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF4655] opacity-75" />
+    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FF4655]" />
+   </div>
+   <span>SYS.SYNC // MEMPERBARUI DATA...</span>
   </div>
  );
 }

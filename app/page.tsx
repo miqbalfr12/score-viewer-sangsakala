@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import FadeIn from "./components/FadeIn";
 import LiveScoreSocket from "./components/LiveScoreSocket";
+import TacticalViewerHeader from "./components/TacticalViewerHeader";
 import { DEFAULT_CATEGORIES } from "@/lib/constants";
 import ScoreTable, { PesertaData, RambahanData } from "./components/ScoreTable";
 import TabContainer from "./components/TabContainer";
@@ -97,44 +98,22 @@ export default async function Home({ searchParams }: Props) {
   }
 
   return (
-    <main className="font-sans min-h-screen bg-gray-100 pb-12">
-      {/* HEADER */}
-      <header className="bg-black text-white px-8 py-6 flex flex-col md:flex-row justify-between items-center gap-6 border-b-4 border-red-600">
-        <div className="flex-1 text-center md:text-left">
-          <h1 className="text-2xl md:text-3xl font-bold mb-2">
-            {currentCategoryName} {currentEventName ? `- ${currentEventName}` : ""}
-          </h1>
-          {currentEventDate && <p className="text-sm md:text-base font-semibold">{currentEventDate}</p>}
-          {currentEventLocation && (
-            <p className="text-sm md:text-base">
-              {currentEventLocation}
-            </p>
-          )}
-        </div>
+    <div className="font-sans min-h-screen bg-[#080B10] text-[#ECE8E1] pb-16 relative overflow-x-hidden selection:bg-[#FF4655] selection:text-white">
+      {/* ── BACKGROUND AMBIENT & TACTICAL GRID ── */}
+      <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_50%_at_50%_-15%,rgba(255,70,85,0.08),rgba(255,255,255,0))] z-0" />
+      <div className="fixed inset-0 pointer-events-none bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4rem_4rem] z-0" />
 
-        {/* LOGO */}
-        <div className="flex items-center gap-4">
-          <img
-            src="/kormi.png"
-            alt="Logo KORMI"
-            className="h-16 md:h-20 object-contain"
-          />
-          <img
-            src="/fespatigarut.png"
-            alt="Logo Fespati"
-            className="h-16 md:h-20 object-contain"
-          />
-          {currentEventName && !currentEventName.toLowerCase().includes("selekcab") && !currentEventName.toLowerCase().includes("scoring day") && (
-            <img
-              src="/indonesia-horsebow-competition-2026.png"
-              alt="Logo Indonesia Horsebow Competition 2026"
-              className="h-20 md:h-24 object-contain"
-            />
-          )}
-        </div>
-      </header>
+      {/* ── TACTICAL HUD HEADER ── */}
+      <TacticalViewerHeader
+        currentCategoryName={currentCategoryName}
+        currentEventName={currentEventName}
+        currentEventDate={currentEventDate}
+        currentEventLocation={currentEventLocation}
+        isSelekcab={isSelekcab}
+      />
 
-      <div className="max-w-7xl mx-auto px-4 mt-6">
+      {/* ── MAIN CONTENT CONTAINER ── */}
+      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         {/* SPONSOR */}
         {!isSelekcab && <SponsorMarquee />}
 
@@ -142,7 +121,7 @@ export default async function Home({ searchParams }: Props) {
         {(() => {
           const rightMostUnlockedTab = showAduan ? "aduan" : (showEliminasi ? "eliminasi" : (showKualifikasi ? "kualifikasi" : "daftarpeserta"));
           return (
-            <>
+            <div className="flex flex-col gap-6">
               <CategorySwitcher
                 activeKategori={kategoriAktif}
                 activeTab={tabAktif || rightMostUnlockedTab}
@@ -159,11 +138,23 @@ export default async function Home({ searchParams }: Props) {
                 parsedEliminasiData={parsedEliminasiData}
                 parsedAduanData={parsedAduanData}
               />
-            </>
+            </div>
           );
         })()}
-      </div>
+
+        {/* FOOTER WATERMARK HUD */}
+        <div className="mt-16 pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-white/30">
+          <div className="flex items-center gap-2">
+            <span className="text-[#FF4655]">SYS.SECURE //</span>
+            <span>SANGSAKALA ARTERY PROTOCOL v3.4</span>
+          </div>
+          <div>
+            <span>&copy; {new Date().getFullYear()} FESPATI. LIVE SCORING ENGINE. ALL RIGHTS RESERVED.</span>
+          </div>
+        </div>
+      </main>
+
       <LiveScoreSocket activeKategori={kategoriAktif} />
-    </main>
+    </div>
   );
 }

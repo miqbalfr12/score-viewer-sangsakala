@@ -127,12 +127,15 @@ score-viewer/
 │   │   └── auth.ts                   # verifyRole() — helper PIN verification untuk API routes
 │   │
 │   ├── components/                   # Shared UI Components
-│   │   ├── LiveScoreSocket.tsx       # 🔌 Socket.io client: debounce 300ms + router.refresh()
-│   │   ├── ScoreTable.tsx            # 📊 Tabel klasemen FESPATI (Framer Motion + sort + expand)
-│   │   ├── TabContainer.tsx          # 🗂️ Tab switcher: Daftar Peserta / Kualifikasi / Eliminasi / Aduan
-│   │   ├── CategorySwitcher.tsx      # 🏷️ Selector kategori (URL param ?kategori=)
-│   │   ├── TournamentBracket.tsx     # 🏆 Bagan H2H eliminasi/aduan
-│   │   ├── DaftarPesertaTable.tsx    # 📋 Tabel daftar pendaftar (pra-skor)
+│   │   ├── TacticalViewerHeader.tsx  # 🛰️ Tactical HUD Header (live telemetry, return to Sangsakala, Dashboard Peserta trigger)
+│   │   ├── ParticipantLookupModal.tsx# 🔍 Dialog pencarian ID Peserta / Order ID menuju /dashboard
+│   │   ├── TacticalOutline.tsx       # 📐 SVG chamfer border renderer
+│   │   ├── LiveScoreSocket.tsx       # 🔌 Socket.io client: debounce 300ms + router.refresh() + HUD sync toast
+│   │   ├── ScoreTable.tsx            # 📊 Tabel klasemen FESPATI (Tactical dark theme + Framer Motion spring + tie-breaker canon)
+│   │   ├── TabContainer.tsx          # 🗂️ Tactical Tab switcher: Daftar Peserta / Kualifikasi / Eliminasi / Aduan
+│   │   ├── CategorySwitcher.tsx      # 🏷️ Tactical category buttons (URL param ?kategori=)
+│   │   ├── TournamentBracket.tsx     # 🏆 Tactical dark bagan H2H eliminasi/aduan
+│   │   ├── DaftarPesertaTable.tsx    # 📋 Tactical table daftar pendaftar (pra-skor)
 │   │   ├── MaintenanceOverlay.tsx    # 🔧 Overlay maintenance mode (polling API + bypass cookie)
 │   │   ├── EventTimeline.tsx         # 📅 Timeline jadwal event
 │   │   ├── SponsorMarquee.tsx        # 🎞️ Banner sponsor scrolling (IHC only)
@@ -276,6 +279,17 @@ Browser ──→ https://indonesia-horsebow-competition-2026.sangsakala.com/upl
 ```
 
 Foto scorecard disimpan oleh `sangsakala-api` ke disk (`/uploads/scorecards/`), lalu diakses langsung via Nginx static serving. Ini menjelaskan mengapa `getPhotoUrl()` di berbagai halaman perlu menyambungkan base URL secara manual jika path yang dikembalikan API adalah relative path.
+
+#### 4.1.1 Desain Antarmuka Tactical HUD (VALORANT-Themed)
+Halaman utama `/` telah dimutakhirkan ke arsitektur desain Tactical HUD yang senada dengan ekosistem `sangsakala-web` dan `/dashboard`:
+- **Palette & Background**: `#080B10` background dengan tactical grid 4rem, radial glow ambient `#FF4655`, dan watermark HUD.
+- **Header HUD (`TacticalViewerHeader`)**: Bar utilitas atas dengan status sync telemetri live, tautan cepat menuju portal utama `https://sangsakala.com`, dan tombol akses cepat "Dashboard Peserta".
+- **Modal Pencarian Peserta (`ParticipantLookupModal`)**: Modal dialog tactical yang menerima input ID Peserta (misal `P-001`) atau Kode Transaksi / Order ID (misal `ORD-xxx`) dan mengarahkan pengguna ke `/dashboard?peserta=...` atau `/dashboard?kolektif=...`.
+- **Klasemen & Bagan Pertandingan (`ScoreTable`, `DaftarPesertaTable`, `TournamentBracket`)**:
+  - Badge podium khusus: Emas (`#E5B842`), Perak (`#94A3B8`), Perunggu (`#B45309`).
+  - Animasi sorting naik/turun row yang mulus via `framer-motion` layout spring (`stiffness: 300, damping: 30`).
+  - Hierarki tie-breaker FESPATI mutlak ($Total \to + \to 6 \to 5 \to SO$) tetap dijaga kanonikal.
+  - Telemetry sync indicator mengambang (`LiveScoreSocket`) dengan pulsing red LED pill.
 
 ---
 
