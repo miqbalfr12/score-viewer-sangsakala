@@ -499,20 +499,18 @@ sequenceDiagram
 
 ## 🏗️ 5. BFF Layer — Next.js API Routes sebagai Proxy
 
-`score-viewer` memiliki **24 API routes** yang berfungsi sebagai BFF (Backend-for-Frontend). Polanya seragam:
+`score-viewer` memiliki **24 API routes** yang berfungsi sebagai BFF (Backend-for-Frontend). Polanya seragam dan direct ke PostgreSQL SSOT:
 
 ```
 Browser/App → POST /api/[route] → verifyRole(pin) → fetch(SANGSAKALA_API_URL/...) → return response
-                                                     ↓ jika API gagal
-                                                   fallback GAS (jika SCORE_VIEWER_GAS_URL aktif)
-                                                     ↓ jika GAS juga gagal
-                                                   simpan ke DLQ Proxy (sangsakala-socket /dlq)
+                                                     (PostgreSQL 16 via sangsakala-api)
 ```
 
 **Keuntungan arsitektur BFF:**
 1. **PIN tersembunyi**: PIN panitia dikirim ke BFF (server), tidak pernah keluar ke sangsakala-api langsung dari browser
 2. **Secret key tersembunyi**: `SOCKET_SECRET` dan `SANGSAKALA_API_URL` tidak terekspos ke client
-3. **Fallback chain**: `sangsakala-api` → GAS → DLQ — semua tersembunyi dari UI
+3. **Pure PostgreSQL SSOT**: Seluruh fallback Google Sheets dan Google proxy telah dimusnahkan secara permanen
+
 
 ### 5.1 BFF: `POST /api/verify-pin` — 4-Tier Auth Chain
 

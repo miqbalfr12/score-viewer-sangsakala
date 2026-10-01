@@ -4,39 +4,16 @@ import {ETicketPDF} from "./ETicketPDF";
 import QRCode from "qrcode";
 import CryptoJS from "crypto-js";
 import React from "react";
-import {KUMPULAN_SHEET} from "@/lib/constants";
 import {verifyRole} from "@/app/lib/auth";
 
 const WA_BOT_URL =
  process.env.URL_WABOT || "http://localhost:3001/webhook-kirim";
 const QR_SECRET =
- process.env.QR_SECRET|| "sangsakala-secure-qr-2026";
-const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
+ process.env.QR_SECRET || "sangsakala-secure-qr-2026";
 // Gunakan env var untuk Subdomain Event, fallback ke 'event'
 const EVENT_SUBDOMAIN = process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "event";
 const BASE_URL = `https://${EVENT_SUBDOMAIN}.sangsakala.com`;
 
-function getCategorySheetId(kategoriString: string): string | null {
- if (!kategoriString) return null;
- const k = kategoriString.toLowerCase();
-
- let matchKey = "";
- if (k.includes("u9") && k.includes("putra")) matchKey = "u9-putra";
- else if (k.includes("u9") && k.includes("putri")) matchKey = "u9-putri";
- else if (k.includes("u12") && k.includes("putra")) matchKey = "u12-putra";
- else if (k.includes("u12") && k.includes("putri")) matchKey = "u12-putri";
- else if (k.includes("u15") && k.includes("putra")) matchKey = "u15-putra";
- else if (k.includes("u15") && k.includes("putri")) matchKey = "u15-putri";
- else if (k.includes("dewasa") && k.includes("putra"))
-  matchKey = "dewasa-putra";
- else if (k.includes("dewasa") && k.includes("putri"))
-  matchKey = "dewasa-putri";
-
- if (matchKey && KUMPULAN_SHEET[matchKey]) {
-  return KUMPULAN_SHEET[matchKey].id;
- }
- return null;
-}
 
 const activeValidations = new Set<string>();
 
@@ -186,10 +163,9 @@ export async function POST(request: Request) {
         await new Promise((r) => setTimeout(r, 800));
       }
 
-      const categorySheetId = getCategorySheetId(p["Kategori"] || "") || MASTER_SPREADSHEET_ID;
       const qrPayload = JSON.stringify({
         id: p["ID Peserta"],
-        ssId: categorySheetId,
+        ssId: "",
       });
       const encryptedPayload = CryptoJS.AES.encrypt(qrPayload, QR_SECRET).toString();
       const qrDataUrl = await QRCode.toDataURL(encryptedPayload, {
