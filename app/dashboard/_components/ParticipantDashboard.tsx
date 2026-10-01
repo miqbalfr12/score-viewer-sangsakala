@@ -1433,13 +1433,20 @@ export default function ParticipantDashboard({
         d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
        />
       </svg>
-      Lengkapi Data Wilayah Anda
+      {isNested || participantIndex
+       ? `Lengkapi Data Wilayah Peserta #${participantIndex || 1}${nama && nama !== "-" ? ` — ${nama}` : ""}`
+       : "Lengkapi Data Wilayah Anda"}
      </h3>
      <p className="text-sm text-slate-400 mb-5 font-medium leading-relaxed">
       Kebijakan baru: Anda wajib mengisi{" "}
       <strong className="text-white">Provinsi</strong> dan{" "}
-      <strong className="text-white">Kabupaten/Kota</strong> agar E-Sertifikat
-      dan pencatatan ranking berjalan lancar.
+      <strong className="text-white">Kabupaten/Kota</strong>{" "}
+      {isNested && nama && nama !== "-" ? (
+       <span>
+        untuk atlet <strong className="text-white">{nama}</strong>{" "}
+       </span>
+      ) : null}
+      agar E-Sertifikat dan pencatatan ranking berjalan lancar.
      </p>
 
      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1494,12 +1501,20 @@ export default function ParticipantDashboard({
         d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"
        />
       </svg>
-      Lengkapi Data NISN
+      {isNested || participantIndex
+       ? `Lengkapi Data NISN Peserta #${participantIndex || 1}${nama && nama !== "-" ? ` — ${nama}` : ""}`
+       : "Lengkapi Data NISN"}
      </h3>
      <p className="text-sm text-slate-400 mb-5 font-medium leading-relaxed">
       Untuk keperluan kurasi prestasi atlet, silakan lengkapi{" "}
       <strong className="text-white">Nomor Induk Siswa Nasional (NISN)</strong>{" "}
-      Anda di bawah ini:
+      {isNested && nama && nama !== "-" ? (
+       <span>
+        untuk atlet <strong className="text-white">{nama}</strong> di bawah ini:
+       </span>
+      ) : (
+       <span>Anda di bawah ini:</span>
+      )}
      </p>
 
      <div className="max-w-md">
@@ -1619,7 +1634,8 @@ export default function ParticipantDashboard({
       </div>
 
       {/* Right: Score Quick View & Actions (Stacked Column with Equal Width) */}
-      <div className="flex flex-col gap-2 w-full sm:w-[220px] justify-center shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-white/5">
+      {isLunas && (
+       <div className="flex flex-col gap-2 w-full sm:w-[220px] justify-center shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-white/5">
        {/* Quick Score Preview: Kualifikasi & Eliminasi */}
        {(() => {
         if (scores.length === 0 || scores[0].isOfficial) return null;
@@ -1708,6 +1724,7 @@ export default function ParticipantDashboard({
         </span>
        </button>
       </div>
+      )}
      </div>
 
      {/* QR Access Panel for this participant */}
@@ -1733,7 +1750,7 @@ export default function ParticipantDashboard({
      )}
 
      {/* Expandable Scorecards */}
-     {nestedExpanded && (
+     {nestedExpanded && isLunas && (
       <div className="p-4 sm:p-6 border-t border-white/10 bg-[#0B0E14]/80 space-y-4 animate-in fade-in duration-300">
        <div className="flex items-center gap-2 text-xs font-mono text-[#FF4655] tracking-widest uppercase mb-2">
         <span className="inline-block w-2 h-2 bg-[#FF4655]" />
