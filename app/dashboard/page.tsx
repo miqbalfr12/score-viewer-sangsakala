@@ -93,7 +93,7 @@ export default async function DashboardPage({ searchParams }: Props) {
         {/* ── BOTTOM HUD BAR ── */}
         <div className="flex items-center justify-between mt-8 px-1 border-t border-white/5 pt-4">
           <span className="font-mono text-[8px] text-white/15 tracking-[0.2em] uppercase">
-            SYS.ONLINE // SANGSAKALA_ENGINE_v2.0.0
+            SYS.ONLINE // SANGSAKALA_ENGINE_v2.48.55
           </span>
           <span className="font-mono text-[8px] text-white/15 tracking-[0.2em] uppercase">
             LOC // INDONESIA
