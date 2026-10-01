@@ -986,6 +986,56 @@ export default function ParticipantDashboard({
   }
  };
 
+ const [openingCheckout, setOpeningCheckout] = useState(false);
+
+ const handleOpenDokuPopup = async () => {
+  const activeUrl = data?.dokuPaymentUrl || p?.dokuPaymentUrl;
+  if (activeUrl && !data?.isDokuExpired) {
+   openDokuCheckout(activeUrl);
+   return;
+  }
+
+  setOpeningCheckout(true);
+  try {
+   const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.sangsakala.com";
+   const isBundle = Boolean(data?.hasKtaBundle || data?.ktaBundles?.length > 0);
+   const endpoint = isBundle ? `${API_URL}/payments/bundle-checkout` : `${API_URL}/payments/checkout`;
+
+   const body: any = {
+    orderId: data?.orderId || p?.["Order ID"] || id,
+    amount: data?.totalTagihan || data?.totalPrice || data?.total,
+   };
+   if (isBundle && data?.ktaBundles) {
+    body.bundleItems = data.ktaBundles;
+   }
+
+   const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+   });
+   const json = await res.json();
+
+   if (json.success && json.paymentUrl) {
+    setData((prev: any) => ({
+     ...prev,
+     dokuPaymentUrl: json.paymentUrl,
+     dokuInvoiceNumber: json.invoiceNumber,
+     isDokuExpired: false,
+    }));
+    openDokuCheckout(json.paymentUrl);
+   } else {
+    if (activeUrl) openDokuCheckout(activeUrl);
+    else showModal(json.message || "Gagal memperbarui sesi pembayaran.");
+   }
+  } catch (err: any) {
+   if (activeUrl) openDokuCheckout(activeUrl);
+   else showModal("Gagal memuat sesi pembayaran: " + err.message);
+  } finally {
+   setOpeningCheckout(false);
+  }
+ };
+
  // Sync jika prefetchedScores berubah dari parent (saat live refresh)
  useEffect(() => {
   if (prefetchedScores) setScores(prefetchedScores);
@@ -2048,12 +2098,13 @@ export default function ParticipantDashboard({
             )}
            </div>
            <div className="flex flex-col sm:flex-row gap-3 relative z-10 shrink-0">
-            {(data?.dokuPaymentUrl || p?.dokuPaymentUrl) && (
+            {(data?.dokuPaymentUrl || p?.dokuPaymentUrl || data?.paymentMethod === "PAYMENT_GATEWAY") && (
              <button
               type="button"
-              onClick={() => openDokuCheckout(data?.dokuPaymentUrl || p?.dokuPaymentUrl)}
-              className="px-6 py-3.5 clip-chamfer-btn bg-[#FF4655] hover:bg-[#ff5866] text-white font-display text-xs font-bold uppercase tracking-widest shadow-[0_0_20px_rgba(255,70,85,0.4)] transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer">
-              <span>BUKA POPUP PEMBAYARAN DOKU</span>
+              disabled={openingCheckout}
+              onClick={handleOpenDokuPopup}
+              className="px-6 py-3.5 clip-chamfer-btn bg-[#FF4655] hover:bg-[#ff5866] text-white font-display text-xs font-bold uppercase tracking-widest shadow-[0_0_20px_rgba(255,70,85,0.4)] transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer disabled:opacity-50">
+              <span>{openingCheckout ? "MEMUAT PEMBAYARAN..." : data?.isDokuExpired ? "PERBARUI & BAYAR DOKU" : "BUKA POPUP PEMBAYARAN DOKU"}</span>
              </button>
             )}
             <button
