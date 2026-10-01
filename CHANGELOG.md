@@ -7,9 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [2.48.55] - 2026-10-01
 ### Added
 - Initial production release of Sangsakala Score Viewer Gen-2.
-- Real-time tournament scoring display with 300ms debounced WebSocket updates.
-- Subdomain-based Host Sensing for automatic multi-event switching.
-- Canonical FESPATI tie-breaker ranking display (`+` Inner Bullseye, 6s, 5s).
-- Direct static scorecard image loading bypassing API proxy for maximum throughput.
-- Full responsive tactical HUD layout with zero unwanted scrollbars.
+- Real-time tournament scoring display with 300ms debounced WebSocket listeners.
+- Subdomain-based Host Sensing for automatic multi-event switching (`indonesia-horsebow-competition-2026` vs `scoring-day-selekcab-garut-2026`).
+- Canonical FESPATI tie-breaker ranking display (`+` Inner Bullseye priority, 6s, 5s, Shootoff).
+- Direct static scorecard image loading (`/uploads/`) bypassing API proxy for maximum concurrency.
+- Full responsive tactical HUD layout with dark cyber theme and zero unwanted scrollbars.
 - SANGSAKALA ARTERY PROTOCOL v2.0.0 badge alignment.
+- Dynamic scorecard matrix with smart auto-focus, runner admin full review selector, and queue tags.
+- E-Sertifikat preview, download, and verification badge.
+- DOKU payment gateway popup integration, auto-reconciliation, and KTA bundle support.
+- Collective dashboard with real-time socket updates, multi-upload proof of payment, and regional warning form.
+- 1v1 automated elimination bracket viewer and shoot-off decision modal.
+- Participant lookup modal and live search across categories.
+
+### Fixed & Refactored
+- Complete eradication of legacy Google Sheets and Google Apps Script dependencies.
+- Connected broken chamfer notched border lines and matched tactical dashboard background.
+- Eliminated accidental vertical and horizontal scrollbars in ScoreTable and DaftarPesertaTable.
+- Synchronized bundleItems payload and payableAmount across participant and collective dashboards.
+- Maintained canonical category ordering in switcher (Pelajar U-9 -> U-12 -> U-15 -> U-18 -> Dewasa -> Dewasa Jemparing).
+- Correct multi-bank account mapping per tournament event (Selekcab Mandiri vs IHC BCA).
+- Handled remaining unpaid balance and per-category breakdown on collective dashboard.
