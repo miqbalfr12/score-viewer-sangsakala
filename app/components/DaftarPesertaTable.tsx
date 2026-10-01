@@ -91,7 +91,7 @@ export default function DaftarPesertaTable({ data }: Props) {
     "p-3 text-center border-y border-white/10 font-mono text-xs uppercase tracking-wider text-white/70 cursor-pointer hover:bg-white/5 hover:text-[#FF4655] transition-colors select-none";
 
   return (
-    <div className="overflow-x-auto bg-[#0E131B] border border-white/10 relative">
+    <div className="overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden bg-[#0E131B] border border-white/10 relative">
       {/* Decorative tactical accent line */}
       <div className="h-[2px] w-full bg-gradient-to-r from-[#FF4655] via-transparent to-transparent opacity-60" />
 

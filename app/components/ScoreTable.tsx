@@ -200,7 +200,7 @@ export default function ScoreTable({data, title}: Props) {
  return (
   <div className="relative bg-[#0E131B] clip-chamfer-card shadow-2xl select-none">
    <TacticalOutline variant="card" className="text-white/15" />
-   <div className="overflow-x-auto w-full">
+   <div className="overflow-x-auto overflow-y-hidden w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
     <table className="w-full border-collapse relative z-10">
     <thead className="bg-[#121820] text-white">
      <tr>
