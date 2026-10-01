@@ -2004,14 +2004,26 @@ export default function ParticipantDashboard({
            </span>
            <span className="font-display text-2xl font-black text-[#FF4655] tracking-widest">
             Rp{" "}
-            {Number(
-             p["Total Belum Bayar"] !== undefined &&
-              Number(p["Total Belum Bayar"]) > 0
-              ? p["Total Belum Bayar"]
-              : data?.totalBelumBayar && Number(data.totalBelumBayar) > 0
-                ? data.totalBelumBayar
-                : p["Total Tagihan"] || data?.total || 0,
-            ).toLocaleString("id-ID")}
+            {(() => {
+              const ktaFee = !isLunas && p.bundleKta ? Number(p.ktaFee || (p.bundleType === "RENEWAL" ? 80000 : 125000)) : 0;
+              const rawDataUnpaid = data?.totalBelumBayar !== undefined && Number(data.totalBelumBayar) > 0 ? Number(data.totalBelumBayar) : null;
+              const rawDataTotal = (data?.totalPrice !== undefined && Number(data.totalPrice) > 0 ? Number(data.totalPrice) : null) ?? (data?.total !== undefined && Number(data.total) > 0 ? Number(data.total) : null);
+              const rawPartUnpaid = p["Total Belum Bayar"] !== undefined && Number(p["Total Belum Bayar"]) > 0 ? Number(p["Total Belum Bayar"]) : null;
+              const rawPartTotal = p["Total Tagihan"] !== undefined && Number(p["Total Tagihan"]) > 0 ? Number(p["Total Tagihan"]) : null;
+
+              if (!isNested) {
+                const val = rawDataUnpaid ?? rawDataTotal ?? (rawPartUnpaid ? rawPartUnpaid + ktaFee : rawPartTotal ? rawPartTotal + ktaFee : 0);
+                return (val || 0).toLocaleString("id-ID");
+              }
+
+              if (rawPartUnpaid !== null) {
+                return (rawPartUnpaid >= (rawPartTotal || 0) && rawPartUnpaid > 50000 ? rawPartUnpaid : rawPartUnpaid + ktaFee).toLocaleString("id-ID");
+              }
+              if (rawPartTotal !== null) {
+                return (rawPartTotal + ktaFee).toLocaleString("id-ID");
+              }
+              return (rawDataUnpaid ?? rawDataTotal ?? 0).toLocaleString("id-ID");
+            })()}
            </span>
           </div>
          </div>
