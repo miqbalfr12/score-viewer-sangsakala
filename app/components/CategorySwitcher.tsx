@@ -2,6 +2,7 @@
 
 import React, { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { TacticalOutline } from "./TacticalOutline";
 
 function getCategoryOrderRank(val: string): number {
   const s = val.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -72,7 +73,9 @@ export default function CategorySwitcher({
   });
 
   return (
-    <div className="relative bg-[#0E131B] border border-white/10 p-3 sm:p-4 clip-chamfer-card shadow-2xl mb-4 select-none">
+    <div className="relative bg-[#0E131B] p-3 sm:p-4 clip-chamfer-card shadow-2xl mb-4 select-none">
+      <TacticalOutline variant="card" className="text-white/15" />
+
       {/* Category HUD Header */}
       <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
         <div className="flex items-center gap-2 text-[10px] font-mono text-[#FF4655] tracking-widest uppercase">
@@ -87,9 +90,10 @@ export default function CategorySwitcher({
       {/* Loading Overlay */}
       {isPending && (
         <div className="absolute inset-0 bg-black/75 backdrop-blur-[2px] flex items-center justify-center z-20">
-          <div className="flex items-center gap-2.5 bg-[#121820] border border-[#FF4655] px-4 py-2 clip-chamfer-btn shadow-lg shadow-red-950/50 text-[#FF4655] font-mono font-bold text-xs uppercase tracking-wider">
-            <div className="w-4 h-4 border-2 border-[#FF4655] border-t-transparent rounded-full animate-spin" />
-            <span>Sinkronisasi Kategori...</span>
+          <div className="relative flex items-center gap-2.5 bg-[#121820] px-4 py-2 clip-chamfer-btn shadow-lg shadow-red-950/50 text-[#FF4655] font-mono font-bold text-xs uppercase tracking-wider">
+            <TacticalOutline variant="btn" className="text-[#FF4655]" />
+            <div className="w-4 h-4 border-2 border-[#FF4655] border-t-transparent rounded-full animate-spin relative z-10" />
+            <span className="relative z-10">Sinkronisasi Kategori...</span>
           </div>
         </div>
       )}
@@ -102,13 +106,17 @@ export default function CategorySwitcher({
             <button
               key={info.key}
               onClick={() => handleCategoryChange(info.key)}
-              className={`relative px-3.5 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
+              className={`group relative px-3.5 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
                 isActive
-                  ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60 ring-1 ring-white/20"
-                  : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border border-white/10 hover:border-[#FF4655]/50"
+                  ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
+                  : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white"
               }`}
             >
-              {info.nama}
+              <TacticalOutline
+                variant="btn"
+                className={isActive ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
+              />
+              <span className="relative z-10">{info.nama}</span>
             </button>
           );
         })}

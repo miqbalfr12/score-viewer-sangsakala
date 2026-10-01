@@ -2,6 +2,7 @@
 
 import React, {useState, useMemo} from "react";
 import { motion } from "framer-motion";
+import { TacticalOutline } from "./TacticalOutline";
 
 export type RambahanData = {
  nomor: number;
@@ -185,8 +186,9 @@ export default function ScoreTable({data, title}: Props) {
 
  if (data.length === 0) {
   return (
-   <div className="p-8 text-center text-white/60 font-mono text-sm bg-[#0E131B] border border-white/10 clip-chamfer-card shadow-xl">
-    Data tidak ditemukan atau belum tersedia.
+   <div className="relative p-8 text-center text-white/60 font-mono text-sm bg-[#0E131B] clip-chamfer-card shadow-xl">
+    <TacticalOutline variant="card" className="text-white/15" />
+    <span className="relative z-10">Data tidak ditemukan atau belum tersedia.</span>
    </div>
   );
  }
@@ -196,8 +198,9 @@ export default function ScoreTable({data, title}: Props) {
   "p-3.5 text-center border-b border-white/15 font-mono font-bold text-xs uppercase tracking-wider text-white/80 whitespace-nowrap cursor-pointer hover:bg-white/5 hover:text-[#FF4655] transition-colors select-none";
 
  return (
-  <div className="overflow-x-auto bg-[#0E131B] border border-white/10 clip-chamfer-card shadow-2xl select-none">
-   <table className="min-w-full border-collapse">
+  <div className="relative overflow-x-auto bg-[#0E131B] clip-chamfer-card shadow-2xl select-none">
+   <TacticalOutline variant="card" className="text-white/15" />
+   <table className="min-w-full border-collapse relative z-10">
     <thead className="bg-[#121820] text-white">
      <tr>
       <th className={headerClass} onClick={() => requestSort("rank")}>
@@ -354,7 +357,8 @@ export default function ScoreTable({data, title}: Props) {
                <div><span className="text-white/40">G-BT:</span> {peserta.gbt && peserta.gbt !== "-" ? peserta.gbt : (peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan : (peserta.gelombang && peserta.bantalan ? `${peserta.gelombang}-${peserta.bantalan}` : "-"))}</div>
              </div>
              
-              <div className="bg-[#0B0E14] p-4 border border-white/10 clip-chamfer-btn shadow-inner">
+              <div className="relative bg-[#0B0E14] p-4 clip-chamfer-btn shadow-inner">
+               <TacticalOutline variant="btn" className="text-white/10" />
                {(() => {
                 const countPlus = peserta.jmlPlus ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "+" || String(a).trim().toUpperCase() === "X").length, 0);
                 const count6 = peserta.jml6 ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "6").length, 0);
@@ -371,30 +375,37 @@ export default function ScoreTable({data, title}: Props) {
 
                   {/* Tie-breaker badges: Total, Jml +, Jml 6, Jml 5, Shoot-Off */}
                   <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                   <span className="bg-[#FF4655]/15 text-[#FF4655] font-bold px-2.5 py-1 clip-chamfer-btn border border-[#FF4655]/40 shadow-xs">
-                    TOTAL: {peserta.totalSkor || "0"}
+                   <span className="relative bg-[#FF4655]/15 text-[#FF4655] font-bold px-2.5 py-1 clip-chamfer-btn shadow-xs">
+                    <TacticalOutline variant="btn" className="text-[#FF4655]/40" />
+                    <span className="relative z-10">TOTAL: {peserta.totalSkor || "0"}</span>
                    </span>
-                   <span className="bg-amber-500/15 text-amber-300 font-bold px-2.5 py-1 clip-chamfer-btn border border-amber-500/40 shadow-xs flex items-center gap-1">
-                    <span>🎯 (+):</span> <span>{countPlus}</span>
+                   <span className="relative bg-amber-500/15 text-amber-300 font-bold px-2.5 py-1 clip-chamfer-btn shadow-xs flex items-center gap-1">
+                    <TacticalOutline variant="btn" className="text-amber-500/40" />
+                    <span className="relative z-10 flex items-center gap-1"><span>🎯 (+):</span> <span>{countPlus}</span></span>
                    </span>
-                   <span className="bg-blue-500/15 text-blue-300 font-bold px-2.5 py-1 clip-chamfer-btn border border-blue-500/40">
-                    (6): {count6}
+                   <span className="relative bg-blue-500/15 text-blue-300 font-bold px-2.5 py-1 clip-chamfer-btn">
+                    <TacticalOutline variant="btn" className="text-blue-500/40" />
+                    <span className="relative z-10">(6): {count6}</span>
                    </span>
-                   <span className="bg-emerald-500/15 text-emerald-300 font-bold px-2.5 py-1 clip-chamfer-btn border border-emerald-500/40">
-                    (5): {count5}
+                   <span className="relative bg-emerald-500/15 text-emerald-300 font-bold px-2.5 py-1 clip-chamfer-btn">
+                    <TacticalOutline variant="btn" className="text-emerald-500/40" />
+                    <span className="relative z-10">(5): {count5}</span>
                    </span>
                    {peserta.isShootoffDone && peserta.shootoffScore && (
-                    <span className="bg-amber-500/20 text-amber-200 font-bold px-2.5 py-1 clip-chamfer-btn border border-amber-500/50 flex items-center gap-1.5">
-                     <span>🎯 SO:</span>
-                     <span className="font-extrabold text-amber-300">{peserta.shootoffScore}</span>
-                     {peserta.shootoffClosest && (
-                      <span className="text-[9px] bg-amber-400 text-black px-1 rounded font-black uppercase">
-                       Closest
-                      </span>
-                     )}
-                     {peserta.shootoffNotes && (
-                      <span className="text-[10px] text-amber-400/80 italic font-normal">({peserta.shootoffNotes})</span>
-                     )}
+                    <span className="relative bg-amber-500/20 text-amber-200 font-bold px-2.5 py-1 clip-chamfer-btn flex items-center gap-1.5">
+                     <TacticalOutline variant="btn" className="text-amber-500/50" />
+                     <span className="relative z-10 flex items-center gap-1.5">
+                      <span>🎯 SO:</span>
+                      <span className="font-extrabold text-amber-300">{peserta.shootoffScore}</span>
+                      {peserta.shootoffClosest && (
+                       <span className="text-[9px] bg-amber-400 text-black px-1 rounded font-black uppercase">
+                        Closest
+                       </span>
+                      )}
+                      {peserta.shootoffNotes && (
+                       <span className="text-[10px] text-amber-400/80 italic font-normal">({peserta.shootoffNotes})</span>
+                      )}
+                     </span>
                     </span>
                    )}
                   </div>

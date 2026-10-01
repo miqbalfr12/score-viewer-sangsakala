@@ -6,6 +6,7 @@ import FadeIn from "./FadeIn";
 import ScoreTable from "./ScoreTable";
 import DaftarPesertaTable from "./DaftarPesertaTable";
 import TournamentBracket from "./TournamentBracket";
+import { TacticalOutline } from "./TacticalOutline";
 
 interface TabContainerProps {
   kategoriAktif: string;
@@ -48,65 +49,86 @@ export default function TabContainer({
   return (
     <>
       {/* MENU TAB */}
-      <div className="flex flex-wrap gap-2.5 mb-6 justify-center bg-[#0E131B] border border-white/10 p-3 sm:p-4 clip-chamfer-card shadow-xl select-none">
+      <div className="relative flex flex-wrap gap-2.5 mb-6 justify-center bg-[#0E131B] p-3 sm:p-4 clip-chamfer-card shadow-xl select-none">
+        <TacticalOutline variant="card" className="text-white/15" />
+
         {!showKualifikasi && (
           <button
             onClick={() => handleTabClick("daftarpeserta")}
-            className={`px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
+            className={`group relative px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
               activeTab === "daftarpeserta"
-                ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60 ring-1 ring-white/20"
-                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border border-white/10 hover:border-[#FF4655]/50"
+                ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
+                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white"
             }`}
           >
-            Daftar Peserta
+            <TacticalOutline
+              variant="btn"
+              className={activeTab === "daftarpeserta" ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
+            />
+            <span className="relative z-10">Daftar Peserta</span>
           </button>
         )}
         {showKualifikasi ? (
           <button
             onClick={() => handleTabClick("kualifikasi")}
-            className={`px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
+            className={`group relative px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
               activeTab === "kualifikasi"
-                ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60 ring-1 ring-white/20"
-                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border border-white/10 hover:border-[#FF4655]/50"
+                ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
+                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white"
             }`}
           >
-            Kualifikasi
+            <TacticalOutline
+              variant="btn"
+              className={activeTab === "kualifikasi" ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
+            />
+            <span className="relative z-10">Kualifikasi</span>
           </button>
         ) : (
-          <span className="px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-black/40 border border-white/5 text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
-            🔒 Kualifikasi
+          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-black/40 text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
+            <TacticalOutline variant="btn" className="text-white/10" />
+            <span className="relative z-10">🔒 Kualifikasi</span>
           </span>
         )}
         {showEliminasi ? (
           <button
             onClick={() => handleTabClick("eliminasi")}
-            className={`px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
+            className={`group relative px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
               activeTab === "eliminasi"
-                ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60 ring-1 ring-white/20"
-                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border border-white/10 hover:border-[#FF4655]/50"
+                ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
+                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white"
             }`}
           >
-            Eliminasi
+            <TacticalOutline
+              variant="btn"
+              className={activeTab === "eliminasi" ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
+            />
+            <span className="relative z-10">Eliminasi</span>
           </button>
         ) : (
-          <span className="px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-black/40 border border-white/5 text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
-            🔒 Eliminasi
+          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-black/40 text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
+            <TacticalOutline variant="btn" className="text-white/10" />
+            <span className="relative z-10">🔒 Eliminasi</span>
           </span>
         )}
         {showAduan ? (
           <button
             onClick={() => handleTabClick("aduan")}
-            className={`px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
+            className={`group relative px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
               activeTab === "aduan"
-                ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60 ring-1 ring-white/20"
-                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border border-white/10 hover:border-[#FF4655]/50"
+                ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
+                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white"
             }`}
           >
-            Aduan (Bagan)
+            <TacticalOutline
+              variant="btn"
+              className={activeTab === "aduan" ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
+            />
+            <span className="relative z-10">Aduan (Bagan)</span>
           </button>
         ) : (
-          <span className="px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-black/40 border border-white/5 text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
-            🔒 Aduan (Bagan)
+          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-black/40 text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
+            <TacticalOutline variant="btn" className="text-white/10" />
+            <span className="relative z-10">🔒 Aduan (Bagan)</span>
           </span>
         )}
       </div>
@@ -124,8 +146,9 @@ export default function TabContainer({
         ) : activeTab === "eliminasi" && !showEliminasi ? (
           <LockedSection label="Eliminasi" />
         ) : activeTab === "eliminasi" && parsedEliminasiData.length === 0 ? (
-          <div className="p-8 text-center text-white/60 font-mono text-sm bg-[#0E131B] border border-white/10 clip-chamfer-card shadow-xl">
-            Data Eliminasi belum tersedia. Tahap ini akan terisi otomatis setelah babak Kualifikasi selesai dinilai.
+          <div className="relative p-8 text-center text-white/60 font-mono text-sm bg-[#0E131B] clip-chamfer-card shadow-xl">
+            <TacticalOutline variant="card" className="text-white/15" />
+            <span className="relative z-10">Data Eliminasi belum tersedia. Tahap ini akan terisi otomatis setelah babak Kualifikasi selesai dinilai.</span>
           </div>
         ) : (
           <>
@@ -142,13 +165,15 @@ export default function TabContainer({
 
 function LockedSection({ label }: { label: string }) {
   return (
-    <div className="p-12 flex flex-col items-center justify-center gap-3 bg-[#0E131B] border border-white/10 clip-chamfer-card shadow-2xl text-center select-none">
-      <div className="w-14 h-14 clip-chamfer bg-white/5 border border-white/10 flex items-center justify-center text-2xl text-amber-400 mb-2">
-        🔒
+    <div className="relative p-12 flex flex-col items-center justify-center gap-3 bg-[#0E131B] clip-chamfer-card shadow-2xl text-center select-none">
+      <TacticalOutline variant="card" className="text-white/15" />
+      <div className="relative w-14 h-14 clip-chamfer bg-white/5 flex items-center justify-center text-2xl text-amber-400 mb-2">
+        <TacticalOutline variant="chamfer" className="text-white/15" />
+        <span className="relative z-10">🔒</span>
       </div>
-      <div className="text-[10px] font-mono text-[#FF4655] tracking-widest uppercase">// STAGE_LOCKED</div>
-      <h2 className="font-display text-xl sm:text-2xl font-bold uppercase text-white tracking-wide">{label} Belum Dibuka</h2>
-      <p className="text-white/60 text-xs font-sans max-w-sm leading-relaxed">
+      <div className="text-[10px] font-mono text-[#FF4655] tracking-widest uppercase relative z-10">// STAGE_LOCKED</div>
+      <h2 className="font-display text-xl sm:text-2xl font-bold uppercase text-white tracking-wide relative z-10">{label} Belum Dibuka</h2>
+      <p className="text-white/60 text-xs font-sans max-w-sm leading-relaxed relative z-10">
         Tahap pertandingan ini belum dapat diakses publik. Pantau terus sistem live scoring untuk pembaruan selanjutnya.
       </p>
     </div>

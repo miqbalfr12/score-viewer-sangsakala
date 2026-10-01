@@ -64,23 +64,25 @@ export default function TacticalViewerHeader({
                 href="https://sangsakala.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 text-white/80 hover:text-white border border-white/15 clip-chamfer-btn transition-colors cursor-pointer text-[11px] uppercase tracking-wider"
+                className="group relative inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/5 hover:bg-white/10 text-white/80 hover:text-white clip-chamfer-btn transition-colors cursor-pointer text-[11px] uppercase tracking-wider"
                 title="Buka Website Utama Sangsakala.com"
               >
-                <Globe className="w-3.5 h-3.5 text-[#FF4655]" />
-                <span>Sangsakala.com</span>
-                <ArrowUpRight className="w-3 h-3 text-white/40" />
+                <TacticalOutline variant="btn" className="text-white/15 group-hover:text-[#FF4655]/50" />
+                <Globe className="w-3.5 h-3.5 text-[#FF4655] relative z-10" />
+                <span className="relative z-10">Sangsakala.com</span>
+                <ArrowUpRight className="w-3 h-3 text-white/40 relative z-10" />
               </a>
 
               {/* Participant / Collective Dashboard Login */}
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FF4655] hover:bg-[#e03444] text-white font-bold clip-chamfer-btn shadow-md shadow-red-950/40 transition-colors cursor-pointer text-[11px] uppercase tracking-wider"
+                className="group relative inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#FF4655] hover:bg-[#e03444] text-white font-bold clip-chamfer-btn shadow-md shadow-red-950/40 transition-colors cursor-pointer text-[11px] uppercase tracking-wider"
                 title="Akses Dashboard Atlet atau Kontingen Anda"
               >
-                <UserCheck className="w-3.5 h-3.5" />
-                <span>Dashboard Peserta</span>
+                <TacticalOutline variant="btn" className="text-white/30" />
+                <UserCheck className="w-3.5 h-3.5 relative z-10" />
+                <span className="relative z-10">Dashboard Peserta</span>
               </button>
             </div>
           </div>
@@ -110,41 +112,45 @@ export default function TacticalViewerHeader({
               {/* Metadata Badges */}
               <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-mono">
                 {currentEventDate && (
-                  <div className="flex items-center gap-2 px-3 py-1.5 bg-black/50 border border-white/10 text-white/80 clip-chamfer-btn">
-                    <Calendar className="w-3.5 h-3.5 text-[#FF4655]" />
-                    <span>{currentEventDate}</span>
+                  <div className="relative flex items-center gap-2 px-3 py-1.5 bg-black/50 text-white/80 clip-chamfer-btn">
+                    <TacticalOutline variant="btn" className="text-white/15" />
+                    <Calendar className="w-3.5 h-3.5 text-[#FF4655] relative z-10" />
+                    <span className="relative z-10">{currentEventDate}</span>
                   </div>
                 )}
                 {currentEventLocation && (
-                  <div className="flex items-center gap-2 px-3 py-1.5 bg-black/50 border border-white/10 text-white/80 clip-chamfer-btn">
-                    <MapPin className="w-3.5 h-3.5 text-[#FF4655]" />
-                    <span className="truncate max-w-[280px] sm:max-w-none">{currentEventLocation}</span>
+                  <div className="relative flex items-center gap-2 px-3 py-1.5 bg-black/50 text-white/80 clip-chamfer-btn">
+                    <TacticalOutline variant="btn" className="text-white/15" />
+                    <MapPin className="w-3.5 h-3.5 text-[#FF4655] relative z-10" />
+                    <span className="truncate max-w-[280px] sm:max-w-none relative z-10">{currentEventLocation}</span>
                   </div>
                 )}
-                <div className="flex items-center gap-2 px-3 py-1.5 bg-white/5 border border-white/10 text-emerald-400 clip-chamfer-btn">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>STANDAR RESMI FESPATI</span>
+                <div className="relative flex items-center gap-2 px-3 py-1.5 bg-white/5 text-emerald-400 clip-chamfer-btn">
+                  <TacticalOutline variant="btn" className="text-emerald-500/40" />
+                  <ShieldCheck className="w-3.5 h-3.5 relative z-10" />
+                  <span className="relative z-10">STANDAR RESMI FESPATI</span>
                 </div>
               </div>
             </div>
 
             {/* Official Logos Container */}
-            <div className="flex items-center justify-start lg:justify-end gap-3 sm:gap-4 shrink-0 bg-black/40 border border-white/10 p-3 sm:p-4 clip-chamfer-card">
+            <div className="relative flex items-center justify-start lg:justify-end gap-3 sm:gap-4 shrink-0 bg-black/40 p-3 sm:p-4 clip-chamfer-card">
+              <TacticalOutline variant="card" className="text-white/15" />
               <img
                 src="/kormi.png"
                 alt="Logo KORMI"
-                className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md"
+                className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10"
               />
               <img
                 src="/fespatigarut.png"
                 alt="Logo FESPATI Garut"
-                className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md"
+                className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10"
               />
               {!isSelekcab && (
                 <img
                   src="/indonesia-horsebow-competition-2026.png"
                   alt="Logo Indonesia Horsebow Competition 2026"
-                  className="h-14 sm:h-18 md:h-20 object-contain filter contrast-110 drop-shadow-md"
+                  className="h-14 sm:h-18 md:h-20 object-contain filter contrast-110 drop-shadow-md relative z-10"
                 />
               )}
             </div>

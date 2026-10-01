@@ -99,9 +99,34 @@ export default async function Home({ searchParams }: Props) {
 
   return (
     <div className="font-sans min-h-screen bg-[#080B10] text-[#ECE8E1] pb-16 relative overflow-x-hidden selection:bg-[#FF4655] selection:text-white">
-      {/* ── BACKGROUND AMBIENT & TACTICAL GRID ── */}
-      <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_80%_50%_at_50%_-15%,rgba(255,70,85,0.08),rgba(255,255,255,0))] z-0" />
-      <div className="fixed inset-0 pointer-events-none bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4rem_4rem] z-0" />
+      {/* ── FIXED BACKGROUND LAYER (MATCHING DASHBOARD TACTICAL HUD) ── */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        {/* Tactical Grid */}
+        <div className="absolute inset-0 tactical-grid opacity-100" />
+
+        {/* Ambient Glares */}
+        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-[#FF4655] opacity-[0.04] blur-[120px] rounded-full" />
+        <div className="absolute bottom-[-30%] right-[-15%] w-[50%] h-[50%] bg-[#FF4655] opacity-[0.03] blur-[100px] rounded-full" />
+
+        {/* Corner Crosshairs */}
+        <div className="absolute top-6 left-6 text-white/15 font-mono text-lg select-none">+</div>
+        <div className="absolute top-6 right-6 text-white/15 font-mono text-lg select-none">+</div>
+        <div className="absolute bottom-6 left-6 text-white/15 font-mono text-lg select-none">+</div>
+        <div className="absolute bottom-6 right-6 text-white/15 font-mono text-lg select-none">+</div>
+
+        {/* Vertical Edge Text */}
+        <div className="hidden lg:block absolute top-1/2 left-4 -translate-y-1/2 [writing-mode:vertical-rl] rotate-180 text-[9px] font-mono tracking-[0.3em] text-white/10 uppercase select-none">
+          SYS.SANGSAKALA // LIVE_LEADERBOARD_v2.0
+        </div>
+        <div className="hidden lg:block absolute top-1/2 right-4 -translate-y-1/2 [writing-mode:vertical-rl] text-[9px] font-mono tracking-[0.3em] text-white/10 uppercase select-none">
+          SEC.CLEARED // OFFICIAL_SCORING_STREAM
+        </div>
+
+        {/* Giant Watermark */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[18vw] font-extrabold text-white/[0.015] uppercase tracking-widest select-none whitespace-nowrap">
+          SANGSAKALA
+        </div>
+      </div>
 
       {/* ── TACTICAL HUD HEADER ── */}
       <TacticalViewerHeader
@@ -149,7 +174,7 @@ export default async function Home({ searchParams }: Props) {
             <span>SANGSAKALA ARTERY PROTOCOL v3.4</span>
           </div>
           <div>
-            <span>&copy; {new Date().getFullYear()} FESPATI. LIVE SCORING ENGINE. ALL RIGHTS RESERVED.</span>
+            <span>&copy; {new Date().getFullYear()} SANGSAKALA. LIVE SCORING ENGINE. ALL RIGHTS RESERVED.</span>
           </div>
         </div>
       </main>
