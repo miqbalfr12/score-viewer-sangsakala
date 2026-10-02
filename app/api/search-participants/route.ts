@@ -23,10 +23,21 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: true, data: [] });
     }
 
-    const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
-    const targetUrl = `${API_URL}/scores/search-participants?q=${encodeURIComponent(q.trim())}`;
+    const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
+    const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day");
+    const isIhc = host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc");
+    const queryEvent = searchParams.get("event") || searchParams.get("eventSlug");
+    const detectedSlug = queryEvent || (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : (host.includes(".") ? host.split(".")[0] : "")));
 
-    const res = await fetch(targetUrl, { cache: "no-store" });
+    const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
+    const targetUrl = `${API_URL}/scores/search-participants?q=${encodeURIComponent(q.trim())}${detectedSlug ? `&event=${encodeURIComponent(detectedSlug)}` : ""}`;
+
+    const res = await fetch(targetUrl, {
+      headers: {
+        ...(detectedSlug ? { "x-event-slug": detectedSlug } : {}),
+      },
+      cache: "no-store",
+    });
     if (!res.ok) {
       return NextResponse.json({ success: true, data: [] });
     }

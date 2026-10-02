@@ -13,7 +13,7 @@ import {formatKategori} from "@/lib/format";
 import ParticipantDashboard, { AthleteTimeline, TimelineStep, StepStatus } from "./ParticipantDashboard";
 import { io } from "socket.io-client";
 
-export default function CollectiveDashboard({id}: {id: string}) {
+export default function CollectiveDashboard({id, eventSlug}: {id: string; eventSlug?: string}) {
  const [data, setData] = useState<any>(null);
  const [loading, setLoading] = useState(true);
  
@@ -190,10 +190,15 @@ export default function CollectiveDashboard({id}: {id: string}) {
 
   const fetchDashboard = async () => {
   try {
+   const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+   const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
+   const isIhc = host.includes("indonesia-horsebow-competition") || host.includes("ihc");
+   const activeSlug = eventSlug || (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : (host.includes(".") ? host.split(".")[0] : "")));
+
    const res = await fetch("/api/dashboard-data", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({id}),
+    body: JSON.stringify({id, eventSlug: activeSlug}),
     cache: "no-store",
    });
    const result = await res.json();
@@ -909,6 +914,7 @@ export default function CollectiveDashboard({id}: {id: string}) {
             isNested={true}
             participantIndex={i + 1}
             prefetchedScores={participantScores}
+            eventSlug={eventSlug}
           />
         );
       })}

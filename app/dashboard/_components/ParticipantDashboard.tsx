@@ -777,11 +777,13 @@ export default function ParticipantDashboard({
  isNested = false,
  participantIndex,
  prefetchedScores,
+ eventSlug,
 }: {
  id: string;
  isNested?: boolean;
  participantIndex?: number;
  prefetchedScores?: CategoryScore[];
+ eventSlug?: string;
 }) {
  const [data, setData] = useState<any>(null);
  const [loading, setLoading] = useState(true);
@@ -1058,10 +1060,15 @@ export default function ParticipantDashboard({
 
  const fetchDashboard = async () => {
   try {
+   const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+   const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
+   const isIhc = host.includes("indonesia-horsebow-competition") || host.includes("ihc");
+   const activeSlug = eventSlug || (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : (host.includes(".") ? host.split(".")[0] : "")));
+
    const res = await fetch("/api/dashboard-data", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({id}),
+    body: JSON.stringify({id, eventSlug: activeSlug}),
     cache: "no-store",
    });
    const result = await res.json();
@@ -1109,10 +1116,15 @@ export default function ParticipantDashboard({
   if (prefetchedScores !== undefined) return;
   if (!silentRefresh) setScoresLoading(true);
   try {
+   const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+   const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
+   const isIhc = host.includes("indonesia-horsebow-competition") || host.includes("ihc");
+   const activeSlug = eventSlug || (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : (host.includes(".") ? host.split(".")[0] : "")));
+
    const res = await fetch("/api/athlete-scores", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({id}),
+    body: JSON.stringify({id, eventSlug: activeSlug}),
     cache: "no-store",
    });
    const result = await res.json();

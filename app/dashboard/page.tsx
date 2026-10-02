@@ -1,4 +1,5 @@
 import React from 'react';
+import { headers } from 'next/headers';
 import ParticipantDashboard from './_components/ParticipantDashboard';
 import CollectiveDashboard from './_components/CollectiveDashboard';
 import { Target } from 'lucide-react';
@@ -10,6 +11,13 @@ type Props = {
 
 export default async function DashboardPage({ searchParams }: Props) {
   const params = await searchParams;
+  const reqHeaders = await headers();
+  const host = reqHeaders.get("x-forwarded-host") || reqHeaders.get("host") || "";
+  const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day");
+  const isIhc = host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc");
+  const queryEvent = (params.event as string) || (params.eventSlug as string);
+  const currentEventSlug = queryEvent || (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : (host.includes(".") ? host.split(".")[0] : "")));
+
   const peserta = params.peserta as string | undefined;
   const kolektif = params.kolektif as string | undefined;
 
@@ -79,9 +87,9 @@ export default async function DashboardPage({ searchParams }: Props) {
         </div>
 
         {peserta ? (
-          <ParticipantDashboard id={peserta} />
+          <ParticipantDashboard id={peserta} eventSlug={currentEventSlug} />
         ) : kolektif ? (
-          <CollectiveDashboard id={kolektif} />
+          <CollectiveDashboard id={kolektif} eventSlug={currentEventSlug} />
         ) : (
           <div className="tactical-card-chamfer-tr p-8 text-center border-t-2 border-[#FF4655]">
             <h3 className="font-display text-xl font-bold text-white tracking-wider uppercase mb-2">Akses Ditolak</h3>

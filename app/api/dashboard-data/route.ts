@@ -6,13 +6,21 @@ export const revalidate = 0;
 
 export async function POST(request: Request) {
   try {
-    const { id } = await request.json();
+    const { id, eventSlug: bodySlug } = await request.json();
     if (!id) return NextResponse.json({ success: false, message: 'ID diperlukan' }, { status: 400 });
+
+    const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+    const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day");
+    const isIhc = host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc");
+    const detectedSlug = bodySlug || (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : (host.includes(".") ? host.split(".")[0] : "")));
 
     const apiRes = await fetch(`${API_URL}/register/dashboard-data`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
+      headers: {
+        "Content-Type": "application/json",
+        ...(detectedSlug ? { "x-event-slug": detectedSlug } : {}),
+      },
+      body: JSON.stringify({ id, eventSlug: detectedSlug }),
       cache: "no-store",
     });
 
