@@ -143,7 +143,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
 
       // Cek apakah ada KTA bundle yang masih belum bayar
       const unpaidKtaBundles = (data?.ktaBundles || []).filter(
-        (kb: any) => !kb.isPaid && kb.ktaStatus !== "DALAM_PENGAJUAN" && kb.ktaStatus !== "ACTIVE"
+        (kb: any) => !kb.isPaid && kb.ktaStatus !== "DALAM_PENGAJUAN" && (kb.ktaStatus !== "ACTIVE" || (!kb.ktaNumber && Number(kb.fee) > 0))
       );
       const isBundle = unpaidKtaBundles.length > 0;
       const endpoint = isBundle ? `${API_URL}/payments/bundle-checkout` : `${API_URL}/payments/checkout`;

@@ -1005,7 +1005,7 @@ export default function ParticipantDashboard({
      : Number(data?.totalTagihan || data?.totalPrice || data?.total || 0);
 
    const unpaidKtaBundles = (data?.ktaBundles || []).filter(
-     (kb: any) => !kb.isPaid && kb.ktaStatus !== "DALAM_PENGAJUAN" && kb.ktaStatus !== "ACTIVE"
+     (kb: any) => !kb.isPaid && kb.ktaStatus !== "DALAM_PENGAJUAN" && (kb.ktaStatus !== "ACTIVE" || (!kb.ktaNumber && Number(kb.fee) > 0))
    );
    const isBundle = unpaidKtaBundles.length > 0;
    const endpoint = isBundle ? `${API_URL}/payments/bundle-checkout` : `${API_URL}/payments/checkout`;
