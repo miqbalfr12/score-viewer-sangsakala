@@ -693,7 +693,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
               </div>
 
               {/* KTA Bundling (jika ada) */}
-              {part.bundleKta && (() => {
+              {part.bundleKta && (part.ktaFee > 0 || (part.bundleType && part.ktaNumber)) && (() => {
                const isKtaPaid = part.isKtaPaid ?? (part.ktaStatus === "ACTIVE" || part.ktaStatus === "DALAM_PENGAJUAN");
                return (
                 <div className={`flex items-center justify-between p-2 clip-chamfer-btn border text-xs mt-0.5 ${
@@ -704,7 +704,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
                    🪪 {part.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "KTA FESPATI Baru"}
                   </span>
                   <span className="text-[10px] font-mono text-slate-400">
-                   Rp {Number(part.ktaFee || (part.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")}
+                   Rp {Number(part.ktaFee > 0 ? part.ktaFee : (part.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")}
                   </span>
                  </div>
                  <span className={`px-1.5 py-0.5 text-[8.5px] font-display font-bold uppercase clip-chamfer-btn shrink-0 ${

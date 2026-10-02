@@ -1683,14 +1683,14 @@ export default function ParticipantDashboard({
          {rawNisn && <span>• NISN: {rawNisn}</span>}
          {rawNoKta && rawNoKta !== "-" && <span>• KTA: {rawNoKta}</span>}
         </div>
-        {p.bundleKta && (() => {
+        {p.bundleKta && (p.ktaFee > 0 || (p.bundleType && p.ktaNumber)) && (() => {
          const isKtaPaid = p.isKtaPaid ?? (p.ktaStatus === "ACTIVE" || p.ktaStatus === "DALAM_PENGAJUAN");
          return (
           <div className="flex flex-wrap items-center gap-2 mt-1.5 text-[11px] font-mono">
            <span className={`px-2 py-0.5 border clip-chamfer-btn font-bold ${
             isKtaPaid ? "bg-blue-500/10 text-blue-400 border-blue-500/20" : "bg-amber-500/10 text-amber-300 border-amber-500/20"
            }`}>
-            🪪 {p.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "Pembuatan KTA Baru"} (+Rp {Number(p.ktaFee || (p.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")})
+            🪪 {p.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "Pembuatan KTA Baru"} (+Rp {Number(p.ktaFee > 0 ? p.ktaFee : (p.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")})
            </span>
            <span className={`px-1.5 py-0.5 text-[9px] font-display font-bold uppercase clip-chamfer-btn ${
             p.ktaStatus === "ACTIVE"
@@ -2026,7 +2026,7 @@ export default function ParticipantDashboard({
         </span>
        </div>
       </div>
-       {p.bundleKta && (
+       {p.bundleKta && (p.ktaFee > 0 || (p.bundleType && p.ktaNumber)) && (
         <div className="mt-3 bg-[#0B0E14] border border-blue-500/20 p-3.5 clip-chamfer-btn flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
          <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-blue-500/10 clip-chamfer border border-blue-500/20 flex items-center justify-center text-base">
@@ -2037,7 +2037,7 @@ export default function ParticipantDashboard({
             Layanan KTA FESPATI: {p.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "Pembuatan KTA Baru"}
            </div>
            <div className="text-[11px] font-mono text-slate-400 mt-0.5">
-            Biaya: Rp {Number(p.ktaFee || (p.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")} {p.ktaNumber ? `• No KTA: ${p.ktaNumber}` : ""}
+            Biaya: Rp {Number(p.ktaFee > 0 ? p.ktaFee : (p.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")} {p.ktaNumber ? `• No KTA: ${p.ktaNumber}` : ""}
            </div>
           </div>
          </div>
