@@ -1,4 +1,5 @@
 import Link from "next/link";
+import pkg from "../package.json";
 import { headers } from "next/headers";
 import FadeIn from "./components/FadeIn";
 import LiveScoreSocket from "./components/LiveScoreSocket";
@@ -171,7 +172,7 @@ export default async function Home({ searchParams }: Props) {
         <div className="mt-16 pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-white/30">
           <div className="flex items-center gap-2">
             <span className="text-[#FF4655]">SYS.SECURE //</span>
-            <span>SANGSAKALA ARTERY PROTOCOL v2.48.55</span>
+            <span>SANGSAKALA ARTERY PROTOCOL v{pkg.version}</span>
           </div>
           <div>
             <span>&copy; {new Date().getFullYear()} SANGSAKALA. LIVE SCORING ENGINE. ALL RIGHTS RESERVED.</span>
