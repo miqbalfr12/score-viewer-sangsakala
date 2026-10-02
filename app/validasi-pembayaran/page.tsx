@@ -389,6 +389,12 @@ export default function ValidasiPembayaranPage() {
   setSendingInvoiceIds((prev) => new Set(prev).add(item.orderId));
   toast.info("Mengirim pemberitahuan pembayaran...");
   try {
+   const origin = typeof window !== "undefined" ? window.location.origin : "";
+   const hostname = typeof window !== "undefined" ? window.location.hostname : "";
+   const detectedSlug = hostname.includes("selekcab") || hostname.includes("scoring-day")
+    ? "scoring-day-selekcab-garut-2026"
+    : (hostname.includes(".") ? hostname.split(".")[0] : hostname);
+
    const response = await fetch("/api/send-invoice", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
@@ -396,6 +402,7 @@ export default function ValidasiPembayaranPage() {
      orderId: item.orderId,
      koordinator: item.koordinator,
      total: item.total,
+     totalTagihan: item.totalTagihan,
      email: item.email,
      participants: item.pesertaList,
      pin: sessionStorage.getItem("panitia_pin") || "",
@@ -403,11 +410,11 @@ export default function ValidasiPembayaranPage() {
      totalLunas: item.totalLunas,
      totalBelumBayar: item.totalBelumBayar,
      tipe: item.tipe,
-      jumlahPeserta: item.jumlahPeserta,
-      jumlahSlotsOfficial: item.jumlahSlotsOfficial,
-      eventSlug: typeof window !== "undefined" && (window.location.hostname.toLowerCase().includes("selekcab") || window.location.hostname.toLowerCase().includes("scoring-day"))
-       ? "scoring-day-selekcab-garut-2026"
-       : "indonesia-horsebow-competition-2026",
+     jumlahPeserta: item.jumlahPeserta,
+     jumlahSlotsOfficial: item.jumlahSlotsOfficial,
+     ktaBundleInfo: item.ktaBundleInfo,
+     origin: origin,
+     eventSlug: detectedSlug,
     }),
    });
    const data = await response.json();

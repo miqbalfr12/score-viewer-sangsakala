@@ -22,10 +22,12 @@ export async function POST(request: Request) {
    pin,
    jumlahPeserta,
    jumlahSlotsOfficial,
+   ktaBundleInfo,
+   origin,
    eventSlug,
   } = await request.json();
 
-  // ── Auth: hanya role "validasi" atau master PIN ──
+  // -- Auth: hanya role "validasi" atau master PIN --
   const authorized = await verifyRole(pin || "", "validasi");
   if (!authorized) {
    return NextResponse.json(
@@ -41,7 +43,7 @@ export async function POST(request: Request) {
    );
   }
 
-  // ── Anti Double Send Lock ──
+  // -- Anti Double Send Lock --
   if (activeInvoiceSends.has(orderId)) {
    return NextResponse.json(
     {
@@ -80,25 +82,30 @@ export async function POST(request: Request) {
     totalBelumBayar !== undefined ? Number(totalBelumBayar) : Number(total);
 
    // Hitung total kepala dalam order (peserta + official).
-   // Jika ada official ATAU total > 1, gunakan link kolektif.
-   // Fallback ke participants.length hanya jika data jumlah tidak dikirim.
    const totalHeads =
     (Number(jumlahPeserta) || 0) + (Number(jumlahSlotsOfficial) || 0);
    const resolvedTotalHeads =
     totalHeads > 0 ? totalHeads : (participants?.length ?? 0);
    const isIndividu = resolvedTotalHeads === 1 && participants?.[0]?.id;
-   const dashboardUrl = isIndividu
-    ? `${BASE_URL}/dashboard?peserta=${participants[0].id}`
-    : `${BASE_URL}/dashboard?kolektif=${orderId}`;
 
-   const host = request.headers.get("host") || "";
-   const isSelekcab =
-    (Boolean(eventSlug) && (eventSlug.includes("selekcab") || eventSlug.includes("scoring-day"))) ||
-    host.includes("selekcab") ||
-    host.includes("scoring-day");
-   const bankName = isSelekcab ? "Bank Mandiri" : "Bank BCA";
-   const rekNum = isSelekcab ? "1770026066255" : "4460447688";
-   const anName = isSelekcab ? "ALIF FIRMANSYAH" : "Ratih";
+   // -- Resolve Host & Dynamic Base URL --
+   const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "";
+   const proto = request.headers.get("x-forwarded-proto") || "https";
+
+   let resolvedBaseUrl = "";
+   if (origin && typeof origin === "string" && !origin.includes("localhost") && !origin.includes("127.0.0.1")) {
+     resolvedBaseUrl = origin.replace(/\/$/, "");
+   } else if (host && !host.includes("localhost") && !host.includes("127.0.0.1")) {
+     resolvedBaseUrl = `${proto}://${host}`;
+   } else if (eventSlug && !eventSlug.includes("localhost")) {
+     resolvedBaseUrl = `https://${eventSlug}.sangsakala.com`;
+   } else {
+     resolvedBaseUrl = BASE_URL;
+   }
+
+   const dashboardUrl = isIndividu
+    ? `${resolvedBaseUrl}/dashboard?peserta=${participants[0].id}`
+    : `${resolvedBaseUrl}/dashboard?kolektif=${orderId}`;
 
    let invoiceMsg = "";
 
@@ -108,41 +115,83 @@ export async function POST(request: Request) {
     invoiceMsg += `Halo *${koordinator}*,\n\n`;
     invoiceMsg += `Kami menginformasikan update status pendaftaran Anda untuk Order ID: *${orderId}*\n\n`;
     invoiceMsg += `✅ *Pembayaran Terverifikasi Sebelumnya (Lunas):*\nRp ${Number(totalLunas).toLocaleString("id-ID")}\n\n`;
-    invoiceMsg += `⚠️ *Sisa Tagihan Belum Lunas:*\n*Rp ${nominalSisa.toLocaleString("id-ID")}*\n\n`;
+    invoiceMsg += `⚠️ *Sisa Tagihan Belum Lunas:* *Rp ${nominalSisa.toLocaleString("id-ID")}*\n`;
+    if (ktaBundleInfo && ktaBundleInfo.fee > 0) {
+      const eventFee = Math.max(0, nominalSisa - Number(ktaBundleInfo.fee));
+      invoiceMsg += `> Sisa Biaya Event: Rp ${eventFee.toLocaleString("id-ID")}\n`;
+      invoiceMsg += `> Layanan KTA (${ktaBundleInfo.type}): Rp ${Number(ktaBundleInfo.fee).toLocaleString("id-ID")}\n`;
+    }
+    invoiceMsg += `\n`;
 
     if (participants && participants.length > 0) {
      invoiceMsg += `📋 *Rincian Peserta/Official Belum Lunas:*\n`;
      participants.forEach((p: any, idx: number) => {
-      const kat = p.kategori || "-";
-      invoiceMsg += `${idx + 1}. ${p.nama} (${kat})\n`;
+      let catText = "";
+      if (p.categories && Array.isArray(p.categories) && p.categories.length > 0) {
+        catText = p.categories
+          .map((c: any) => {
+            if (c.isFreePass) return `${c.name} (Free Pass)`;
+            if (c.price) return `${c.name} (Rp ${Number(c.price).toLocaleString("id-ID")})`;
+            return c.name;
+          })
+          .join(", ");
+      } else {
+        catText = p.kategori || "-";
+      }
+      invoiceMsg += `${idx + 1}. *${p.nama}*${p.id ? ` (${p.id})` : ""}\n`;
+      invoiceMsg += `   > Kategori: ${catText}\n`;
      });
+     if (ktaBundleInfo && ktaBundleInfo.fee > 0) {
+       invoiceMsg += `   > Layanan KTA: ${ktaBundleInfo.type} (+Rp ${Number(ktaBundleInfo.fee).toLocaleString("id-ID")})\n`;
+     }
      invoiceMsg += `\n`;
     }
 
-    invoiceMsg += `\u{1F4B3} *Cara Pembayaran:*\n`;
+    invoiceMsg += `💳 *Cara Pembayaran:*\n`;
     invoiceMsg += `Segera selesaikan sisa pembayaran Anda via *QRIS / Virtual Account Otomatis* (atau konfirmasi transfer manual) melalui Dashboard Peserta:\n\n`;
-    invoiceMsg += `\u{1F517} *Link Pembayaran & Dashboard:*\n${dashboardUrl}\n\n`;
-    invoiceMsg += `_Abaikan pesan ini jika Anda baru saja melakukan pembayaran. Hubungi admin panitia jika Anda membutuhkan bantuan._\n\nTerima kasih! \u{1F64F}`;
+    invoiceMsg += `🔗 *Link Pembayaran & Dashboard:*\n${dashboardUrl}\n\n`;
+    invoiceMsg += `_Abaikan pesan ini jika Anda baru saja melakukan pembayaran. Hubungi admin panitia jika Anda membutuhkan bantuan._\n\nTerima kasih! 🙏`;
    } else {
     // Format standar untuk order yang 100% belum bayar
     invoiceMsg = `⏳ *PEMBERITAHUAN PEMBAYARAN PENDING* ⏳\n\n`;
     invoiceMsg += `Halo *${koordinator}*,\n\n`;
-    invoiceMsg += `Kami menginformasikan bahwa pendaftaran Anda dengan Order ID: *${orderId}* telah masuk ke sistem kami, namun kami *belum menerima konfirmasi pembayaran / unggahan bukti transfer*.\n\n`;
-    invoiceMsg += `💰 *Total Tagihan:* *Rp ${nominalSisa.toLocaleString("id-ID")}*\n\n`;
+    invoiceMsg += `Kami menginformasikan bahwa pendaftaran Anda dengan Order ID: *${orderId}* telah masuk ke sistem kami, namun kami *belum menerima pembayaran yang terselesaikan*.\n\n`;
+    invoiceMsg += `💰 *Total Tagihan:* *Rp ${nominalSisa.toLocaleString("id-ID")}*\n`;
+    if (ktaBundleInfo && ktaBundleInfo.fee > 0) {
+      const eventFee = Math.max(0, nominalSisa - Number(ktaBundleInfo.fee));
+      invoiceMsg += `> Biaya Event: Rp ${eventFee.toLocaleString("id-ID")}\n`;
+      invoiceMsg += `> Layanan KTA (${ktaBundleInfo.type}): Rp ${Number(ktaBundleInfo.fee).toLocaleString("id-ID")}\n`;
+    }
+    invoiceMsg += `\n`;
 
     if (participants && participants.length > 0) {
      invoiceMsg += `📋 *Rincian Pendaftaran:*\n`;
      participants.forEach((p: any, idx: number) => {
-      const kat = p.kategori || "-";
-      invoiceMsg += `${idx + 1}. ${p.nama} (${kat})\n`;
+      let catText = "";
+      if (p.categories && Array.isArray(p.categories) && p.categories.length > 0) {
+        catText = p.categories
+          .map((c: any) => {
+            if (c.isFreePass) return `${c.name} (Free Pass)`;
+            if (c.price) return `${c.name} (Rp ${Number(c.price).toLocaleString("id-ID")})`;
+            return c.name;
+          })
+          .join(", ");
+      } else {
+        catText = p.kategori || "-";
+      }
+      invoiceMsg += `${idx + 1}. *${p.nama}*${p.id ? ` (${p.id})` : ""}\n`;
+      invoiceMsg += `   > Kategori: ${catText}\n`;
      });
+     if (ktaBundleInfo && ktaBundleInfo.fee > 0) {
+       invoiceMsg += `   > Layanan KTA: ${ktaBundleInfo.type} (+Rp ${Number(ktaBundleInfo.fee).toLocaleString("id-ID")})\n`;
+     }
      invoiceMsg += `\n`;
     }
 
-    invoiceMsg += `\u{1F4B3} *Cara Pembayaran:*\n`;
+    invoiceMsg += `💳 *Cara Pembayaran:*\n`;
     invoiceMsg += `Segera selesaikan pembayaran Anda via *QRIS / Virtual Account Otomatis* (atau konfirmasi transfer manual) melalui Dashboard Peserta:\n\n`;
-    invoiceMsg += `\u{1F517} *Link Pembayaran & Dashboard:*\n${dashboardUrl}\n\n`;
-    invoiceMsg += `_Abaikan pesan ini jika Anda merasa sudah melakukan pembayaran. Hubungi panitia jika Anda mengalami kendala._\n\nTerima kasih! \u{1F64F}`;
+    invoiceMsg += `🔗 *Link Pembayaran & Dashboard:*\n${dashboardUrl}\n\n`;
+    invoiceMsg += `_Abaikan pesan ini jika Anda merasa sudah melakukan pembayaran. Hubungi panitia jika Anda mengalami kendala._\n\nTerima kasih! 🙏`;
    }
 
    const waRes = await fetch(WA_BOT_URL, {
