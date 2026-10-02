@@ -1109,8 +1109,13 @@ export default function ValidasiPembayaranPage() {
              exit={{height: 0, opacity: 0}}
              className="overflow-hidden mt-4">
              <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-              <h5 className="text-sm font-bold text-gray-300 mb-3 border-b border-gray-700 pb-2">
-               Daftar Peserta
+              <h5 className="text-sm font-bold text-gray-300 mb-3 border-b border-gray-700 pb-2 flex justify-between items-center">
+               <span>Daftar Peserta</span>
+               {item.ktaBundleInfo && (
+                 <span className="text-blue-400 bg-blue-500/20 px-2 py-0.5 rounded text-xs border border-blue-500/30">
+                   {item.ktaBundleInfo.type} (+Rp {item.ktaBundleInfo.fee.toLocaleString("id-ID")})
+                 </span>
+               )}
               </h5>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                {item.pesertaList.map((p: any, i: number) => (
@@ -1299,8 +1304,13 @@ export default function ValidasiPembayaranPage() {
              exit={{height: 0, opacity: 0}}
              className="overflow-hidden mt-4">
              <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-              <h5 className="text-sm font-bold text-gray-300 mb-3 border-b border-gray-700 pb-2">
-               Daftar Peserta
+              <h5 className="text-sm font-bold text-gray-300 mb-3 border-b border-gray-700 pb-2 flex justify-between items-center">
+               <span>Daftar Peserta</span>
+               {item.ktaBundleInfo && (
+                 <span className="text-blue-400 bg-blue-500/20 px-2 py-0.5 rounded text-xs border border-blue-500/30">
+                   {item.ktaBundleInfo.type} (+Rp {item.ktaBundleInfo.fee.toLocaleString("id-ID")})
+                 </span>
+               )}
               </h5>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                {item.pesertaList.map((p: any, i: number) => (
