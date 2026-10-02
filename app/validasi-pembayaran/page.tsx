@@ -1369,15 +1369,19 @@ export default function ValidasiPembayaranPage() {
        </button>
       </div>
 
-      <div className="mb-6 bg-green-900/30 border border-green-800/50 p-4 rounded-lg flex items-center justify-between">
-       <span className="text-gray-300 font-medium">Total Dana Diterima:</span>
-       <span className="text-2xl font-bold text-green-400">
-        Rp{" "}
-        {lunasList
-         .reduce((acc, curr) => acc + Number(curr.total || 0), 0)
-         .toLocaleString("id-ID")}
-       </span>
-      </div>
+              <div className="mb-6 bg-green-900/30 border border-green-800/50 p-4 rounded-lg flex items-center justify-between">
+         <span className="text-gray-300 font-medium">Total Dana Diterima:</span>
+         <div className="text-right">
+           <span className="text-2xl font-bold text-green-400">
+            Rp {lunasList.reduce((acc, curr) => acc + Number(curr.total || 0), 0).toLocaleString("id-ID")}
+           </span>
+           <div className="text-xs text-green-400/70 mt-1 flex gap-2 justify-end">
+             <span>Event: Rp {lunasList.reduce((acc, curr) => acc + (Number(curr.total || 0) - Number(curr.ktaBundleInfo?.fee || 0)), 0).toLocaleString("id-ID")}</span>
+             <span>&bull;</span>
+             <span>KTA: Rp {lunasList.reduce((acc, curr) => acc + Number(curr.ktaBundleInfo?.fee || 0), 0).toLocaleString("id-ID")}</span>
+           </div>
+         </div>
+        </div>
 
       {loadingLunas ? (
        <div className="text-center text-gray-500 py-8 animate-pulse">
@@ -1450,8 +1454,13 @@ export default function ValidasiPembayaranPage() {
                   {/* DAFTAR ATLET LUNAS */}
                   {item.pesertaList && item.pesertaList.length > 0 && (
                    <div className="mb-4 bg-gray-800 p-3 rounded-md border border-gray-700">
-                    <h4 className="text-sm font-bold text-gray-300 mb-2">
-                     Daftar Atlet:
+                    <h4 className="text-sm font-bold text-gray-300 mb-2 flex justify-between items-center">
+                     <span>Daftar Atlet:</span>
+                     {item.ktaBundleInfo && (
+                       <span className="text-blue-400 bg-blue-500/20 px-2 py-0.5 rounded text-xs border border-blue-500/30">
+                         {item.ktaBundleInfo.type} (+Rp {item.ktaBundleInfo.fee.toLocaleString("id-ID")})
+                       </span>
+                     )}
                     </h4>
                     <div className="overflow-x-auto">
                      <table className="w-full text-xs text-left">

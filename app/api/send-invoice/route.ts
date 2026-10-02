@@ -119,12 +119,10 @@ export async function POST(request: Request) {
      invoiceMsg += `\n`;
     }
 
-    invoiceMsg += `💳 *Pembayaran sisa ditransfer ke rekening resmi:*\n`;
-    invoiceMsg += `${bankName}: *${rekNum}*\n`;
-    invoiceMsg += `a.n: *${anName}*\n\n`;
-    invoiceMsg += `Mohon segera selesaikan sisa pembayaran dan unggah bukti transfer baru melalui link berikut agar seluruh pendaftaran segera divalidasi:\n`;
-    invoiceMsg += `🔗 *Link Upload Bukti:*\n${dashboardUrl}\n\n`;
-    invoiceMsg += `_Abaikan pesan ini jika Anda baru saja melakukan transfer. Hubungi admin panitia jika Anda membutuhkan bantuan._\n\nTerima kasih! 🙏`;
+    invoiceMsg += `\u{1F4B3} *Cara Pembayaran:*\n`;
+    invoiceMsg += `Segera selesaikan sisa pembayaran Anda via *QRIS / Virtual Account Otomatis* (atau konfirmasi transfer manual) melalui Dashboard Peserta:\n\n`;
+    invoiceMsg += `\u{1F517} *Link Pembayaran & Dashboard:*\n${dashboardUrl}\n\n`;
+    invoiceMsg += `_Abaikan pesan ini jika Anda baru saja melakukan pembayaran. Hubungi admin panitia jika Anda membutuhkan bantuan._\n\nTerima kasih! \u{1F64F}`;
    } else {
     // Format standar untuk order yang 100% belum bayar
     invoiceMsg = `⏳ *PEMBERITAHUAN PEMBAYARAN PENDING* ⏳\n\n`;
@@ -141,12 +139,10 @@ export async function POST(request: Request) {
      invoiceMsg += `\n`;
     }
 
-    invoiceMsg += `💳 *Pembayaran ditransfer ke rekening resmi:*\n`;
-    invoiceMsg += `${bankName}: *${rekNum}*\n`;
-    invoiceMsg += `a.n: *${anName}*\n\n`;
-    invoiceMsg += `Segera selesaikan pembayaran Anda dan unggah bukti transfer melalui link berikut agar tiket dan jadwal pertandingan segera terbit:\n`;
-    invoiceMsg += `🔗 *Link Upload Bukti:*\n${dashboardUrl}\n\n`;
-    invoiceMsg += `_Abaikan pesan ini jika Anda merasa sudah melakukan transfer. Hubungi panitia jika Anda mengalami kendala._\n\nTerima kasih! 🙏`;
+    invoiceMsg += `\u{1F4B3} *Cara Pembayaran:*\n`;
+    invoiceMsg += `Segera selesaikan pembayaran Anda via *QRIS / Virtual Account Otomatis* (atau konfirmasi transfer manual) melalui Dashboard Peserta:\n\n`;
+    invoiceMsg += `\u{1F517} *Link Pembayaran & Dashboard:*\n${dashboardUrl}\n\n`;
+    invoiceMsg += `_Abaikan pesan ini jika Anda merasa sudah melakukan pembayaran. Hubungi panitia jika Anda mengalami kendala._\n\nTerima kasih! \u{1F64F}`;
    }
 
    const waRes = await fetch(WA_BOT_URL, {
