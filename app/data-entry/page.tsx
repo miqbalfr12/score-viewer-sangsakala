@@ -738,6 +738,90 @@ export default function DataEntryPage() {
     toast.info(`Membuka scorecard peserta: ${p.name}`);
   };
 
+  // Melepas antrean jika foto buram / tidak terbaca (Skor database tetap aman 100%)
+  const handleSkipUnclearPhoto = async () => {
+    if (!selectedItem) return;
+
+    const confirmSkip = window.confirm(
+      `Apakah Anda yakin foto lembar skor "${selectedItem["Nama Peserta"]}" buram atau tidak terbaca?\n\nAntrean ini akan dilepas tanpa mengubah skor yang sudah ada di database.`
+    );
+    if (!confirmSkip) return;
+
+    setIsSubmitting(true);
+    const submittedItem = selectedItem;
+    const itemKey = getQueueItemKey(submittedItem);
+    const panitiaName = sessionStorage.getItem("panitia_nama") || "Panitia";
+    const pin = sessionStorage.getItem("panitia_pin") || "";
+
+    try {
+      const res = await fetch("/api/skip-queue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pin,
+          queueId: submittedItem.queueId || submittedItem.id || "",
+          dataEntryName: panitiaName,
+          reason: "Foto Buram / Tidak Terbaca",
+        }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        playBeep("success");
+        toast.info("Antrean dilepas (Foto buram/tidak terbaca). Nilai database tetap aman.");
+
+        if (socket && submittedItem.queueId) {
+          socket.emit("queue_completed", {
+            queueId: itemKey,
+            panitiaName,
+            uniqueKey: itemKey,
+            kategori: submittedItem["Kategori"],
+            reason: "BLUR",
+          });
+        }
+
+        deletedRowsRef.current.add(itemKey);
+        setQueue((prevQueue) => prevQueue.filter((q) => getQueueItemKey(q) !== itemKey));
+
+        // Auto-advance ke item berikutnya
+        let nextItemToSelect: any = null;
+        const currentIndex = queue.findIndex((q) => getQueueItemKey(q) === itemKey);
+        if (currentIndex !== -1 && currentIndex + 1 < queue.length) {
+          for (let i = currentIndex + 1; i < queue.length; i++) {
+            const nextKey = getQueueItemKey(queue[i]);
+            if (!activeLocks[nextKey]) {
+              nextItemToSelect = queue[i];
+              break;
+            }
+          }
+        }
+
+        setTimeout(() => {
+          setSelectedItem((currentSelected: any) => {
+            if (!currentSelected || getQueueItemKey(currentSelected) === itemKey) {
+              setModifiedRambahans({});
+              setParticipantScores([]);
+              setIsSubmitting(false);
+
+              if (nextItemToSelect) {
+                selectItem(nextItemToSelect);
+                return nextItemToSelect;
+              }
+              return null;
+            }
+            return currentSelected;
+          });
+        }, 200);
+      } else {
+        toast.error(data.message || "Gagal melepas antrean");
+        setIsSubmitting(false);
+      }
+    } catch (err: any) {
+      toast.error("Gagal melepas antrean: " + err.message);
+      setIsSubmitting(false);
+    }
+  };
+
   // Simpan nilai (Mendukung multi-rambahan batch)
   const submitScore = () => {
     if (!selectedItem) return;
@@ -761,7 +845,7 @@ export default function DataEntryPage() {
     }
 
     if (rambahansPayload.length === 0) {
-      toast.error("Belum ada angka anak panah yang diisi!");
+      toast.error("Belum ada angka baru yang diisi! Jika foto buram atau tidak terbaca, gunakan tombol '📷 Foto Buram / Lewati'.");
       return;
     }
 
@@ -1582,27 +1666,37 @@ export default function DataEntryPage() {
                 </div>
               )}
 
-              {/* Tombol Simpan Nilai */}
-              <button
-                onClick={submitScore}
-                disabled={isSubmitting}
-                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-4 rounded-xl shadow-lg hover:shadow-blue-600/30 disabled:opacity-50 text-base transition-all transform active:scale-[0.99] flex items-center justify-center gap-2">
-                {isSubmitting ? (
-                  <>
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Menyimpan ke Server...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>💾 Simpan & Selesai</span>
-                    {Object.keys(modifiedRambahans).length > 1 && (
-                      <span className="bg-blue-800 text-blue-100 text-xs font-bold px-2 py-0.5 rounded-full border border-blue-400/40">
-                        {Object.keys(modifiedRambahans).length} Rambahan
-                      </span>
-                    )}
-                  </>
-                )}
-              </button>
+              {/* Tombol Tindakan: Foto Buram / Lewati ATAU Simpan Nilai */}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleSkipUnclearPhoto}
+                  disabled={isSubmitting}
+                  title="Lepas antrean jika foto lembar skor tidak jelas/buram tanpa mengubah nilai database"
+                  className="px-4 py-4 bg-rose-950/80 hover:bg-rose-900 border border-rose-700/80 hover:border-rose-500 rounded-xl text-xs font-bold text-rose-200 hover:text-white flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 disabled:opacity-50 shrink-0">
+                  <span>📷 Foto Buram / Lewati</span>
+                </button>
+                <button
+                  onClick={submitScore}
+                  disabled={isSubmitting}
+                  className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-black py-4 rounded-xl shadow-lg hover:shadow-blue-600/30 disabled:opacity-50 text-base transition-all transform active:scale-[0.99] flex items-center justify-center gap-2">
+                  {isSubmitting ? (
+                    <>
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Menyimpan ke Server...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>💾 Simpan & Selesai</span>
+                      {Object.keys(modifiedRambahans).length > 1 && (
+                        <span className="bg-blue-800 text-blue-100 text-xs font-bold px-2 py-0.5 rounded-full border border-blue-400/40">
+                          {Object.keys(modifiedRambahans).length} Rambahan
+                        </span>
+                      )}
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </>
         ) : (

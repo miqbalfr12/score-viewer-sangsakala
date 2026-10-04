@@ -161,27 +161,9 @@ export default function RunnerPage() {
    setIsSocketConnected(false);
   });
 
-   newSocket.on("sync_global_state", (state) => {
-     const currentRole = sessionStorage.getItem("panitia_role") || userRole || "";
-     const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole);
-     if (!isRunnerAdminUser && state && state.rambahan) {
-       setRambahan(state.rambahan);
-     }
-     if (state && typeof state.allowRunnerManualRambahan !== "undefined") {
-       setAllowManualRambahan(!!state.allowRunnerManualRambahan);
-     }
-   });
-
-   newSocket.on("global_state_changed", (state) => {
-     const currentRole = sessionStorage.getItem("panitia_role") || userRole || "";
-     const isRunnerAdminUser = ["runner_admin", "master", "admin"].includes(currentRole);
-     if (!isRunnerAdminUser && state && state.rambahan) {
-       setRambahan(state.rambahan);
-     }
-     if (state && typeof state.allowRunnerManualRambahan !== "undefined") {
-       setAllowManualRambahan(!!state.allowRunnerManualRambahan);
-     }
-   });
+   // State turnamen bebas rambahan: Runner tidak lagi dikunci oleh komandan rambahan
+   newSocket.on("sync_global_state", () => {});
+   newSocket.on("global_state_changed", () => {});
 
   setSocket(newSocket);
 
