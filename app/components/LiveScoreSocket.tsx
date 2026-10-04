@@ -14,29 +14,46 @@ export default function LiveScoreSocket({ activeKategori }: { activeKategori?: s
    process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
   const socket = io(SOCKET_URL);
 
-  socket.on("livescore_updated", (data: any) => {
-   // Jika server mengirimkan kategori spesifik, hanya refresh jika cocok dengan kategori yang dibuka
-   if (data && data.kategori && activeKategori) {
-     const katTarget = String(data.kategori).toLowerCase().trim();
-     const katAktif = String(activeKategori).toLowerCase().trim();
-     if (katTarget !== katAktif && katTarget !== "all") {
-       return; // Lewati refresh karena bukan kategori ini yang diupdate!
-     }
-   }
+  const handleRefresh = (data: any) => {
+    // Jika server mengirimkan kategori spesifik, hanya lewati jika benar-benar kategori lain yang berbeda
+    if (data && activeKategori) {
+      const katAktif = String(activeKategori).toLowerCase().trim();
+      const targets = [
+        data.kategori,
+        data.kategoriSlug,
+        data.kategoriName,
+      ].filter(Boolean).map((s: string) => String(s).toLowerCase().trim());
 
-   // 🚀 Debounce 300ms: Jika beberapa wasit submit bersamaan, gabungkan ke tepat 1 kali refresh
-   if (debounceTimerRef.current) {
-     clearTimeout(debounceTimerRef.current);
-   }
+      // Jika ada target spesifik dan bukan 'all', lakukan verifikasi pencocokan
+      if (targets.length > 0 && !targets.includes("all")) {
+        const cleanAktif = katAktif.replace(/[-_\s]/g, "");
+        const isMatch = targets.some((t: string) => {
+          if (t === katAktif) return true;
+          const cleanT = t.replace(/[-_\s]/g, "");
+          return cleanT === cleanAktif || cleanT.includes(cleanAktif) || cleanAktif.includes(cleanT);
+        });
+        if (!isMatch) {
+          return; // Lewati refresh karena kategori yang berbeda
+        }
+      }
+    }
 
-   debounceTimerRef.current = setTimeout(() => {
-     setIsRefreshing(true);
-     router.refresh();
-     setTimeout(() => {
-      setIsRefreshing(false);
-     }, 1500);
-   }, 300);
-  });
+    // 🚀 Debounce 300ms: Jika beberapa wasit/data-entry submit bersamaan, gabungkan ke tepat 1 kali refresh
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      setIsRefreshing(true);
+      router.refresh();
+      setTimeout(() => {
+        setIsRefreshing(false);
+      }, 1500);
+    }, 300);
+  };
+
+  socket.on("livescore_updated", handleRefresh);
+  socket.on("stages_updated", handleRefresh);
 
   return () => {
    if (debounceTimerRef.current) {
