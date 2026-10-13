@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.51.0] - 2026-10-13
+### Changed
+- feat(podium): F1-style podium display top 3 dengan FLIP animation, foto cutout no-bg, tema tactical HUD
+
 ## [2.50.0] - 2026-10-13
 ### Added
 - feat(viewer): implement tactical podium display for top 3 archers with cutout photo overhang and staggered entrance
