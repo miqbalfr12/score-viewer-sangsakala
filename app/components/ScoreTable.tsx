@@ -28,6 +28,9 @@ export type PesertaData = {
  isShootoffDone?: boolean;
  needsShootoff?: boolean;
  shootoffNotes?: string | null;
+ fotoCutoutUrl?: string | null;
+ fotoUrl?: string | null;
+ juaraLabel?: string | null;
 };
 
 type Props = {

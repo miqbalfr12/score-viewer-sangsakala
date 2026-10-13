@@ -6,6 +6,7 @@ import FadeIn from "./FadeIn";
 import ScoreTable from "./ScoreTable";
 import DaftarPesertaTable from "./DaftarPesertaTable";
 import TournamentBracket from "./TournamentBracket";
+import PodiumDisplay from "./PodiumDisplay";
 import { TacticalOutline } from "./TacticalOutline";
 
 interface TabContainerProps {
@@ -45,6 +46,76 @@ export default function TabContainer({
     const currentCategory = searchParams.get("kategori") || kategoriAktif;
     window.history.replaceState(null, "", `/?kategori=${currentCategory}&tab=${tabId}`);
   };
+
+  const aduanParsedData = React.useMemo(() => {
+    if (Array.isArray(parsedAduanData) && parsedAduanData.length > 0) {
+      return parsedAduanData;
+    }
+    if (Array.isArray(parsedEliminasiData) && parsedEliminasiData.some((p: any) => p.juaraLabel)) {
+      return parsedEliminasiData;
+    }
+    if (Array.isArray(parsedPesertaData) && parsedPesertaData.some((p: any) => p.juaraLabel)) {
+      return parsedPesertaData;
+    }
+    if (parsedAduanData && (parsedAduanData.championName || parsedAduanData.juara2Name || parsedAduanData.juara3Name)) {
+      const list: any[] = [];
+      const allParticipants = [...(parsedEliminasiData || []), ...(parsedPesertaData || [])];
+
+      if (parsedAduanData.championName) {
+        const matched = allParticipants.find(
+          (p: any) => p.nama?.trim().toLowerCase() === parsedAduanData.championName?.trim().toLowerCase()
+        );
+        list.push({
+          nama: parsedAduanData.championName,
+          kontingen: parsedAduanData.championKontingen || matched?.kontingen || "-",
+          gelombang: matched?.gelombang || "-",
+          bantalan: matched?.bantalan || "-",
+          totalSkor: "JUARA 1",
+          rank: 1,
+          rambahanData: [],
+          juaraLabel: "Juara 1",
+          fotoCutoutUrl: matched?.fotoCutoutUrl || null,
+          fotoUrl: matched?.fotoUrl || null,
+        });
+      }
+      if (parsedAduanData.juara2Name) {
+        const matched = allParticipants.find(
+          (p: any) => p.nama?.trim().toLowerCase() === parsedAduanData.juara2Name?.trim().toLowerCase()
+        );
+        list.push({
+          nama: parsedAduanData.juara2Name,
+          kontingen: parsedAduanData.juara2Kontingen || matched?.kontingen || "-",
+          gelombang: matched?.gelombang || "-",
+          bantalan: matched?.bantalan || "-",
+          totalSkor: "JUARA 2",
+          rank: 2,
+          rambahanData: [],
+          juaraLabel: "Juara 2",
+          fotoCutoutUrl: matched?.fotoCutoutUrl || null,
+          fotoUrl: matched?.fotoUrl || null,
+        });
+      }
+      if (parsedAduanData.juara3Name) {
+        const matched = allParticipants.find(
+          (p: any) => p.nama?.trim().toLowerCase() === parsedAduanData.juara3Name?.trim().toLowerCase()
+        );
+        list.push({
+          nama: parsedAduanData.juara3Name,
+          kontingen: parsedAduanData.juara3Kontingen || matched?.kontingen || "-",
+          gelombang: matched?.gelombang || "-",
+          bantalan: matched?.bantalan || "-",
+          totalSkor: "JUARA 3",
+          rank: 3,
+          rambahanData: [],
+          juaraLabel: "Juara 3",
+          fotoCutoutUrl: matched?.fotoCutoutUrl || null,
+          fotoUrl: matched?.fotoUrl || null,
+        });
+      }
+      return list;
+    }
+    return [];
+  }, [parsedAduanData, parsedEliminasiData, parsedPesertaData]);
 
   return (
     <>
@@ -139,8 +210,27 @@ export default function TabContainer({
           <DaftarPesertaTable data={parsedPendaftarData} />
         ) : activeTab === "kualifikasi" && !showKualifikasi ? (
           <LockedSection label="Kualifikasi" />
+        ) : activeTab === "kualifikasi" ? (
+          <>
+            <PodiumDisplay
+              data={parsedPesertaData}
+              activeTab="kualifikasi"
+              apiBase="https://api.sangsakala.com"
+            />
+            <ScoreTable
+              data={parsedPesertaData}
+              title="Kualifikasi"
+            />
+          </>
         ) : activeTab === "aduan" && showAduan ? (
-          <TournamentBracket data={parsedAduanData} />
+          <>
+            <PodiumDisplay
+              data={aduanParsedData}
+              activeTab="aduan"
+              apiBase="https://api.sangsakala.com"
+            />
+            <TournamentBracket data={parsedAduanData} />
+          </>
         ) : activeTab === "aduan" && !showAduan ? (
           <LockedSection label="Aduan (Bagan)" />
         ) : activeTab === "eliminasi" && !showEliminasi ? (
@@ -152,9 +242,14 @@ export default function TabContainer({
           </div>
         ) : (
           <>
+            <PodiumDisplay
+              data={parsedEliminasiData}
+              activeTab="eliminasi"
+              apiBase="https://api.sangsakala.com"
+            />
             <ScoreTable
-              data={activeTab === "eliminasi" ? parsedEliminasiData : parsedPesertaData}
-              title={activeTab === "eliminasi" ? "Eliminasi" : "Kualifikasi"}
+              data={parsedEliminasiData}
+              title="Eliminasi"
             />
           </>
         )}

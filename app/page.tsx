@@ -67,8 +67,18 @@ export default async function Home({ searchParams }: Props) {
       const json = await res.json();
       if (json.success) {
         parsedPendaftarData = json.parsedPendaftarData || [];
-        parsedPesertaData = json.parsedPesertaData || [];
-        parsedEliminasiData = json.parsedEliminasiData || [];
+        parsedPesertaData = (json.parsedPesertaData || []).map((p: any) => ({
+          ...p,
+          fotoCutoutUrl: p.fotoCutoutUrl ?? null,
+          fotoUrl: p.fotoUrl ?? null,
+          juaraLabel: p.juaraLabel ?? null,
+        }));
+        parsedEliminasiData = (json.parsedEliminasiData || []).map((p: any) => ({
+          ...p,
+          fotoCutoutUrl: p.fotoCutoutUrl ?? null,
+          fotoUrl: p.fotoUrl ?? null,
+          juaraLabel: p.juaraLabel ?? null,
+        }));
         parsedAduanData = json.parsedAduanData || null;
         showKualifikasi = Boolean(json.category.showKualifikasi);
         showEliminasi = Boolean(json.category.showEliminasi);

@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.50.0] - 2026-10-13
+### Added
+- feat(viewer): implement tactical podium display for top 3 archers with cutout photo overhang and staggered entrance
+
 ## [2.49.11] - 2026-10-04
 ### Changed
 - feat(viewer): robust multi-format category matching on livescore socket update
