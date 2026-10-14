@@ -49,7 +49,7 @@ export default function CategorySwitcher({
 }: {
   activeKategori: string;
   activeTab: string;
-  categories?: Array<{ slug: string; name: string }>;
+  categories?: Array<{ slug: string; name: string; participantCount?: number }>;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -62,7 +62,11 @@ export default function CategorySwitcher({
   };
 
   const rawList = categories && categories.length > 0
-    ? categories.map((c) => ({ key: c.slug, nama: c.name }))
+    ? categories.map((c) => ({
+        key: c.slug,
+        nama: c.name,
+        participantCount: typeof c.participantCount === "number" ? c.participantCount : undefined,
+      }))
     : [];
 
   const list = [...rawList].sort((a, b) => {
@@ -71,6 +75,14 @@ export default function CategorySwitcher({
     if (rankA !== rankB) return rankA - rankB;
     return a.nama.localeCompare(b.nama);
   });
+
+  const hasCountData = list.some((item) => typeof item.participantCount === "number");
+  const activeList = hasCountData
+    ? list.filter((item) => (item.participantCount ?? 0) > 0)
+    : list;
+  const emptyList = hasCountData
+    ? list.filter((item) => (item.participantCount ?? 0) === 0)
+    : [];
 
   return (
     <div className="relative bg-[#0E131B] p-3 sm:p-4 clip-chamfer-card shadow-2xl mb-4 select-none">
@@ -83,7 +95,7 @@ export default function CategorySwitcher({
           <span>// 01_PILIH_KATEGORI_PERTANDINGAN</span>
         </div>
         <span className="text-[10px] font-mono text-white/40 uppercase hidden sm:inline-block">
-          {list.length} KATEGORI RESMI // FESPATI
+          {hasCountData ? `${activeList.length} AKTIF · ` : ""}{list.length} KATEGORI RESMI // FESPATI
         </span>
       </div>
 
@@ -98,18 +110,18 @@ export default function CategorySwitcher({
         </div>
       )}
 
-      {/* Categories Buttons List */}
+      {/* Active Categories List */}
       <div className="flex flex-wrap gap-2 justify-center">
-        {list.map((info) => {
+        {activeList.map((info) => {
           const isActive = activeKategori === info.key;
           return (
             <button
               key={info.key}
               onClick={() => handleCategoryChange(info.key)}
-              className={`group relative px-3.5 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
+              className={`group relative px-3.5 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer flex items-center gap-2 ${
                 isActive
                   ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
-                  : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white"
+                  : "bg-white/5 hover:bg-white/10 text-white/80 hover:text-white"
               }`}
             >
               <TacticalOutline
@@ -117,10 +129,60 @@ export default function CategorySwitcher({
                 className={isActive ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
               />
               <span className="relative z-10">{info.nama}</span>
+              {typeof info.participantCount === "number" && (
+                <span
+                  className={`relative z-10 text-[10px] px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${
+                    isActive
+                      ? "bg-black/35 text-white"
+                      : "bg-white/10 text-white/70 group-hover:bg-[#FF4655]/20 group-hover:text-[#FF4655]"
+                  }`}
+                >
+                  {info.participantCount}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
+
+      {/* Empty / Disabled Categories Section */}
+      {emptyList.length > 0 && (
+        <>
+          {/* Tactical Divider */}
+          <div className="relative my-4 flex items-center justify-center">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-dashed border-white/10" />
+            </div>
+            <div className="relative bg-[#0E131B] px-3 text-[10px] font-mono tracking-widest text-white/35 uppercase flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 bg-white/20 rounded-full" />
+              <span>// KATEGORI BELUM TERISI (0 ATLET)</span>
+            </div>
+          </div>
+
+          {/* Empty / Disabled Categories List */}
+          <div className="flex flex-wrap gap-2 justify-center">
+            {emptyList.map((info) => {
+              const isActive = activeKategori === info.key;
+              return (
+                <button
+                  key={info.key}
+                  disabled={true}
+                  title="Belum ada atlet terdaftar di kategori ini"
+                  className={`group relative px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider clip-chamfer-btn transition-all cursor-not-allowed opacity-40 hover:opacity-50 flex items-center gap-1.5 border border-white/10 bg-black/40 text-white/50 ${
+                    isActive ? "ring-1 ring-[#FF4655]/50 opacity-70" : ""
+                  }`}
+                >
+                  <TacticalOutline variant="btn" className="text-white/10" />
+                  <span className="relative z-10">{info.nama}</span>
+                  <span className="relative z-10 text-[9px] px-1.5 py-0.2 rounded font-mono font-semibold bg-white/5 text-white/40">
+                    0
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.52.0] - 2026-10-14
+### Added
+- feat(viewer): pisahkan baris kategori aktif (>0 atlet) dan kategori kosong (0 atlet) dengan garis batas taktikal & disable status
+
 ## [2.51.0] - 2026-10-13
 ### Changed
 - feat(podium): F1-style podium display top 3 dengan FLIP animation, foto cutout no-bg, tema tactical HUD

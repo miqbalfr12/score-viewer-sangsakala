@@ -55,7 +55,7 @@ export default async function Home({ searchParams }: Props) {
   let showAduan = false;
 
   const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
-  let dynamicCategories: Array<{ slug: string; name: string }> = DEFAULT_CATEGORIES;
+  let dynamicCategories: Array<{ slug: string; name: string; participantCount?: number }> = DEFAULT_CATEGORIES;
 
   // 🚀 Single Source of Truth: Ambil data langsung dari sangsakala-api (PostgreSQL VPS)
   try {
@@ -85,7 +85,11 @@ export default async function Home({ searchParams }: Props) {
         showAduan = Boolean(json.category.showAduan);
 
         if (Array.isArray(json.categories) && json.categories.length > 0) {
-          dynamicCategories = json.categories.map((c: any) => ({ slug: c.slug, name: c.name }));
+          dynamicCategories = json.categories.map((c: any) => ({
+            slug: c.slug,
+            name: c.name,
+            participantCount: typeof c.participantCount === "number" ? c.participantCount : 0,
+          }));
         }
         if (json.category?.name) {
           currentCategoryName = json.category.name;
