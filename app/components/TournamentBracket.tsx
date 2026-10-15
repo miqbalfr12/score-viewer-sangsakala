@@ -67,13 +67,19 @@ export default function TournamentBracket({ data }: Props) {
   } = data;
 
   const numRounds      = rounds.length;
-  const firstRoundMatches = bagan / 2; // number of matches in round 0
-  const containerH    = firstRoundMatches * BASE;
+  const firstRoundMatches = Math.max(1, Math.floor(bagan / 2)); // number of matches in round 0
+  const containerH    = Math.max(firstRoundMatches * BASE, CARD_H * 2 + 40);
   const totalW        = numRounds * TOTAL_W + RW;
+
+  const getMatchCY = (r: number, m: number): number => {
+    if (numRounds === 1) return containerH / 2;
+    return mcY(r, m);
+  };
+  const getMatchCardTop = (r: number, m: number): number => getMatchCY(r, m) - CARD_H / 2;
 
   // Champion & Juara 2 positions — stacked in the champion column,
   // vertically centered around the Final match center
-  const finalCY    = mcY(numRounds - 1, 0);
+  const finalCY    = getMatchCY(numRounds - 1, 0);
   const champTop   = finalCY - CARD_H - 4;
   const juara2Top  = finalCY + 4;
   const champLeft  = numRounds * TOTAL_W;
@@ -87,7 +93,7 @@ export default function TournamentBracket({ data }: Props) {
     const xLeft  = (rIdx + 1) * TOTAL_W;
 
     round.matches.forEach((_, mIdx) => {
-      const cy = mcY(rIdx, mIdx);
+      const cy = getMatchCY(rIdx, mIdx);
 
       // Horizontal from this match right → xMid
       lines.push(
@@ -97,8 +103,8 @@ export default function TournamentBracket({ data }: Props) {
       );
 
       if (mIdx % 2 === 0 && mIdx + 1 < round.matches.length) {
-        const cyBottom = mcY(rIdx, mIdx + 1);
-        const cyNext   = rIdx < numRounds - 1 ? mcY(rIdx + 1, mIdx / 2) : cy;
+        const cyBottom = getMatchCY(rIdx, mIdx + 1);
+        const cyNext   = rIdx < numRounds - 1 ? getMatchCY(rIdx + 1, mIdx / 2) : cy;
 
         // Vertical bracket
         lines.push(
@@ -175,7 +181,7 @@ export default function TournamentBracket({ data }: Props) {
                 key={match.id}
                 style={{
                   position: "absolute",
-                  top: cardTop(rIdx, mIdx),
+                  top: getMatchCardTop(rIdx, mIdx),
                   left: rIdx * TOTAL_W,
                   width: RW,
                   height: CARD_H,
