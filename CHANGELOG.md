@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.52.1] - 2026-10-15
+### Changed
+- feat(multi-event): support NEXT_PUBLIC_EVENT_SUBDOMAIN fallback for local gladi
+
 ## [2.52.0] - 2026-10-14
 ### Added
 - feat(viewer): pisahkan baris kategori aktif (>0 atlet) dan kategori kosong (0 atlet) dengan garis batas taktikal & disable status
