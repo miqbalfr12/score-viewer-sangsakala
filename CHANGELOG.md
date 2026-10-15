@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.52.2] - 2026-10-15
+### Changed
+- fix(bracket): centering layout bagan size 2
+
 ## [2.52.1] - 2026-10-15
 ### Changed
 - feat(multi-event): support NEXT_PUBLIC_EVENT_SUBDOMAIN fallback for local gladi
