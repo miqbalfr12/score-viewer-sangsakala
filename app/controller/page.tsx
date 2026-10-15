@@ -30,7 +30,8 @@ export default function ControllerPage() {
  useEffect(() => {
   if (typeof window !== "undefined") {
    const host = window.location.hostname.toLowerCase();
-   if (host.includes("selekcab") || host.includes("scoring-day")) {
+   const envSub = (process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "").toLowerCase();
+   if (host.includes("selekcab") || host.includes("scoring-day") || envSub.includes("selekcab") || envSub.includes("scoring-day")) {
     setEventSlug("scoring-day-selekcab-garut-2026");
     setEventName("Scoring Day & SELEKCAB FESPATI Garut 2026");
    } else {

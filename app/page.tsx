@@ -30,8 +30,9 @@ export default async function Home({ searchParams }: Props) {
   const params = await searchParams;
   const reqHeaders = await headers();
   const host = reqHeaders.get("host") || "";
-  const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day");
-  const isIhc = host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc");
+  const envSub = (process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "").toLowerCase();
+  const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day") || envSub.includes("selekcab") || envSub.includes("scoring-day");
+  const isIhc = !isSelekcab && (host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc") || envSub.includes("indonesia-horsebow-competition"));
 
   const queryEvent = (params.event as string) || (params.eventSlug as string);
   const currentEventSlug = queryEvent || (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : ""));
