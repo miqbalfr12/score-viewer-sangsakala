@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Image from "next/image";
-import { Clock, RefreshCw, MessageCircle, ShieldAlert, Sparkles, ExternalLink } from "lucide-react";
+import { Clock, RefreshCw, MessageCircle, Sparkles } from "lucide-react";
 
 interface MaintenanceConfig {
   enabled: boolean;
@@ -146,43 +146,11 @@ export function MaintenanceOverlay() {
     return null;
   }
 
-  // If maintenance is enabled AND user has bypass (Admin / VIP), show floating indicator
+  // If maintenance is enabled AND user has bypass (Admin / VIP), do not render floating badge (avoid obscuring buttons)
   if (isBypassed && !previewAsVisitor) {
-    if (bypassType === "admin") {
-      return (
-        <div className="fixed bottom-4 right-4 z-[99999] pointer-events-auto">
-          <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-slate-900/95 text-slate-200 border border-amber-500/50 shadow-2xl backdrop-blur-md text-xs font-medium animate-in fade-in slide-in-from-bottom-3 duration-300">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0" />
-            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
-            <div className="flex flex-col text-left">
-              <span className="font-semibold text-amber-300">Mode Maintenance AKTIF</span>
-              <span className="text-[10px] text-slate-400">Anda melihat web via Bypass Admin</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPreviewAsVisitor(true)}
-              className="ml-2 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[11px] font-semibold transition-all cursor-pointer"
-            >
-              Pratinjau Pengunjung
-            </button>
-            <a
-              href={
-                typeof window !== "undefined" && window.location.hostname.endsWith("sangsakala.com")
-                  ? "https://admin.sangsakala.com/settings"
-                  : "http://localhost:3005/settings"
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[11px] text-slate-400 hover:text-white underline flex items-center gap-0.5 ml-1"
-            >
-              Settings <ExternalLink className="w-2.5 h-2.5" />
-            </a>
-          </div>
-        </div>
-      );
-    }
     return null;
   }
+
 
   // Fullscreen Uncloseable Modal Overlay for standard visitors
   return (
