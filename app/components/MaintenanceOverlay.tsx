@@ -31,6 +31,7 @@ export function MaintenanceOverlay() {
   const [isBypassed, setIsBypassed] = useState(false);
   const [bypassType, setBypassType] = useState<"admin" | "vip" | null>(null);
   const [isChecking, setIsChecking] = useState(false);
+  const [previewAsVisitor, setPreviewAsVisitor] = useState(false);
 
   const checkMaintenance = useCallback(async () => {
     try {
@@ -43,7 +44,17 @@ export function MaintenanceOverlay() {
         }
       }
 
-      const res = await fetch(`${apiBase}/public/maintenance`, {
+      let eventSlug: string | null = null;
+      if (typeof window !== "undefined") {
+        const hostname = window.location.hostname;
+        const parts = hostname.split(".");
+        if (parts.length > 2 && parts[0] !== "www" && parts[0] !== "admin" && parts[0] !== "api") {
+          eventSlug = parts[0];
+        }
+      }
+      const queryParam = eventSlug ? `?eventSlug=${encodeURIComponent(eventSlug)}` : "";
+
+      const res = await fetch(`${apiBase}/public/maintenance${queryParam}`, {
         cache: "no-store",
       });
 
@@ -101,14 +112,17 @@ export function MaintenanceOverlay() {
     return () => clearInterval(interval);
   }, [checkMaintenance]);
 
-  // Lock body scroll and prevent keyboard dismissals when maintenance is active & not bypassed
+  // Lock body scroll and prevent keyboard dismissals when maintenance is active & not bypassed (or when previewing)
   useEffect(() => {
-    const isLocked = maintenance?.enabled && !isBypassed;
+    const isLocked = maintenance?.enabled && (!isBypassed || previewAsVisitor);
     if (isLocked) {
       document.body.style.overflow = "hidden";
       const handleKeyDown = (e: KeyboardEvent) => {
         if (e.key === "Escape") {
           e.preventDefault();
+          if (previewAsVisitor) {
+            setPreviewAsVisitor(false);
+          }
         }
       };
       window.addEventListener("keydown", handleKeyDown);
@@ -119,7 +133,7 @@ export function MaintenanceOverlay() {
     } else {
       document.body.style.overflow = "";
     }
-  }, [maintenance?.enabled, isBypassed]);
+  }, [maintenance?.enabled, isBypassed, previewAsVisitor]);
 
   const handleManualRefresh = async () => {
     setIsChecking(true);
@@ -132,8 +146,41 @@ export function MaintenanceOverlay() {
     return null;
   }
 
-  // If maintenance is enabled AND user has bypass (Admin / VIP), hide overlay & floating indicator completely
-  if (isBypassed) {
+  // If maintenance is enabled AND user has bypass (Admin / VIP), show floating indicator
+  if (isBypassed && !previewAsVisitor) {
+    if (bypassType === "admin") {
+      return (
+        <div className="fixed bottom-4 right-4 z-[99999] pointer-events-auto">
+          <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-slate-900/95 text-slate-200 border border-amber-500/50 shadow-2xl backdrop-blur-md text-xs font-medium animate-in fade-in slide-in-from-bottom-3 duration-300">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0" />
+            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="flex flex-col text-left">
+              <span className="font-semibold text-amber-300">Mode Maintenance AKTIF</span>
+              <span className="text-[10px] text-slate-400">Anda melihat web via Bypass Admin</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPreviewAsVisitor(true)}
+              className="ml-2 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-[11px] font-semibold transition-all cursor-pointer"
+            >
+              Pratinjau Pengunjung
+            </button>
+            <a
+              href={
+                typeof window !== "undefined" && window.location.hostname.endsWith("sangsakala.com")
+                  ? "https://admin.sangsakala.com/settings"
+                  : "http://localhost:3005/settings"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] text-slate-400 hover:text-white underline flex items-center gap-0.5 ml-1"
+            >
+              Settings <ExternalLink className="w-2.5 h-2.5" />
+            </a>
+          </div>
+        </div>
+      );
+    }
     return null;
   }
 
@@ -145,6 +192,18 @@ export function MaintenanceOverlay() {
       className="fixed inset-0 z-[99999] bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-4 sm:p-6 overflow-y-auto select-none"
     >
       <div className="relative w-full max-w-lg bg-slate-900/90 border border-amber-500/30 rounded-3xl p-6 sm:p-8 text-center shadow-2xl shadow-amber-500/5 my-auto">
+        {previewAsVisitor && (
+          <div className="mb-4 p-2.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs flex items-center justify-between gap-2">
+            <span>👁️ <strong>Mode Pratinjau Pengunjung</strong> (Tampilan Publik Terkunci)</span>
+            <button
+              type="button"
+              onClick={() => setPreviewAsVisitor(false)}
+              className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold hover:bg-amber-400 transition-all text-[11px] cursor-pointer"
+            >
+              Kembali ke Mode Admin
+            </button>
+          </div>
+        )}
         {/* Glow ambient effect */}
         <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-32 bg-amber-500/10 blur-3xl rounded-full pointer-events-none" />
 
