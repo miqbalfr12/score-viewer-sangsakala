@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     // Ambil antrean langsung dari sangsakala-api (PostgreSQL SSOT)
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-    const apiRes = await fetch(`${API_URL}/queue?status=PENDING`, { cache: "no-store" });
+    const apiRes = await fetch(`${API_URL}/queue?status=PENDING&_t=${Date.now()}`, { cache: "no-store" });
     if (!apiRes.ok) {
       return NextResponse.json(
         { success: false, message: `sangsakala-api error: HTTP ${apiRes.status}` },

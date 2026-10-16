@@ -38,13 +38,33 @@ export async function POST(request: Request) {
 
     if (apiRes.ok && apiData.success) {
       const socketUrl = process.env.INTERNAL_SOCKET_URL || process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3002';
+      const socketPayload = {
+        isQueueUpdate: true,
+        kategori,
+        queueId: apiData.id,
+        idPeserta,
+        namaPeserta: body.namaPeserta,
+        tahapan: body.tahapan,
+        superseded: apiData.superseded || false,
+        timestamp: new Date().toISOString(),
+      };
+
+      fetch(`${socketUrl}/notify-queue`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-socket-secret': process.env.SOCKET_SECRET || 'SANGSAKALA_SECRET',
+        },
+        body: JSON.stringify(socketPayload),
+      }).catch(() => {});
+
       fetch(`${socketUrl}/clear-cache`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'x-socket-secret': process.env.SOCKET_SECRET || 'SANGSAKALA_SECRET',
         },
-        body: JSON.stringify({ kategori }),
+        body: JSON.stringify(socketPayload),
       }).catch(() => {});
 
       return NextResponse.json({

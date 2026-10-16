@@ -315,9 +315,14 @@ export default function DataEntryPage() {
       setQueue((prevQueue) => prevQueue.filter((q) => getQueueItemKey(q) !== targetKey));
     });
 
-    newSocket.on("queue_added", () => {
+    const handleQueueChange = () => {
       fetchQueue(undefined, true);
-    });
+    };
+
+    newSocket.on("queue_added", handleQueueChange);
+    newSocket.on("new_queue_item", handleQueueChange);
+    newSocket.on("queue_updated", handleQueueChange);
+    newSocket.on("livescore_updated", handleQueueChange);
 
     return () => {
       newSocket.disconnect();
@@ -378,7 +383,9 @@ export default function DataEntryPage() {
     if (!silent) setLoading(true);
     const currentPin = pin || sessionStorage.getItem("panitia_pin");
     try {
-      const res = await fetch(`/api/get-score-queue?pin=${currentPin}`);
+      const res = await fetch(`/api/get-score-queue?pin=${currentPin}&_t=${Date.now()}`, {
+        cache: "no-store",
+      });
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
@@ -387,6 +394,36 @@ export default function DataEntryPage() {
             return !deletedRowsRef.current.has(key);
           });
           setQueue(filteredData);
+
+          // 🚀 Sinkronisasi Instan jika item yang sedang aktif di-supersede oleh runner (retake / rambahan baru)
+          setSelectedItem((currentSelected: any) => {
+            if (!currentSelected) return null;
+            const currentKey = getQueueItemKey(currentSelected);
+            const currentPartId = currentSelected["ID Peserta"] || currentSelected.uniqueId || currentSelected.participantId;
+
+            const updatedItem = filteredData.find((item: any) => {
+              const itemPartId = item["ID Peserta"] || item.uniqueId || item.participantId;
+              return getQueueItemKey(item) === currentKey || (currentPartId && itemPartId === currentPartId);
+            });
+
+            if (updatedItem) {
+              const oldPhoto = currentSelected["URL Foto"] || currentSelected.photoUrl;
+              const newPhoto = updatedItem["URL Foto"] || updatedItem.photoUrl;
+              const oldTahapan = currentSelected["Tahapan"] || currentSelected.tahapan;
+              const newTahapan = updatedItem["Tahapan"] || updatedItem.tahapan;
+
+              if (oldPhoto !== newPhoto || oldTahapan !== newTahapan) {
+                toast.info(
+                  `Scorecard terbaru diterima untuk ${updatedItem["Nama Peserta"] || updatedItem["ID Peserta"]}! Foto diperbarui otomatis.`
+                );
+                return {
+                  ...currentSelected,
+                  ...updatedItem,
+                };
+              }
+            }
+            return currentSelected;
+          });
         }
       }
     } catch (err) {
@@ -395,6 +432,14 @@ export default function DataEntryPage() {
       if (!silent) setLoading(false);
     }
   };
+
+  // Reset loading & error status saat foto kartu skor berganti
+  useEffect(() => {
+    if (selectedItem?.["URL Foto"]) {
+      setImgLoading(true);
+      setImgError(false);
+    }
+  }, [selectedItem?.["URL Foto"]]);
 
   // Suara & TTS saat item dipilih
   useEffect(() => {
