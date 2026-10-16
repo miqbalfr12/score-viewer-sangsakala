@@ -921,7 +921,9 @@ export default function DataEntryPage() {
     const panitiaName = sessionStorage.getItem("panitia_nama") || "Panitia";
     const pin = sessionStorage.getItem("panitia_pin") || "";
     const rawTahapan = submittedItem["Tahapan"] || "";
-    const tahap = rawTahapan.toUpperCase().includes("ELIM") ? "ELIMINASI" : "KUALIFIKASI";
+    const isAduan = rawTahapan.toUpperCase().includes("ADUAN");
+    const isElim = rawTahapan.toUpperCase().includes("ELIM");
+    const tahap = isAduan ? rawTahapan : isElim ? "ELIMINASI" : "KUALIFIKASI";
 
     const uploadTask = async () => {
       try {
@@ -1267,8 +1269,15 @@ export default function DataEntryPage() {
 
             // Bersihkan teks rambahan yang membingungkan
             const rawTahap = item["Tahapan"] || "";
+            const isAduan = rawTahap.toUpperCase().includes("ADUAN");
             const isElim = rawTahap.toUpperCase().includes("ELIM");
-            const tahapLabel = isElim ? "ELIMINASI" : "KUALIFIKASI";
+            let tahapLabel = "KUALIFIKASI";
+            if (isAduan) {
+              const matchRound = rawTahap.match(/aduan\s*-\s*([^-|]+)/i);
+              tahapLabel = matchRound && matchRound[1] ? `ADUAN (${matchRound[1].trim()})` : "ADUAN";
+            } else if (isElim) {
+              tahapLabel = "ELIMINASI";
+            }
 
             // Target koreksi jika ada
             const isCheckAll =
@@ -1330,6 +1339,10 @@ export default function DataEntryPage() {
                     className={
                       isRunnerAdmin
                         ? "text-amber-300 font-bold flex items-center gap-1"
+                        : isAduan
+                        ? "text-purple-400 font-bold flex items-center gap-1"
+                        : isElim
+                        ? "text-amber-400 font-semibold"
                         : "text-blue-400 font-semibold"
                     }>
                     {tahapLabel}
@@ -1508,7 +1521,16 @@ export default function DataEntryPage() {
                 <div>
                   <p className="text-[11px] text-gray-400">Babak & Panah</p>
                   <p className="font-bold text-xs text-amber-400">
-                    {String(selectedItem["Tahapan"] || "").toUpperCase().includes("ELIM") ? "ELIMINASI" : "KUALIFIKASI"}
+                    {(() => {
+                      const t = String(selectedItem["Tahapan"] || "");
+                      const upperT = t.toUpperCase();
+                      if (upperT.includes("ADUAN")) {
+                        const m = t.match(/aduan\s*-\s*([^-|]+)/i);
+                        return m && m[1] ? `ADUAN - ${m[1].trim()}` : "ADUAN";
+                      }
+                      if (upperT.includes("ELIM")) return "ELIMINASI";
+                      return "KUALIFIKASI";
+                    })()}
                   </p>
                   <p className="text-[11px] text-gray-400">{numArrows} Anak Panah</p>
                 </div>
