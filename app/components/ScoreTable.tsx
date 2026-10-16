@@ -26,6 +26,7 @@ export type PesertaData = {
  shootoffScore?: string | null;
  shootoffClosest?: boolean;
  isShootoffDone?: boolean;
+ isShootoffWinner?: boolean;
  needsShootoff?: boolean;
  shootoffNotes?: string | null;
  fotoCutoutUrl?: string | null;

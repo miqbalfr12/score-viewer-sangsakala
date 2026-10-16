@@ -110,7 +110,15 @@ export default async function Home({ searchParams }: Props) {
   }
 
   if (!tabAktif) {
-    tabAktif = showKualifikasi ? "kualifikasi" : "daftarpeserta";
+    if (showAduan) {
+      tabAktif = "aduan";
+    } else if (showEliminasi) {
+      tabAktif = "eliminasi";
+    } else if (showKualifikasi) {
+      tabAktif = "kualifikasi";
+    } else {
+      tabAktif = "daftarpeserta";
+    }
   }
 
   return (

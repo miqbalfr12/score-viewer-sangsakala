@@ -43,6 +43,40 @@ function hasParticipantScored(p?: PesertaData | null): boolean {
   return false;
 }
 
+function isParticipantInShootoff(p?: PesertaData | null): boolean {
+  if (!p) return false;
+  const rankStr = String(p.rank ?? "").trim().toUpperCase();
+  if (rankStr === "SO") return true;
+  if (p.needsShootoff && !p.isShootoffDone) return true;
+  return false;
+}
+
+function areParticipantsTied(a?: PesertaData | null, b?: PesertaData | null): boolean {
+  if (!a || !b) return false;
+  if (!hasParticipantScored(a) || !hasParticipantScored(b)) return false;
+
+  // Jika salah satu sudah menyelesaikan Shoot-Off
+  if (a.isShootoffDone || b.isShootoffDone) return false;
+  if (a.shootoffScore || b.shootoffScore) return false;
+  if (a.isShootoffWinner !== undefined && b.isShootoffWinner !== undefined && a.isShootoffWinner !== b.isShootoffWinner) return false;
+  if (a.shootoffClosest || b.shootoffClosest) return false;
+
+  const scoreA = typeof a.totalSkor === "number" ? a.totalSkor : parseInt(String(a.totalSkor || "0").replace(/\D/g, ""), 10);
+  const scoreB = typeof b.totalSkor === "number" ? b.totalSkor : parseInt(String(b.totalSkor || "0").replace(/\D/g, ""), 10);
+
+  if (isNaN(scoreA) || isNaN(scoreB) || scoreA <= 0 || scoreB <= 0) return false;
+
+  const plusA = Number(a.jmlPlus ?? 0);
+  const plusB = Number(b.jmlPlus ?? 0);
+  const s6A = Number(a.jml6 ?? 0);
+  const s6B = Number(b.jml6 ?? 0);
+  const s5A = Number(a.jml5 ?? 0);
+  const s5B = Number(b.jml5 ?? 0);
+
+  // Regulasi FESPATI: Seri mutlak jika Total Skor, Jml +, Jml 6, dan Jml 5 sama persis
+  return scoreA === scoreB && plusA === plusB && s6A === s6B && s5A === s5B;
+}
+
 export default function PodiumDisplay({ data, activeTab, apiBase }: Props) {
   const resolvedApiBase =
     apiBase ||
@@ -75,28 +109,61 @@ export default function PodiumDisplay({ data, activeTab, apiBase }: Props) {
       if (!p1 && data.length >= 1 && hasParticipantScored(data[0])) p1 = data[0];
       if (!p2 && data.length >= 2 && p1 !== data[1] && hasParticipantScored(data[1])) p2 = data[1];
       if (!p3 && data.length >= 3 && p1 !== data[2] && p2 !== data[2] && hasParticipantScored(data[2])) p3 = data[2];
+
+      const validP1 = p1 && hasParticipantScored(p1) && !isParticipantInShootoff(p1) ? p1 : undefined;
+      const validP2 = p2 && hasParticipantScored(p2) && !isParticipantInShootoff(p2) ? p2 : undefined;
+      const validP3 = p3 && hasParticipantScored(p3) && !isParticipantInShootoff(p3) ? p3 : undefined;
+
+      // Jika match final aduan seri dan butuh SO: jangan tampilkan juara 1 & 2
+      const finalIsTied = validP1 && validP2 && areParticipantsTied(validP1, validP2);
+      const pos1Final = finalIsTied ? undefined : validP1;
+      const pos2Final = finalIsTied ? undefined : validP2;
+
+      return { pos1: pos1Final, pos2: pos2Final, pos3: validP3 };
     } else {
       // kualifikasi & eliminasi (already sorted by rank):
-      // Hanya ambil atlet jika mereka sudah memiliki skor yang valid
-      if (data.length >= 1 && hasParticipantScored(data[0])) p1 = data[0];
-      if (data.length >= 2 && hasParticipantScored(data[1])) p2 = data[1];
-      if (data.length >= 3 && hasParticipantScored(data[2])) p3 = data[2];
+      const scoredList = data.filter(hasParticipantScored);
+      if (scoredList.length === 0) return null;
+
+      const rawP1 = scoredList[0];
+      const rawP2 = scoredList.length >= 2 ? scoredList[1] : undefined;
+      const rawP3 = scoredList.length >= 3 ? scoredList[2] : undefined;
+      const rawP4 = scoredList.length >= 4 ? scoredList[3] : undefined;
+
+      // Evaluasi status Shoot-Off (SO) atau seri antar peringkat berdampingan
+      const p1InSO = isParticipantInShootoff(rawP1) || (rawP2 && areParticipantsTied(rawP1, rawP2));
+      const p2InSO =
+        isParticipantInShootoff(rawP2) ||
+        (rawP1 && areParticipantsTied(rawP1, rawP2)) ||
+        (rawP3 && areParticipantsTied(rawP2, rawP3));
+      const p3InSO =
+        isParticipantInShootoff(rawP3) ||
+        (rawP2 && areParticipantsTied(rawP2, rawP3)) ||
+        (rawP4 && areParticipantsTied(rawP3, rawP4));
+
+      const pos1 = !p1InSO ? rawP1 : undefined;
+      const pos2 = !p2InSO ? rawP2 : undefined;
+      const pos3 = !p3InSO ? rawP3 : undefined;
+
+      return { pos1, pos2, pos3 };
     }
-
-    // Jika atlet peringkat 1 pun belum memiliki skor, jangan tampilkan podium sama sekali
-    if (!p1 || !hasParticipantScored(p1)) return null;
-
-    // Filter p2 dan p3 agar hanya masuk jika sudah memiliki skor valid
-    const finalPos2 = hasParticipantScored(p2) ? p2 : undefined;
-    const finalPos3 = hasParticipantScored(p3) ? p3 : undefined;
-
-    return { pos1: p1, pos2: finalPos2, pos3: finalPos3 };
   }, [data, activeTab]);
 
-  if (!podiumData) return null;
+  const activeCards = useMemo(() => {
+    if (!podiumData) return [];
+    const list: Array<{ pos: 1 | 2 | 3; peserta: PesertaData }> = [];
+    if (podiumData.pos1) list.push({ pos: 1, peserta: podiumData.pos1 });
+    if (podiumData.pos2) list.push({ pos: 2, peserta: podiumData.pos2 });
+    if (podiumData.pos3) list.push({ pos: 3, peserta: podiumData.pos3 });
+    return list;
+  }, [podiumData]);
 
-  const winnerCount = (podiumData.pos1 ? 1 : 0) + (podiumData.pos2 ? 1 : 0) + (podiumData.pos3 ? 1 : 0);
+  if (!podiumData || activeCards.length === 0) return null;
+
   const tabLabel = activeTab.toUpperCase();
+  const hasPendingShootoff =
+    (!podiumData.pos1 || !podiumData.pos2 || !podiumData.pos3) &&
+    data.some((p) => isParticipantInShootoff(p));
 
   return (
     <AnimatePresence>
@@ -117,54 +184,98 @@ export default function PodiumDisplay({ data, activeTab, apiBase }: Props) {
             </span>
           </div>
           <span className="text-white/25 font-mono text-[10px] tracking-widest hidden sm:inline-block">
-            {winnerCount === 1
-              ? "SYS.CHAMPION // PODIUM_STREAM"
-              : winnerCount === 2
+            {activeCards.length === 1
+              ? `SYS.PODIUM_${activeCards[0].pos} // PODIUM_STREAM`
+              : activeCards.length === 2
               ? "SYS.TOP_TWO // PODIUM_STREAM"
               : "SYS.TOP_THREE // PODIUM_STREAM"}
           </span>
         </div>
 
-        {/* DYNAMIC PODIUM: 1, 2, or 3 COLUMNS */}
+        {/* NOTICE JIKA TERDAPAT SHOOT-OFF YANG BELUM SELESAI */}
+        {hasPendingShootoff && (
+          <div className="flex items-center justify-center gap-2 px-3 py-1.5 mb-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-mono shadow-sm">
+            <span>🎯</span>
+            <span>
+              <strong>Shoot-Off Sedang Berlangsung:</strong> Posisi juara yang masih seri disembunyikan sementara hingga hasil resmi dicatat.
+            </span>
+          </div>
+        )}
+
+        {/* DYNAMIC PODIUM: 1, 2, or 3 CARDS */}
         <LayoutGroup id={`podium-${activeTab}`}>
-          {winnerCount === 1 && (
+          {activeCards.length === 1 && (
             <div className="flex justify-center max-w-xs sm:max-w-sm mx-auto pt-6 pb-2">
-              {/* Pos 1 (Gold - Solo Center) */}
               <motion.div layout className="w-full">
-                <PodiumCard position={1} peserta={podiumData.pos1} apiBase={resolvedApiBase} />
+                <PodiumCard
+                  position={activeCards[0].pos}
+                  peserta={activeCards[0].peserta}
+                  apiBase={resolvedApiBase}
+                  stage={activeTab}
+                />
               </motion.div>
             </div>
           )}
 
-          {winnerCount === 2 && (
-            <div className="grid grid-cols-2 gap-3 sm:gap-6 items-end max-w-2xl mx-auto pt-6 pb-2">
-              {/* Pos 2 (Silver - Left) */}
-              <motion.div layout className="w-full pb-3 sm:pb-4">
-                <PodiumCard position={2} peserta={podiumData.pos2!} apiBase={resolvedApiBase} />
-              </motion.div>
+          {activeCards.length === 2 && (() => {
+            // Urutkan agar posisi dengan angka lebih besar (peringkat lebih rendah, misal 2 atau 3) di kiri,
+            // dan posisi terbaik (peringkat lebih tinggi, misal 1 atau 2) di kanan (elevated jika posisi 1)
+            const sorted = [...activeCards].sort((a, b) => b.pos - a.pos);
+            const left = sorted[0];
+            const right = sorted[1];
+            return (
+              <div className="grid grid-cols-2 gap-3 sm:gap-6 items-end max-w-2xl mx-auto pt-6 pb-2">
+                <motion.div layout className="w-full pb-3 sm:pb-4">
+                  <PodiumCard
+                    position={left.pos}
+                    peserta={left.peserta}
+                    apiBase={resolvedApiBase}
+                    stage={activeTab}
+                  />
+                </motion.div>
 
-              {/* Pos 1 (Gold - Right, Elevated) */}
-              <motion.div layout className="w-full pb-0">
-                <PodiumCard position={1} peserta={podiumData.pos1} apiBase={resolvedApiBase} />
-              </motion.div>
-            </div>
-          )}
+                <motion.div layout className={`w-full ${right.pos === 1 ? "pb-0" : "pb-3 sm:pb-4"}`}>
+                  <PodiumCard
+                    position={right.pos}
+                    peserta={right.peserta}
+                    apiBase={resolvedApiBase}
+                    stage={activeTab}
+                  />
+                </motion.div>
+              </div>
+            );
+          })()}
 
-          {winnerCount >= 3 && (
+          {activeCards.length >= 3 && (
             <div className="grid grid-cols-3 gap-2.5 sm:gap-6 items-end max-w-4xl mx-auto pt-6 pb-2">
               {/* Pos 2 (Silver - Left) */}
               <motion.div layout className="w-full pb-3 sm:pb-4">
-                <PodiumCard position={2} peserta={podiumData.pos2!} apiBase={resolvedApiBase} />
+                <PodiumCard
+                  position={2}
+                  peserta={podiumData.pos2!}
+                  apiBase={resolvedApiBase}
+                  stage={activeTab}
+                />
               </motion.div>
 
               {/* Pos 1 (Gold - Center, Elevated) */}
               <motion.div layout className="w-full pb-0">
-                <PodiumCard position={1} peserta={podiumData.pos1} apiBase={resolvedApiBase} />
+                <PodiumCard
+                  position={1}
+                  peserta={podiumData.pos1!}
+                  apiBase={resolvedApiBase}
+                  stage={activeTab}
+                />
               </motion.div>
 
               {/* Pos 3 (Bronze - Right) */}
               <motion.div layout className="w-full pb-3 sm:pb-4">
-                <PodiumCard position={3} peserta={podiumData.pos3!} apiBase={resolvedApiBase} />
+                <PodiumCard
+                  position={3}
+                  peserta={podiumData.pos3!}
+                  apiBase={resolvedApiBase}
+                  stage={activeTab}
+                />
               </motion.div>
             </div>
           )}
@@ -172,7 +283,6 @@ export default function PodiumDisplay({ data, activeTab, apiBase }: Props) {
 
         {/* SUBTLE GRADIENT SEPARATOR */}
         <div className="w-full h-px mt-8 bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-
       </motion.section>
     </AnimatePresence>
   );

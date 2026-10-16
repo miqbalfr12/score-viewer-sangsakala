@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { TacticalOutline } from "./TacticalOutline";
 
 function getCategoryOrderRank(val: string): number {
@@ -52,12 +52,17 @@ export default function CategorySwitcher({
   categories?: Array<{ slug: string; name: string; participantCount?: number }>;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
   const handleCategoryChange = (kunci: string) => {
     if (kunci === activeKategori) return; // do nothing if same
+    const eventParam = searchParams.get("event") || searchParams.get("eventSlug");
+    const query = new URLSearchParams();
+    query.set("kategori", kunci);
+    if (eventParam) query.set("event", eventParam);
     startTransition(() => {
-      router.push(`/?kategori=${kunci}`, { scroll: false });
+      router.push(`/?${query.toString()}`, { scroll: false });
     });
   };
 

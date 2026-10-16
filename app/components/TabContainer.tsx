@@ -37,14 +37,32 @@ export default function TabContainer({
 
   // Sinkronisasi state jika URL berubah (misal tombol Back atau ganti Kategori)
   useEffect(() => {
-    const tabFromUrl = searchParams.get("tab") || initialTab;
-    setActiveTab(tabFromUrl);
-  }, [searchParams, initialTab]);
+    const tabFromUrl = searchParams.get("tab");
+    if (tabFromUrl) {
+      setActiveTab(tabFromUrl);
+    } else {
+      // Bebas variabel tab -> buka otomatis tab paling kanan yang sudah dibuka/aktif
+      if (showAduan) {
+        setActiveTab("aduan");
+      } else if (showEliminasi) {
+        setActiveTab("eliminasi");
+      } else if (showKualifikasi) {
+        setActiveTab("kualifikasi");
+      } else {
+        setActiveTab(initialTab || "daftarpeserta");
+      }
+    }
+  }, [searchParams, initialTab, showAduan, showEliminasi, showKualifikasi]);
 
   const handleTabClick = (tabId: string) => {
     setActiveTab(tabId);
     const currentCategory = searchParams.get("kategori") || kategoriAktif;
-    window.history.replaceState(null, "", `/?kategori=${currentCategory}&tab=${tabId}`);
+    const eventParam = searchParams.get("event") || searchParams.get("eventSlug");
+    const query = new URLSearchParams();
+    query.set("kategori", currentCategory);
+    if (eventParam) query.set("event", eventParam);
+    query.set("tab", tabId);
+    window.history.replaceState(null, "", `/?${query.toString()}`);
   };
 
   const aduanParsedData = React.useMemo(() => {

@@ -9,7 +9,25 @@ type Props = {
   position: 1 | 2 | 3;
   peserta: PesertaData;
   apiBase: string; // e.g. "https://api.sangsakala.com"
+  stage?: "kualifikasi" | "eliminasi" | "aduan";
 };
+
+function getBadgeLabel(position: 1 | 2 | 3, stage: "kualifikasi" | "eliminasi" | "aduan" = "aduan"): string {
+  if (stage === "kualifikasi") {
+    if (position === 1) return "GOLD // TOP SEED";
+    if (position === 2) return "SILVER // 2ND SEED";
+    return "BRONZE // 3RD SEED";
+  }
+  if (stage === "eliminasi") {
+    if (position === 1) return "GOLD // ELIMINATION WINNER";
+    if (position === 2) return "SILVER // 2ND ELIMINATOR";
+    return "BRONZE // 3RD ELIMINATOR";
+  }
+  // aduan: Real Champion
+  if (position === 1) return "GOLD // CHAMPION";
+  if (position === 2) return "SILVER // RUNNER-UP";
+  return "BRONZE // 3RD PLACE";
+}
 
 // Tactical vector silhouette for archers without photo
 function ArcherSilhouette({ className }: { className?: string }) {
@@ -121,7 +139,7 @@ function resolveMediaUrl(url?: string | null, apiBase: string = ""): string | nu
   return `${cleanBase}${cleanPath}`;
 }
 
-export default function PodiumCard({ position, peserta, apiBase }: Props) {
+export default function PodiumCard({ position, peserta, apiBase, stage }: Props) {
   const theme = POSITION_THEMES[position];
   const [cutoutFailed, setCutoutFailed] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -200,7 +218,7 @@ export default function PodiumCard({ position, peserta, apiBase }: Props) {
         <div className="relative z-10 flex items-center justify-between text-[9px] sm:text-[10px] font-mono tracking-wider">
           <span className={`${theme.textColor} font-bold flex items-center gap-1.5`}>
             <span className="inline-block w-1 h-1 bg-current" />
-            {theme.badgeLabel}
+            {getBadgeLabel(position, stage)}
           </span>
           <span className="text-white/30 hidden sm:inline-block">RANK.{theme.label}</span>
         </div>
