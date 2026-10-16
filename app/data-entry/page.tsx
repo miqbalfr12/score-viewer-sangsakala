@@ -410,15 +410,25 @@ export default function DataEntryPage() {
     idPeserta: string,
     kategori: string,
     tahapan: string,
-    targetRambahan?: number | "ALL" | null
+    targetRambahan?: number | "ALL" | null,
+    queueArrowCount?: number | null
   ) => {
     setIsLoadingScores(true);
     try {
       const pin = sessionStorage.getItem("panitia_pin") || "";
+      let eventSlug: string | null = null;
+      if (typeof window !== "undefined") {
+        const hostname = window.location.hostname;
+        const parts = hostname.split(".");
+        if (parts.length > 2 && parts[0] !== "www" && parts[0] !== "admin" && parts[0] !== "api") {
+          eventSlug = parts[0];
+        }
+      }
+      const eventQuery = eventSlug ? `&eventSlug=${encodeURIComponent(eventSlug)}` : "";
       const res = await fetch(
         `/api/participant-scores?idPeserta=${encodeURIComponent(idPeserta)}&kategori=${encodeURIComponent(
           kategori
-        )}&tahapan=${encodeURIComponent(tahapan)}&pin=${pin}`
+        )}&tahapan=${encodeURIComponent(tahapan)}&pin=${pin}${eventQuery}`
       );
       const data = await res.json();
 
@@ -427,7 +437,8 @@ export default function DataEntryPage() {
         setParticipantScores(fetchedRambahans);
 
         const totalR = data.numRambahan || 6;
-        const totalA = data.numArrows || 6;
+        // Prioritas jumlah panah: Hasil scan QR fisik dari antrean jika ada, atau konfigurasi dinamis kategori dari database
+        const totalA = (queueArrowCount && queueArrowCount > 0) ? queueArrowCount : (data.numArrows || 6);
         setNumRambahans(totalR);
         setNumArrows(totalA);
 
@@ -526,12 +537,20 @@ export default function DataEntryPage() {
       });
     }
 
+    // Deteksi jumlah panah fisik dari QR code / antrean
+    const rawArrowCount = item["Arrow"] || item.arrowCount || item["Arrow Count"] || item["Jumlah Panah"];
+    let queueArrow: number | null = null;
+    if (rawArrowCount && !isNaN(Number(rawArrowCount)) && Number(rawArrowCount) > 0) {
+      queueArrow = Number(rawArrowCount);
+    }
+
     // Ambil matriks seluruh rambahan dari server
     loadParticipantScores(
       item["ID Peserta"] || item.idPeserta || item.uniqueId,
       item["Kategori"] || item.kategori,
       item["Tahapan"] || "KUALIFIKASI",
-      targetR
+      targetR,
+      queueArrow
     );
   };
 

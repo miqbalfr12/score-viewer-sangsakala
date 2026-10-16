@@ -10,6 +10,8 @@ export async function GET(req: Request) {
     const idPeserta = searchParams.get("idPeserta") || "";
     const kategori = searchParams.get("kategori") || "";
     const tahapan = searchParams.get("tahapan") || searchParams.get("tahap") || "KUALIFIKASI";
+    const eventParam = searchParams.get("event") || searchParams.get("eventSlug") || "";
+    const hostHeader = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
 
     // Verify access
     if (pin) {
@@ -30,11 +32,19 @@ export async function GET(req: Request) {
     }
 
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
-    const targetUrl = `${API_URL}/scores/participant?idPeserta=${encodeURIComponent(
+    let targetUrl = `${API_URL}/scores/participant?idPeserta=${encodeURIComponent(
       idPeserta
     )}&kategori=${encodeURIComponent(kategori)}&tahapan=${encodeURIComponent(tahapan)}`;
+    if (eventParam) {
+      targetUrl += `&event=${encodeURIComponent(eventParam)}`;
+    }
 
-    const res = await fetch(targetUrl, { cache: "no-store" });
+    const res = await fetch(targetUrl, {
+      cache: "no-store",
+      headers: {
+        "x-forwarded-host": hostHeader,
+      },
+    });
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
       return NextResponse.json(
