@@ -5,6 +5,7 @@ import FadeIn from "./components/FadeIn";
 import LiveScoreSocket from "./components/LiveScoreSocket";
 import TacticalViewerHeader from "./components/TacticalViewerHeader";
 import { DEFAULT_CATEGORIES } from "@/lib/constants";
+import { normalizeTargetFace } from "@/lib/targetFace";
 import ScoreTable, { PesertaData, RambahanData } from "./components/ScoreTable";
 import TabContainer from "./components/TabContainer";
 import CategorySwitcher from "./components/CategorySwitcher";
@@ -48,6 +49,7 @@ export default async function Home({ searchParams }: Props) {
   const defaultCat = DEFAULT_CATEGORIES.find((c) => c.slug === kategoriAktif);
   let currentCategoryName = defaultCat ? defaultCat.name : kategoriAktif.toUpperCase();
 
+  let targetFaceType = normalizeTargetFace(kategoriAktif);
   let parsedPesertaData: PesertaData[] = [];
   let parsedPendaftarData: PendaftarData[] = [];
   let parsedEliminasiData: PesertaData[] = [];
@@ -84,6 +86,7 @@ export default async function Home({ searchParams }: Props) {
         showKualifikasi = Boolean(json.category.showKualifikasi);
         showEliminasi = Boolean(json.category.showEliminasi);
         showAduan = Boolean(json.category.showAduan);
+        targetFaceType = normalizeTargetFace(json.category?.targetFaceType || json.category?.target_face_type || kategoriAktif);
 
         if (Array.isArray(json.categories) && json.categories.length > 0) {
           dynamicCategories = json.categories.map((c: any) => ({
@@ -186,6 +189,7 @@ export default async function Home({ searchParams }: Props) {
                 parsedPesertaData={parsedPesertaData}
                 parsedEliminasiData={parsedEliminasiData}
                 parsedAduanData={parsedAduanData}
+                targetFaceType={targetFaceType}
               />
             </div>
           );

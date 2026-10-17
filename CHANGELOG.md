@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.53.0] - 2026-10-17
+### Added
+- feat(data-entry): dynamic keypad adapting to 5 target faces (RING_6, RING_5, MEGA_MENDUNG, RING_PUTA, PUTA)
+- feat(data-entry): anti-data-loss protection with strict await submission, input retention on network failure, and localStorage draft recovery
+- feat(viewer): adaptive tie-breaker columns and arrow display styling across all 5 target face types in ScoreTable and PodiumDisplay
+
 ## [2.52.9] - 2026-10-16
 ### Changed
 - fix(data-entry): deteksi babak aduan pada antrean, header dan submit skor

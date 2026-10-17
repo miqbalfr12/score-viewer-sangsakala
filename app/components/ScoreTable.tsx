@@ -3,6 +3,7 @@
 import React, {useState, useMemo} from "react";
 import { motion } from "framer-motion";
 import { TacticalOutline } from "./TacticalOutline";
+import { normalizeTargetFace, calculateLocalScoresDynamic } from "@/lib/targetFace";
 
 export type RambahanData = {
  nomor: number;
@@ -19,8 +20,16 @@ export type PesertaData = {
  evaluationTag?: string | null;
  totalSkor: string | number;
  jmlPlus?: number;
+ jml10?: number;
+ jml9?: number;
+ jml8?: number;
+ jml7?: number;
  jml6?: number;
  jml5?: number;
+ jml4?: number;
+ jml3?: number;
+ jml2?: number;
+ jml1?: number;
  rank: string | number;
  rambahanData: RambahanData[];
  shootoffScore?: string | null;
@@ -37,6 +46,7 @@ export type PesertaData = {
 type Props = {
  data: PesertaData[];
  title?: string;
+ targetFaceType?: string;
 };
 
 // Tipe data untuk menyimpan konfigurasi sorting
@@ -45,7 +55,7 @@ type SortConfig = {
  direction: "asc" | "desc";
 } | null;
 
-export default function ScoreTable({data, title}: Props) {
+export default function ScoreTable({data, title, targetFaceType}: Props) {
  // Simpan index asli agar row yang di-expand tidak tertukar saat urutan berubah
  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
  const [sortConfig, setSortConfig] = useState<SortConfig>({ key: "rank", direction: "asc" });
@@ -365,58 +375,119 @@ export default function ScoreTable({data, title}: Props) {
               <div className="relative bg-[#0B0E14] p-4 clip-chamfer-btn shadow-inner">
                <TacticalOutline variant="btn" className="text-white/10" />
                {(() => {
-                const countPlus = peserta.jmlPlus ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "+" || String(a).trim().toUpperCase() === "X").length, 0);
-                const count6 = peserta.jml6 ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "6").length, 0);
-                const count5 = peserta.jml5 ?? peserta.rambahanData.reduce((acc, r) => acc + (r.arrows || []).filter(a => String(a).trim() === "5").length, 0);
+                 const tf = normalizeTargetFace(targetFaceType);
+                 const allArrows = (peserta.rambahanData || []).flatMap((r) => r.arrows || []).map(String);
+                 const dynamicCalc = calculateLocalScoresDynamic(allArrows, tf);
+                 const countPlus = peserta.jmlPlus ?? dynamicCalc.jmlPlus;
+                 const count10 = peserta.jml10 ?? dynamicCalc.jml10;
+                 const count9 = peserta.jml9 ?? dynamicCalc.jml9;
+                 const count8 = peserta.jml8 ?? dynamicCalc.jml8;
+                 const count6 = peserta.jml6 ?? dynamicCalc.jml6;
+                 const count5 = peserta.jml5 ?? dynamicCalc.jml5;
+                 const count4 = peserta.jml4 ?? dynamicCalc.jml4;
+                 const count2 = peserta.jml2 ?? dynamicCalc.jml2;
+                 const count1 = peserta.jml1 ?? dynamicCalc.jml1;
 
-                return (
-                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b border-white/10 pb-3">
-                  <div>
-                   <div className="text-[10px] font-mono text-[#FF4655] tracking-widest uppercase">// TELEMETRY_BREAKDOWN</div>
-                   <h3 className="font-display font-bold uppercase text-white text-base">
-                    {title || "Kualifikasi"} — {peserta.nama}
-                   </h3>
-                  </div>
+                 return (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b border-white/10 pb-3">
+                   <div>
+                    <div className="text-[10px] font-mono text-[#FF4655] tracking-widest uppercase">// TELEMETRY_BREAKDOWN</div>
+                    <h3 className="font-display font-bold uppercase text-white text-base">
+                     {title || "Kualifikasi"} — {peserta.nama}
+                    </h3>
+                   </div>
 
-                  {/* Tie-breaker badges: Total, Jml +, Jml 6, Jml 5, Shoot-Off */}
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                   <span className="relative bg-[#FF4655]/15 text-[#FF4655] font-bold px-2.5 py-1 clip-chamfer-btn shadow-xs">
-                    <TacticalOutline variant="btn" className="text-[#FF4655]/40" />
-                    <span className="relative z-10">TOTAL: {peserta.totalSkor || "0"}</span>
-                   </span>
-                   <span className="relative bg-amber-500/15 text-amber-300 font-bold px-2.5 py-1 clip-chamfer-btn shadow-xs flex items-center gap-1">
-                    <TacticalOutline variant="btn" className="text-amber-500/40" />
-                    <span className="relative z-10 flex items-center gap-1"><span>🎯 (+):</span> <span>{countPlus}</span></span>
-                   </span>
-                   <span className="relative bg-blue-500/15 text-blue-300 font-bold px-2.5 py-1 clip-chamfer-btn">
-                    <TacticalOutline variant="btn" className="text-blue-500/40" />
-                    <span className="relative z-10">(6): {count6}</span>
-                   </span>
-                   <span className="relative bg-emerald-500/15 text-emerald-300 font-bold px-2.5 py-1 clip-chamfer-btn">
-                    <TacticalOutline variant="btn" className="text-emerald-500/40" />
-                    <span className="relative z-10">(5): {count5}</span>
-                   </span>
-                   {peserta.isShootoffDone && peserta.shootoffScore && (
-                    <span className="relative bg-amber-500/20 text-amber-200 font-bold px-2.5 py-1 clip-chamfer-btn flex items-center gap-1.5">
-                     <TacticalOutline variant="btn" className="text-amber-500/50" />
-                     <span className="relative z-10 flex items-center gap-1.5">
-                      <span>🎯 SO:</span>
-                      <span className="font-extrabold text-amber-300">{peserta.shootoffScore}</span>
-                      {peserta.shootoffClosest && (
-                       <span className="text-[9px] bg-amber-400 text-black px-1 rounded font-black uppercase">
-                        Closest
-                       </span>
-                      )}
-                      {peserta.shootoffNotes && (
-                       <span className="text-[10px] text-amber-400/80 italic font-normal">({peserta.shootoffNotes})</span>
-                      )}
-                     </span>
+                   {/* Tie-breaker badges dinamis adaptif 5 target face */}
+                   <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                    <span className="relative bg-[#FF4655]/15 text-[#FF4655] font-bold px-2.5 py-1 clip-chamfer-btn shadow-xs">
+                     <TacticalOutline variant="btn" className="text-[#FF4655]/40" />
+                     <span className="relative z-10">TOTAL: {peserta.totalSkor || "0"}</span>
                     </span>
-                   )}
+
+                    {tf === "MEGA_MENDUNG" ? (
+                     <>
+                      <span className="relative bg-amber-500/15 text-amber-300 font-bold px-2.5 py-1 clip-chamfer-btn shadow-xs flex items-center gap-1">
+                       <TacticalOutline variant="btn" className="text-amber-500/40" />
+                       <span className="relative z-10 flex items-center gap-1"><span>🎯 (10):</span> <span>{count10}</span></span>
+                      </span>
+                      <span className="relative bg-yellow-500/15 text-yellow-300 font-bold px-2.5 py-1 clip-chamfer-btn">
+                       <TacticalOutline variant="btn" className="text-yellow-500/40" />
+                       <span className="relative z-10">(9): {count9}</span>
+                      </span>
+                      <span className="relative bg-red-500/15 text-red-300 font-bold px-2.5 py-1 clip-chamfer-btn">
+                       <TacticalOutline variant="btn" className="text-red-500/40" />
+                       <span className="relative z-10">(8): {count8}</span>
+                      </span>
+                     </>
+                    ) : tf === "RING_PUTA" ? (
+                     <>
+                      <span className="relative bg-emerald-500/15 text-emerald-300 font-bold px-2.5 py-1 clip-chamfer-btn shadow-xs flex items-center gap-1">
+                       <TacticalOutline variant="btn" className="text-emerald-500/40" />
+                       <span className="relative z-10 flex items-center gap-1"><span>🎯 (2):</span> <span>{count2}</span></span>
+                      </span>
+                      <span className="relative bg-blue-500/15 text-blue-300 font-bold px-2.5 py-1 clip-chamfer-btn">
+                       <TacticalOutline variant="btn" className="text-blue-500/40" />
+                       <span className="relative z-10">(1): {count1}</span>
+                      </span>
+                     </>
+                    ) : tf === "PUTA" ? (
+                     <span className="relative bg-emerald-500/15 text-emerald-300 font-bold px-2.5 py-1 clip-chamfer-btn shadow-xs flex items-center gap-1">
+                      <TacticalOutline variant="btn" className="text-emerald-500/40" />
+                      <span className="relative z-10 flex items-center gap-1"><span>🎯 Kena (1):</span> <span>{count1}</span></span>
+                     </span>
+                    ) : tf === "RING_5" ? (
+                     <>
+                      <span className="relative bg-amber-500/15 text-amber-300 font-bold px-2.5 py-1 clip-chamfer-btn shadow-xs flex items-center gap-1">
+                       <TacticalOutline variant="btn" className="text-amber-500/40" />
+                       <span className="relative z-10 flex items-center gap-1"><span>🎯 (+):</span> <span>{countPlus}</span></span>
+                      </span>
+                      <span className="relative bg-emerald-500/15 text-emerald-300 font-bold px-2.5 py-1 clip-chamfer-btn">
+                       <TacticalOutline variant="btn" className="text-emerald-500/40" />
+                       <span className="relative z-10">(5): {count5}</span>
+                      </span>
+                      <span className="relative bg-blue-500/15 text-blue-300 font-bold px-2.5 py-1 clip-chamfer-btn">
+                       <TacticalOutline variant="btn" className="text-blue-500/40" />
+                       <span className="relative z-10">(4): {count4}</span>
+                      </span>
+                     </>
+                    ) : (
+                     <>
+                      <span className="relative bg-amber-500/15 text-amber-300 font-bold px-2.5 py-1 clip-chamfer-btn shadow-xs flex items-center gap-1">
+                       <TacticalOutline variant="btn" className="text-amber-500/40" />
+                       <span className="relative z-10 flex items-center gap-1"><span>🎯 (+):</span> <span>{countPlus}</span></span>
+                      </span>
+                      <span className="relative bg-blue-500/15 text-blue-300 font-bold px-2.5 py-1 clip-chamfer-btn">
+                       <TacticalOutline variant="btn" className="text-blue-500/40" />
+                       <span className="relative z-10">(6): {count6}</span>
+                      </span>
+                      <span className="relative bg-emerald-500/15 text-emerald-300 font-bold px-2.5 py-1 clip-chamfer-btn">
+                       <TacticalOutline variant="btn" className="text-emerald-500/40" />
+                       <span className="relative z-10">(5): {count5}</span>
+                      </span>
+                     </>
+                    )}
+
+                    {peserta.isShootoffDone && peserta.shootoffScore && (
+                     <span className="relative bg-amber-500/20 text-amber-200 font-bold px-2.5 py-1 clip-chamfer-btn flex items-center gap-1.5">
+                      <TacticalOutline variant="btn" className="text-amber-500/50" />
+                      <span className="relative z-10 flex items-center gap-1.5">
+                       <span>🎯 SO:</span>
+                       <span className="font-extrabold text-amber-300">{peserta.shootoffScore}</span>
+                       {peserta.shootoffClosest && (
+                        <span className="text-[9px] bg-amber-400 text-black px-1 rounded font-black uppercase">
+                         Closest
+                        </span>
+                       )}
+                       {peserta.shootoffNotes && (
+                        <span className="text-[10px] text-amber-400/80 italic font-normal">({peserta.shootoffNotes})</span>
+                       )}
+                      </span>
+                     </span>
+                    )}
+                   </div>
                   </div>
-                 </div>
-                );
-               })()}
+                 );
+                })()}
 
                {peserta.rambahanData.length > 0 ? (() => {
                 const maxArrows = Math.max(
@@ -457,33 +528,45 @@ export default function ScoreTable({data, title}: Props) {
                       {arrowHeaders.map((_, aIdx) => {
                        const score = rambahan.arrows?.[aIdx];
                        const strScore = score !== undefined && score !== null && score !== "" ? String(score).trim() : "-";
-                       const isPlus = strScore === "+" || strScore.toUpperCase() === "X";
-                       const is6 = strScore === "6";
-                       const is5 = strScore === "5";
-                       const isMiss = strScore.toUpperCase() === "M";
+                        const tf = normalizeTargetFace(targetFaceType);
+                        const isPlus = strScore === "+" || strScore.toUpperCase() === "X";
+                        const is10 = strScore === "10";
+                        const is6 = strScore === "6";
+                        const is5 = strScore === "5";
+                        const is2 = strScore === "2";
+                        const is1 = strScore === "1";
+                        const isMiss = strScore.toUpperCase() === "M";
 
-                       return (
-                        <td
-                         key={aIdx}
-                         className={`p-2 border border-white/10 text-center whitespace-nowrap ${
-                          isPlus
-                           ? "bg-amber-500/20 text-amber-300 font-extrabold"
-                           : is6
-                           ? "text-blue-400 font-bold bg-blue-500/10"
-                           : is5
-                           ? "text-emerald-400 font-bold bg-emerald-500/10"
-                           : isMiss
-                           ? "text-white/30 italic"
-                           : "text-white/80"
-                         }`}>
-                         {isPlus ? (
-                          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-400 text-black font-extrabold text-[11px]">
-                           + (6)
-                          </span>
-                         ) : (
-                          strScore
-                         )}
-                        </td>
+                        return (
+                         <td
+                          key={aIdx}
+                          className={`p-2 border border-white/10 text-center whitespace-nowrap ${
+                           isPlus || (is10 && tf === "MEGA_MENDUNG")
+                            ? "bg-amber-500/20 text-amber-300 font-extrabold"
+                            : is6
+                            ? "text-blue-400 font-bold bg-blue-500/10"
+                            : is5
+                            ? "text-emerald-400 font-bold bg-emerald-500/10"
+                            : is2 && tf === "RING_PUTA"
+                            ? "text-emerald-400 font-bold bg-emerald-500/10"
+                            : is1 && (tf === "PUTA" || tf === "RING_PUTA")
+                            ? "text-blue-400 font-bold bg-blue-500/10"
+                            : isMiss
+                            ? "text-white/30 italic"
+                            : "text-white/80"
+                          }`}>
+                          {isPlus ? (
+                           <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-400 text-black font-extrabold text-[11px]">
+                            + ({tf === "RING_5" ? "5" : "6"})
+                           </span>
+                          ) : is10 && tf === "MEGA_MENDUNG" ? (
+                           <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-400 text-black font-extrabold text-[11px]">
+                            10
+                           </span>
+                          ) : (
+                           strScore
+                          )}
+                         </td>
                        );
                       })}
                       <td className="p-2 border border-white/10 text-center font-bold text-[#FF4655] bg-[#FF4655]/10">

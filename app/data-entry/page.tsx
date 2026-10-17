@@ -4,6 +4,14 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import { formatKategori } from "@/lib/format";
 import { toast } from "sonner";
 import { io, Socket } from "socket.io-client";
+import {
+  TargetFaceType,
+  normalizeTargetFace,
+  getKeypadButtons,
+  isKeyAllowed,
+  calculateLocalScoresDynamic,
+  getTieBreakerColumns,
+} from "@/lib/targetFace";
 
 interface RambahanRecord {
   rambahan: number;
@@ -62,29 +70,53 @@ export default function DataEntryPage() {
     speechSynthesis.speak(utterance);
   };
 
-  const parseLocalArrow = (arrow: string) => {
-    const str = String(arrow).trim().toUpperCase();
-    if (str === "+" || str === "X" || str === "10+") {
-      return { val: 6, isPlus: true, is6: false, is5: false };
-    }
-    const num = parseInt(str, 10);
-    if (!isNaN(num)) {
-      return { val: num, isPlus: false, is6: num === 6, is5: num === 5 };
-    }
-    return { val: 0, isPlus: false, is6: false, is5: false };
+  // Target Face & Error State
+  const [targetFaceType, setTargetFaceType] = useState<TargetFaceType>("RING_6");
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Local Draft Storage Helpers
+  const getDraftKey = (participantId: string, rambahan: number) =>
+    `sangsakala_draft_${participantId}_r${rambahan}`;
+
+  const saveDraft = (participantId: string, rambahan: number, inputs: string[]) => {
+    try {
+      if (typeof window !== "undefined" && participantId) {
+        const hasData = inputs.some((v) => v && v.trim() !== "");
+        const key = getDraftKey(participantId, rambahan);
+        if (hasData) {
+          localStorage.setItem(key, JSON.stringify({ inputs, updatedAt: Date.now() }));
+        } else {
+          localStorage.removeItem(key);
+        }
+      }
+    } catch (_) {}
+  };
+
+  const loadDraft = (participantId: string, rambahan: number): string[] | null => {
+    try {
+      if (typeof window !== "undefined" && participantId) {
+        const raw = localStorage.getItem(getDraftKey(participantId, rambahan));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed?.inputs)) return parsed.inputs;
+        }
+      }
+    } catch (_) {}
+    return null;
+  };
+
+  const clearDraftsForParticipant = (participantId: string, totalRambahans: number = 10) => {
+    try {
+      if (typeof window !== "undefined" && participantId) {
+        for (let r = 1; r <= totalRambahans; r++) {
+          localStorage.removeItem(getDraftKey(participantId, r));
+        }
+      }
+    } catch (_) {}
   };
 
   const calculateLocalScores = (scores: string[]) => {
-    let total = 0, jmlPlus = 0, jml6 = 0, jml5 = 0;
-    for (const s of scores) {
-      if (!s || s.trim() === "") continue;
-      const calc = parseLocalArrow(s);
-      total += calc.val;
-      if (calc.isPlus) jmlPlus++;
-      if (calc.is6) jml6++;
-      if (calc.is5) jml5++;
-    }
-    return { total, jmlPlus, jml6, jml5 };
+    return calculateLocalScoresDynamic(scores, targetFaceType);
   };
 
   // Auth state
@@ -478,6 +510,14 @@ export default function DataEntryPage() {
       const data = await res.json();
 
       if (data.success) {
+        const detectedTf = normalizeTargetFace(
+          data.targetFaceType ||
+          data.category?.targetFaceType ||
+          data.category?.target_face_type ||
+          kategori
+        );
+        setTargetFaceType(detectedTf);
+
         const fetchedRambahans: RambahanRecord[] = data.rambahans || [];
         setParticipantScores(fetchedRambahans);
 
@@ -501,18 +541,28 @@ export default function DataEntryPage() {
 
         setActiveRambahan(focusNum);
 
-        // Inisialisasi kotak panah untuk rambahan yang difokuskan
+        // Inisialisasi kotak panah untuk rambahan yang difokuskan:
+        // Prioritaskan draft lokal jika ada
+        const draft = idPeserta ? loadDraft(idPeserta, focusNum) : null;
         const targetRec = fetchedRambahans.find((r) => r.rambahan === focusNum);
-        if (targetRec && targetRec.isFilled && targetRec.scores.length > 0) {
+
+        if (draft && draft.some((v) => v && v.trim() !== "")) {
+          const filled = [...draft];
+          while (filled.length < totalA) filled.push("");
+          setArrowInputs(filled.slice(0, totalA));
+          setModifiedRambahans({ [focusNum]: filled.slice(0, totalA) });
+          toast.info(`Draft lokal Rambahan ${focusNum} dipulihkan.`);
+        } else if (targetRec && targetRec.isFilled && targetRec.scores.length > 0) {
           const filled = [...targetRec.scores];
           while (filled.length < totalA) filled.push("");
           setArrowInputs(filled.slice(0, totalA));
+          setModifiedRambahans({});
         } else {
           setArrowInputs(new Array(totalA).fill(""));
+          setModifiedRambahans({});
         }
 
         setActiveIndex(0);
-        setModifiedRambahans({});
       }
     } catch (err) {
       console.error("Gagal memuat rincian skor rambahan:", err);
@@ -535,6 +585,11 @@ export default function DataEntryPage() {
       });
     }
 
+    // Tentukan target face aktif
+    const rawTf = item.targetFaceType || item["Target Face"] || item.target_face_type;
+    const detectedTf = normalizeTargetFace(rawTf || item["Kategori"] || item.kategori);
+    setTargetFaceType(detectedTf);
+
     setSelectedItem(item);
     setZoomLevel(1);
     setRotation(0);
@@ -542,6 +597,7 @@ export default function DataEntryPage() {
     setImgLoading(true);
     setImgError(false);
     setSubmitMessage("");
+    setSubmitError(null);
     setIsSubmitting(false);
 
     // Deteksi target rambahan dari runner admin jika ada
@@ -603,27 +659,42 @@ export default function DataEntryPage() {
   const switchActiveRambahan = (targetRambahanNum: number) => {
     if (targetRambahanNum === activeRambahan) return;
 
+    const participantId = selectedItem?.["ID Peserta"] || selectedItem?.idPeserta || selectedItem?.uniqueId || "";
+
     // Simpan data rambahan yang sedang aktif jika ada isinya
-    const hasInput = arrowInputs.some((v) => v.trim() !== "");
+    const hasInput = arrowInputs.some((v) => v && v.trim() !== "");
     const updatedModified = { ...modifiedRambahans };
     if (hasInput) {
       updatedModified[activeRambahan] = [...arrowInputs];
       setModifiedRambahans(updatedModified);
+      if (participantId) saveDraft(participantId, activeRambahan, arrowInputs);
     }
 
     setActiveRambahan(targetRambahanNum);
 
-    // Muat data untuk rambahan tujuan
+    // Muat data untuk rambahan tujuan:
+    // 1. Cek in-session modified
     if (updatedModified[targetRambahanNum]) {
       setArrowInputs([...updatedModified[targetRambahanNum]]);
     } else {
-      const existing = participantScores.find((r) => r.rambahan === targetRambahanNum);
-      if (existing && existing.isFilled && existing.scores.length > 0) {
-        const inputs = [...existing.scores];
+      // 2. Cek local storage draft
+      const draft = participantId ? loadDraft(participantId, targetRambahanNum) : null;
+      if (draft && draft.some((v) => v && v.trim() !== "")) {
+        const inputs = [...draft];
         while (inputs.length < numArrows) inputs.push("");
         setArrowInputs(inputs.slice(0, numArrows));
+        setModifiedRambahans((prev) => ({ ...prev, [targetRambahanNum]: inputs.slice(0, numArrows) }));
+        toast.info(`Draft lokal Rambahan ${targetRambahanNum} dipulihkan.`);
       } else {
-        setArrowInputs(new Array(numArrows).fill(""));
+        // 3. Cek server data
+        const existing = participantScores.find((r) => r.rambahan === targetRambahanNum);
+        if (existing && existing.isFilled && existing.scores.length > 0) {
+          const inputs = [...existing.scores];
+          while (inputs.length < numArrows) inputs.push("");
+          setArrowInputs(inputs.slice(0, numArrows));
+        } else {
+          setArrowInputs(new Array(numArrows).fill(""));
+        }
       }
     }
 
@@ -633,11 +704,15 @@ export default function DataEntryPage() {
 
   // Keypad & Input Handler
   const handleKeypad = (key: string) => {
+    setSubmitError(null);
+    const participantId = selectedItem?.["ID Peserta"] || selectedItem?.idPeserta || selectedItem?.uniqueId || "";
+
     if (key === "CLR") {
       const cleared = new Array(arrowInputs.length).fill("");
       setArrowInputs(cleared);
       setActiveIndex(0);
       setModifiedRambahans((prev) => ({ ...prev, [activeRambahan]: cleared }));
+      if (participantId) saveDraft(participantId, activeRambahan, cleared);
       return;
     }
 
@@ -647,11 +722,13 @@ export default function DataEntryPage() {
         newInputs[activeIndex] = "";
         setArrowInputs(newInputs);
         setModifiedRambahans((prev) => ({ ...prev, [activeRambahan]: newInputs }));
+        if (participantId) saveDraft(participantId, activeRambahan, newInputs);
       } else if (activeIndex > 0) {
         newInputs[activeIndex - 1] = "";
         setArrowInputs(newInputs);
         setModifiedRambahans((prev) => ({ ...prev, [activeRambahan]: newInputs }));
         setActiveIndex(activeIndex - 1);
+        if (participantId) saveDraft(participantId, activeRambahan, newInputs);
       }
       return;
     }
@@ -660,6 +737,7 @@ export default function DataEntryPage() {
     newInputs[activeIndex] = key;
     setArrowInputs(newInputs);
     setModifiedRambahans((prev) => ({ ...prev, [activeRambahan]: newInputs }));
+    if (participantId) saveDraft(participantId, activeRambahan, newInputs);
 
     // Auto-advance ke kotak anak panah berikutnya
     if (activeIndex < arrowInputs.length - 1) {
@@ -678,24 +756,50 @@ export default function DataEntryPage() {
 
       const key = e.key;
 
-      if (["1", "2", "3", "4", "5", "6"].includes(key)) {
+      if (key === "Backspace" || key === "Delete") {
         e.preventDefault();
-        handleKeypad(key);
-      } else if (key === "+" || key.toLowerCase() === "x") {
+        handleKeypad("DEL");
+        return;
+      }
+
+      if (key === "ArrowLeft") {
+        e.preventDefault();
+        if (activeIndex > 0) setActiveIndex(activeIndex - 1);
+        return;
+      }
+
+      if (key === "ArrowRight") {
+        e.preventDefault();
+        if (activeIndex < arrowInputs.length - 1) setActiveIndex(activeIndex + 1);
+        return;
+      }
+
+      // Shortcut khusus Mega Mendung: jika ketik "0" setelah "1", jadikan "10"
+      if (targetFaceType === "MEGA_MENDUNG" && key === "0") {
+        if (activeIndex > 0 && arrowInputs[activeIndex - 1] === "1") {
+          e.preventDefault();
+          const newInputs = [...arrowInputs];
+          newInputs[activeIndex - 1] = "10";
+          setArrowInputs(newInputs);
+          setModifiedRambahans((prev) => ({ ...prev, [activeRambahan]: newInputs }));
+          const participantId = selectedItem?.["ID Peserta"] || selectedItem?.idPeserta || selectedItem?.uniqueId || "";
+          if (participantId) saveDraft(participantId, activeRambahan, newInputs);
+          return;
+        }
+      }
+
+      // Verifikasi tombol yang diizinkan untuk sasaran saat ini
+      if (!isKeyAllowed(key, targetFaceType)) return;
+
+      if (key === "+" || key.toLowerCase() === "x") {
         e.preventDefault();
         handleKeypad("+");
       } else if (key.toLowerCase() === "m" || key === "0") {
         e.preventDefault();
         handleKeypad("M");
-      } else if (key === "Backspace" || key === "Delete") {
+      } else {
         e.preventDefault();
-        handleKeypad("DEL");
-      } else if (key === "ArrowLeft") {
-        e.preventDefault();
-        if (activeIndex > 0) setActiveIndex(activeIndex - 1);
-      } else if (key === "ArrowRight") {
-        e.preventDefault();
-        if (activeIndex < arrowInputs.length - 1) setActiveIndex(activeIndex + 1);
+        handleKeypad(key);
       }
     };
 
@@ -703,7 +807,7 @@ export default function DataEntryPage() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [selectedItem, activeIndex, arrowInputs, activeRambahan, modifiedRambahans]);
+  }, [selectedItem, activeIndex, arrowInputs, activeRambahan, modifiedRambahans, targetFaceType]);
 
   // Kalkulasi display tiap rambahan
   const getRambahanDisplay = (rNum: number) => {
@@ -886,13 +990,13 @@ export default function DataEntryPage() {
     }
   };
 
-  // Simpan nilai (Mendukung multi-rambahan batch)
-  const submitScore = () => {
+  // Simpan nilai (Mendukung multi-rambahan batch & Anti-Data-Loss)
+  const submitScore = async () => {
     if (!selectedItem) return;
 
     // Pastikan rambahan yang sedang aktif tersimpan ke modified
     const currentModified = { ...modifiedRambahans };
-    if (arrowInputs.some((v) => v.trim() !== "")) {
+    if (arrowInputs.some((v) => v && v.trim() !== "")) {
       currentModified[activeRambahan] = [...arrowInputs];
     }
 
@@ -915,6 +1019,7 @@ export default function DataEntryPage() {
 
     setIsSubmitting(true);
     setSubmitMessage("");
+    setSubmitError(null);
 
     const submittedItem = selectedItem;
     const itemKey = getQueueItemKey(submittedItem);
@@ -924,85 +1029,96 @@ export default function DataEntryPage() {
     const isAduan = rawTahapan.toUpperCase().includes("ADUAN");
     const isElim = rawTahapan.toUpperCase().includes("ELIM");
     const tahap = isAduan ? rawTahapan : isElim ? "ELIMINASI" : "KUALIFIKASI";
+    const participantId = submittedItem["ID Peserta"] || submittedItem.idPeserta || submittedItem.uniqueId || "";
 
-    const uploadTask = async () => {
-      try {
-        const res = await fetch("/api/input-score", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            pin,
-            queueId: submittedItem.queueId || submittedItem.id || "",
-            dataEntryName: panitiaName,
-            queueRowIndex: submittedItem.rowIndex,
-            idPeserta: submittedItem["ID Peserta"],
-            kategori: submittedItem["Kategori"],
-            tahapan: tahap,
-            rambahans: rambahansPayload,
-            photoUrl: submittedItem["URL Foto"],
-          }),
-        });
-
-        const data = await res.json();
-        if (res.ok && data.success) {
-          toast.success(`Berhasil simpan skor ${rambahansPayload.length} rambahan!`);
-        } else {
-          toast.error(data.message || "Gagal submit");
-          if (socket && submittedItem.queueId) {
-            socket.emit("new_queue_item", submittedItem);
-          }
-        }
-      } catch (err: any) {
-        toast.error("Network error: " + err.message);
-        if (socket && submittedItem.queueId) {
-          socket.emit("new_queue_item", submittedItem);
-        }
-      }
-    };
-
-    uploadTask();
-    playBeep("success");
-
-    if (socket && submittedItem.queueId) {
-      socket.emit("queue_completed", {
-        queueId: itemKey,
-        panitiaName,
-        uniqueKey: itemKey,
-        kategori: submittedItem["Kategori"],
+    try {
+      const res = await fetch("/api/input-score", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pin,
+          queueId: submittedItem.queueId || submittedItem.id || "",
+          dataEntryName: panitiaName,
+          queueRowIndex: submittedItem.rowIndex,
+          idPeserta: participantId,
+          kategori: submittedItem["Kategori"],
+          tahapan: tahap,
+          rambahans: rambahansPayload,
+          photoUrl: submittedItem["URL Foto"],
+        }),
       });
-    }
 
-    // Cari item selanjutnya dalam antrean
-    let nextItemToSelect: any = null;
-    const currentIndex = queue.findIndex((q) => getQueueItemKey(q) === itemKey);
-    if (currentIndex !== -1 && currentIndex + 1 < queue.length) {
-      for (let i = currentIndex + 1; i < queue.length; i++) {
-        const nextKey = getQueueItemKey(queue[i]);
-        if (!activeLocks[nextKey]) {
-          nextItemToSelect = queue[i];
-          break;
-        }
-      }
-    }
+      const data = await res.json().catch(() => ({}));
 
-    // Auto-advance
-    setTimeout(() => {
-      setSelectedItem((currentSelected: any) => {
-        if (!currentSelected || getQueueItemKey(currentSelected) === itemKey) {
-          setModifiedRambahans({});
-          setParticipantScores([]);
-          setIsSubmitting(false);
-
-          if (nextItemToSelect) {
-            selectItem(nextItemToSelect);
-            return nextItemToSelect;
-          }
-          return null;
-        }
+      if (!res.ok || !data.success) {
+        playBeep("error");
+        const errMsg = data.message || "Gagal menyimpan skor ke server. Periksa PIN atau koneksi Anda.";
+        setSubmitError(errMsg);
+        toast.error(errMsg);
         setIsSubmitting(false);
-        return currentSelected;
-      });
-    }, 250);
+        // PENTING (Anti-Data-Loss): DILARANG reset form / unselect / pop queue jika request gagal!
+        return;
+      }
+
+      // Berhasil disimpan
+      playBeep("success");
+      setSubmitMessage(`Berhasil simpan skor ${rambahansPayload.length} rambahan!`);
+      toast.success(`Berhasil simpan skor ${rambahansPayload.length} rambahan!`);
+
+      // Bersihkan draft lokal karena skor telah tersimpan definitif di database
+      clearDraftsForParticipant(participantId, numRambahans);
+
+      if (socket && submittedItem.queueId) {
+        socket.emit("queue_completed", {
+          queueId: itemKey,
+          panitiaName,
+          uniqueKey: itemKey,
+          kategori: submittedItem["Kategori"],
+        });
+      }
+
+      deletedRowsRef.current.add(itemKey);
+      setQueue((prevQueue) => prevQueue.filter((q) => getQueueItemKey(q) !== itemKey));
+
+      // Cari item selanjutnya dalam antrean
+      let nextItemToSelect: any = null;
+      const currentIndex = queue.findIndex((q) => getQueueItemKey(q) === itemKey);
+      if (currentIndex !== -1 && currentIndex + 1 < queue.length) {
+        for (let i = currentIndex + 1; i < queue.length; i++) {
+          const nextKey = getQueueItemKey(queue[i]);
+          if (!activeLocks[nextKey]) {
+            nextItemToSelect = queue[i];
+            break;
+          }
+        }
+      }
+
+      // Auto-advance ke peserta berikutnya
+      setTimeout(() => {
+        setSelectedItem((currentSelected: any) => {
+          if (!currentSelected || getQueueItemKey(currentSelected) === itemKey) {
+            setModifiedRambahans({});
+            setParticipantScores([]);
+            setIsSubmitting(false);
+
+            if (nextItemToSelect) {
+              selectItem(nextItemToSelect);
+              return nextItemToSelect;
+            }
+            return null;
+          }
+          setIsSubmitting(false);
+          return currentSelected;
+        });
+      }, 250);
+    } catch (err: any) {
+      playBeep("error");
+      const errMsg = `Kesalahan jaringan: ${err.message || "Koneksi terputus"}. Skor belum tersimpan ke server.`;
+      setSubmitError(errMsg);
+      toast.error(errMsg);
+      setIsSubmitting(false);
+      // PENTING (Anti-Data-Loss): Nilai tetap utuh di layar operator untuk dicoba simpan ulang
+    }
   };
 
   // Tampilan Login jika belum autentikasi
@@ -1515,8 +1631,11 @@ export default function DataEntryPage() {
                   <p className="text-xs text-blue-400 font-mono">{selectedItem["ID Peserta"]}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-gray-400">Kategori</p>
+                  <p className="text-[11px] text-gray-400">Kategori & Sasaran</p>
                   <p className="font-bold text-xs text-white truncate">{formatKategori(selectedItem["Kategori"])}</p>
+                  <span className="inline-block mt-0.5 text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                    {targetFaceType}
+                  </span>
                 </div>
                 <div>
                   <p className="text-[11px] text-gray-400">Babak & Panah</p>
@@ -1702,27 +1821,43 @@ export default function DataEntryPage() {
                   ))}
                 </div>
 
-                {/* Keypad Resmi FESPATI */}
+                {/* Dynamic Keypad per Target Face */}
                 <div className="border-t border-gray-800 pt-3">
-                  <p className="text-[11px] text-gray-400 mb-2 text-center">
-                    Keypad Resmi FESPATI (+, 6, 5, 4, 3, 2, 1, M)
-                  </p>
-                  <div className="grid grid-cols-4 gap-2 mb-2">
-                    {["1", "2", "3", "+", "4", "5", "6", "M"].map((key) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => handleKeypad(key)}
-                        className={`text-xl font-black py-3.5 rounded-xl shadow-sm transition-all border transform active:scale-95 ${
-                          key === "+"
-                            ? "bg-amber-600 hover:bg-amber-500 active:bg-amber-700 text-slate-950 border-amber-400 font-extrabold"
-                            : key === "M"
-                            ? "bg-gray-700 hover:bg-gray-600 text-red-300 border-gray-600"
-                            : "bg-gray-800 hover:bg-gray-700 text-white border-gray-700 hover:border-gray-500"
-                        }`}>
-                        {key}
-                      </button>
-                    ))}
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[11px] text-gray-400">
+                      Keypad Sasaran: <span className="font-bold text-amber-400">{targetFaceType}</span>
+                    </p>
+                    <span className="text-[10px] text-gray-500 font-mono">
+                      {targetFaceType === "PUTA"
+                        ? "1 (Kena) & M"
+                        : targetFaceType === "RING_PUTA"
+                        ? "2, 1 & M"
+                        : targetFaceType === "MEGA_MENDUNG"
+                        ? "10 s/d 1 & M"
+                        : targetFaceType === "RING_5"
+                        ? "+ (5), 5..1 & M"
+                        : "+ (6), 6..1 & M"}
+                    </span>
+                  </div>
+                  <div className={`grid gap-2 mb-2 ${
+                    targetFaceType === "PUTA"
+                      ? "grid-cols-2"
+                      : targetFaceType === "RING_PUTA"
+                      ? "grid-cols-3"
+                      : "grid-cols-4"
+                  }`}>
+                    {getKeypadButtons(targetFaceType)
+                      .filter((b) => b.value !== "DEL")
+                      .map((btn) => (
+                        <button
+                          key={btn.value}
+                          type="button"
+                          onClick={() => handleKeypad(btn.value)}
+                          title={btn.title}
+                          className={`${btn.className} py-3.5 rounded-xl shadow-sm transition-all border transform active:scale-95 flex items-center justify-center`}>
+                          {btn.label}
+                        </button>
+                      ))}
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -1740,6 +1875,25 @@ export default function DataEntryPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Banner Error Simpan (Anti-Data-Loss) */}
+              {submitError && (
+                <div className="p-3.5 rounded-xl mb-4 bg-red-950/80 border border-red-600 text-red-200 text-sm space-y-2 animate-in fade-in">
+                  <div className="flex items-center gap-2 font-bold text-red-300">
+                    <span>⚠️ Gagal Menyimpan Skor</span>
+                  </div>
+                  <p className="text-xs text-red-200/90 leading-relaxed">{submitError}</p>
+                  <div className="pt-1 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={submitScore}
+                      disabled={isSubmitting}
+                      className="px-3 py-1.5 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-lg transition-colors flex items-center gap-1 shadow">
+                      🔄 Coba Simpan Ulang
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {submitMessage && (
                 <div

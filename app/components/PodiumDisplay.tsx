@@ -4,11 +4,13 @@ import React, { useMemo } from "react";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 import { PesertaData } from "./ScoreTable";
 import PodiumCard from "./PodiumCard";
+import { normalizeTargetFace, calculateLocalScoresDynamic, TargetFaceType } from "@/lib/targetFace";
 
 type Props = {
   data: PesertaData[];  // Full sorted array, we take top 3
   activeTab: "kualifikasi" | "eliminasi" | "aduan";
   apiBase?: string;
+  targetFaceType?: string;
 };
 
 function hasParticipantScored(p?: PesertaData | null): boolean {
@@ -51,7 +53,7 @@ function isParticipantInShootoff(p?: PesertaData | null): boolean {
   return false;
 }
 
-function areParticipantsTied(a?: PesertaData | null, b?: PesertaData | null): boolean {
+function areParticipantsTied(a?: PesertaData | null, b?: PesertaData | null, targetFace: TargetFaceType = "RING_6"): boolean {
   if (!a || !b) return false;
   if (!hasParticipantScored(a) || !hasParticipantScored(b)) return false;
 
@@ -65,24 +67,54 @@ function areParticipantsTied(a?: PesertaData | null, b?: PesertaData | null): bo
   const scoreB = typeof b.totalSkor === "number" ? b.totalSkor : parseInt(String(b.totalSkor || "0").replace(/\D/g, ""), 10);
 
   if (isNaN(scoreA) || isNaN(scoreB) || scoreA <= 0 || scoreB <= 0) return false;
+  if (scoreA !== scoreB) return false;
 
-  const plusA = Number(a.jmlPlus ?? 0);
-  const plusB = Number(b.jmlPlus ?? 0);
-  const s6A = Number(a.jml6 ?? 0);
-  const s6B = Number(b.jml6 ?? 0);
-  const s5A = Number(a.jml5 ?? 0);
-  const s5B = Number(b.jml5 ?? 0);
+  // Kumulasi panah tie-breaker
+  const arrowsA = (a.rambahanData || []).flatMap((r) => r.arrows || []).map(String);
+  const arrowsB = (b.rambahanData || []).flatMap((r) => r.arrows || []).map(String);
+  const calcA = calculateLocalScoresDynamic(arrowsA, targetFace);
+  const calcB = calculateLocalScoresDynamic(arrowsB, targetFace);
 
-  // Regulasi FESPATI: Seri mutlak jika Total Skor, Jml +, Jml 6, dan Jml 5 sama persis
-  return scoreA === scoreB && plusA === plusB && s6A === s6B && s5A === s5B;
+  if (targetFace === "RING_5") {
+    return (
+      (a.jmlPlus ?? calcA.jmlPlus) === (b.jmlPlus ?? calcB.jmlPlus) &&
+      (a.jml5 ?? calcA.jml5) === (b.jml5 ?? calcB.jml5) &&
+      (a.jml4 ?? calcA.jml4) === (b.jml4 ?? calcB.jml4)
+    );
+  }
+  if (targetFace === "MEGA_MENDUNG") {
+    return (
+      (a.jml10 ?? calcA.jml10) === (b.jml10 ?? calcB.jml10) &&
+      (a.jml9 ?? calcA.jml9) === (b.jml9 ?? calcB.jml9) &&
+      (a.jml8 ?? calcA.jml8) === (b.jml8 ?? calcB.jml8)
+    );
+  }
+  if (targetFace === "RING_PUTA") {
+    return (
+      (a.jml2 ?? calcA.jml2) === (b.jml2 ?? calcB.jml2) &&
+      (a.jml1 ?? calcA.jml1) === (b.jml1 ?? calcB.jml1)
+    );
+  }
+  if (targetFace === "PUTA") {
+    return (a.jml1 ?? calcA.jml1) === (b.jml1 ?? calcB.jml1);
+  }
+
+  // RING_6 (FESPATI Standard)
+  return (
+    (a.jmlPlus ?? calcA.jmlPlus) === (b.jmlPlus ?? calcB.jmlPlus) &&
+    (a.jml6 ?? calcA.jml6) === (b.jml6 ?? calcB.jml6) &&
+    (a.jml5 ?? calcA.jml5) === (b.jml5 ?? calcB.jml5)
+  );
 }
 
-export default function PodiumDisplay({ data, activeTab, apiBase }: Props) {
+export default function PodiumDisplay({ data, activeTab, apiBase, targetFaceType }: Props) {
   const resolvedApiBase =
     apiBase ||
     process.env.NEXT_PUBLIC_API_URL ||
     process.env.NEXT_PUBLIC_SANGSAKALA_API_URL ||
     "https://api.sangsakala.com";
+
+  const tf = normalizeTargetFace(targetFaceType);
 
   const podiumData = useMemo(() => {
     if (!data || data.length === 0) return null;
@@ -115,7 +147,7 @@ export default function PodiumDisplay({ data, activeTab, apiBase }: Props) {
       const validP3 = p3 && hasParticipantScored(p3) && !isParticipantInShootoff(p3) ? p3 : undefined;
 
       // Jika match final aduan seri dan butuh SO: jangan tampilkan juara 1 & 2
-      const finalIsTied = validP1 && validP2 && areParticipantsTied(validP1, validP2);
+      const finalIsTied = validP1 && validP2 && areParticipantsTied(validP1, validP2, tf);
       const pos1Final = finalIsTied ? undefined : validP1;
       const pos2Final = finalIsTied ? undefined : validP2;
 
@@ -131,15 +163,15 @@ export default function PodiumDisplay({ data, activeTab, apiBase }: Props) {
       const rawP4 = scoredList.length >= 4 ? scoredList[3] : undefined;
 
       // Evaluasi status Shoot-Off (SO) atau seri antar peringkat berdampingan
-      const p1InSO = isParticipantInShootoff(rawP1) || (rawP2 && areParticipantsTied(rawP1, rawP2));
+      const p1InSO = isParticipantInShootoff(rawP1) || (rawP2 && areParticipantsTied(rawP1, rawP2, tf));
       const p2InSO =
         isParticipantInShootoff(rawP2) ||
-        (rawP1 && areParticipantsTied(rawP1, rawP2)) ||
-        (rawP3 && areParticipantsTied(rawP2, rawP3));
+        (rawP1 && areParticipantsTied(rawP1, rawP2, tf)) ||
+        (rawP3 && areParticipantsTied(rawP2, rawP3, tf));
       const p3InSO =
         isParticipantInShootoff(rawP3) ||
-        (rawP2 && areParticipantsTied(rawP2, rawP3)) ||
-        (rawP4 && areParticipantsTied(rawP3, rawP4));
+        (rawP2 && areParticipantsTied(rawP2, rawP3, tf)) ||
+        (rawP4 && areParticipantsTied(rawP3, rawP4, tf));
 
       const pos1 = !p1InSO ? rawP1 : undefined;
       const pos2 = !p2InSO ? rawP2 : undefined;
@@ -147,7 +179,7 @@ export default function PodiumDisplay({ data, activeTab, apiBase }: Props) {
 
       return { pos1, pos2, pos3 };
     }
-  }, [data, activeTab]);
+  }, [data, activeTab, tf]);
 
   const activeCards = useMemo(() => {
     if (!podiumData) return [];

@@ -19,6 +19,7 @@ interface TabContainerProps {
   parsedPesertaData: any[];
   parsedEliminasiData: any[];
   parsedAduanData: any;
+  targetFaceType?: string;
 }
 
 export default function TabContainer({
@@ -31,6 +32,7 @@ export default function TabContainer({
   parsedPesertaData,
   parsedEliminasiData,
   parsedAduanData,
+  targetFaceType,
 }: TabContainerProps) {
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -234,10 +236,12 @@ export default function TabContainer({
               data={parsedPesertaData}
               activeTab="kualifikasi"
               apiBase="https://api.sangsakala.com"
+              targetFaceType={targetFaceType}
             />
             <ScoreTable
               data={parsedPesertaData}
               title="Kualifikasi"
+              targetFaceType={targetFaceType}
             />
           </>
         ) : activeTab === "aduan" && showAduan ? (
@@ -246,6 +250,7 @@ export default function TabContainer({
               data={aduanParsedData}
               activeTab="aduan"
               apiBase="https://api.sangsakala.com"
+              targetFaceType={targetFaceType}
             />
             <TournamentBracket data={parsedAduanData} />
           </>
@@ -264,10 +269,12 @@ export default function TabContainer({
               data={parsedEliminasiData}
               activeTab="eliminasi"
               apiBase="https://api.sangsakala.com"
+              targetFaceType={targetFaceType}
             />
             <ScoreTable
               data={parsedEliminasiData}
               title="Eliminasi"
+              targetFaceType={targetFaceType}
             />
           </>
         )}

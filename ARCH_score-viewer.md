@@ -458,7 +458,11 @@ const parseLocalArrow = (arrow: string) => {
 ```
 
 > [!IMPORTANT]
-> Logika `parseLocalArrow()` ini **mirror identik** dari `parseArrow()` di `sangsakala-api/src/lib/scoring.ts`. `+` (inner bullseye) = 6 poin tapi ditrack sebagai `isPlus: true`, bukan `is6: true`. Ini memastikan preview kalkulasi di UI data-entry selalu konsisten dengan hasil final di backend.
+> Logika `parseLocalArrow()` ini **mirror identik** dari `parseArrow()` di `sangsakala-api/src/lib/scoring.ts`. Sistem mendukung adaptasi 5 tipe sasaran (`RING_6`, `RING_5`, `MEGA_MENDUNG`, `RING_PUTA`, `PUTA`):
+> - Pada `MEGA_MENDUNG`: menerima angka 1..10 (tanpa `+`).
+> - Pada `RING_PUTA`: menerima angka 1..2 dan `M`.
+> - Pada `PUTA`: menerima angka 1 (Hit) dan `M` (Miss).
+> - **Anti-Data-Loss**: `uploadTask()` wajib `await` response HTTP 200 dari backend sebelum membersihkan form atau mem-pop antrean, dilengkapi Local Draft persistence (`localStorage`) dan pencegahan reset skor saat network error.
 
 **Image Viewer di Data-Entry:**
 
