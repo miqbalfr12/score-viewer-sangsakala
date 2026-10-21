@@ -10,11 +10,20 @@ export default function LiveScoreSocket({ activeKategori }: { activeKategori?: s
  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
  useEffect(() => {
+  const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
+  const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
+  const eventSlug = isSelekcab ? "scoring-day-selekcab-garut-2026" : "indonesia-horsebow-competition-2026";
+
   const SOCKET_URL =
    process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
-  const socket = io(SOCKET_URL);
+  const socket = io(SOCKET_URL, { query: { event: eventSlug } });
 
   const handleRefresh = (data: any) => {
+    // Abaikan sinyal refresh jika khusus untuk event turnamen lain
+    if (data && data.event && data.event !== "all" && data.event !== "default" && data.event !== eventSlug) {
+      return;
+    }
+
     // Jika server mengirimkan kategori spesifik, hanya lewati jika benar-benar kategori lain yang berbeda
     if (data && activeKategori) {
       const katAktif = String(activeKategori).toLowerCase().trim();

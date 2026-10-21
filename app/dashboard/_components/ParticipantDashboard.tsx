@@ -612,6 +612,7 @@ export default function ParticipantDashboard({
     socket.on("payment_verified", triggerSilentRefresh);
     socket.on("attendance_scanned", triggerSilentRefresh);
     socket.on("score_updated", triggerSilentRefresh);
+    socket.on("livescore_updated", triggerSilentRefresh);
     socket.on("refresh_data", triggerSilentRefresh);
 
     socket.on(

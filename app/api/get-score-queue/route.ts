@@ -20,7 +20,14 @@ export async function GET(req: Request) {
     // Ambil antrean langsung dari sangsakala-api (PostgreSQL SSOT)
     const API_URL = process.env.SANGSAKALA_API_URL || "http://localhost:4000";
 
-    const apiRes = await fetch(`${API_URL}/queue?status=PENDING&_t=${Date.now()}`, { cache: "no-store" });
+    const host = req.headers.get("host") || "";
+    const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
+    const defaultEvent = isSelekcab
+      ? "scoring-day-selekcab-garut-2026"
+      : "indonesia-horsebow-competition-2026";
+    const eventParam = searchParams.get("event") || searchParams.get("eventSlug") || defaultEvent;
+
+    const apiRes = await fetch(`${API_URL}/queue?status=PENDING&event=${encodeURIComponent(eventParam)}&_t=${Date.now()}`, { cache: "no-store" });
     if (!apiRes.ok) {
       return NextResponse.json(
         { success: false, message: `sangsakala-api error: HTTP ${apiRes.status}` },

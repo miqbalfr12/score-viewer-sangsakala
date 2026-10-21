@@ -14,6 +14,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: "Unauthorized: Invalid PIN" }, { status: 401 });
     }
 
+    const host = request.headers.get("host") || "";
+    const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
+    const defaultEvent = isSelekcab
+      ? "scoring-day-selekcab-garut-2026"
+      : "indonesia-horsebow-competition-2026";
+    if (!body.eventSlug) {
+      body.eventSlug = defaultEvent;
+    }
+
     const clientIp =
       request.headers.get("x-forwarded-for") ||
       request.headers.get("cf-connecting-ip") ||
