@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { verifyRole } from "@/app/lib/auth";
+import { POST as athleteScoresPOST } from "../athlete-scores/route";
 
 export const revalidate = 0;
+
+export { athleteScoresPOST as POST };
 
 export async function GET(req: Request) {
   try {
