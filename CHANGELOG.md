@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.53.3] - 2026-10-21
+### Changed
+- feat(sec): HMAC-signed session tokens & authenticated socket events
+
 ## [2.53.2] - 2026-10-21
 ### Fixed
 - fix(port): standardize production start port to 3005 aligning with Nginx upstream
