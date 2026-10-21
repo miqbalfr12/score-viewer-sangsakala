@@ -1,7 +1,9 @@
 # 🏹 ARCH: `score-viewer` — Dokumen Arsitektur Internal
 
 > **Status**: Aktif (Living Document)  
+> **Versi SemVer**: `v2.53.9`  
 > **Tanggal Dibuat**: 25 September 2026  
+> **Terakhir Diperbarui**: 21 Oktober 2026 (Gen-2 SSOT: Smart Auto-Focus, Batch Multi-Rambahan Input, Pencabutan Total allowRunnerManualRambahan, Event-Scoped Global State)  
 > **Penulis Analisis**: Senior Frontend Developer (AI Agent)  
 > **Scope**: HANYA `score-viewer`. Sub-project lain diabaikan penuh.  
 > **Referensi Kode**: Seluruh analisis merujuk kode aktual yang dibaca dari filesystem.
@@ -341,20 +343,12 @@ sequenceDiagram
     Socket-->>DataEntry: broadcast "queue_added" → Data Entry muat ulang antrean
 ```
 
-**Dua State Rambahan pada Runner:**
+**Evolusi Alur Runner (Gen-2: Bebas Rambahan)**:
 
-| Role | Rambahan behavior |
-|:---|:---|
-| `runner` biasa | Tidak ada pilihan rambahan. Tahapan = "KUALIFIKASI" saja. |
-| `runner_admin`, `master`, `admin` | Bisa pilih "Rambahan 1"..."Rambahan 7" atau "Cek Semua". Tag foto berubah: `R1`, `R2`, ..., atau `ALL`. |
-
-State rambahan aktif di-sync dari socket event `sync_global_state` secara real-time:
-```typescript
-socket.on("sync_global_state", (state) => {
-  if (!isRunnerAdminUser && state?.rambahan) setRambahan(state.rambahan); // Hanya non-admin ikuti
-  if (typeof state.allowRunnerManualRambahan !== "undefined") setAllowManualRambahan(!!state.allowRunnerManualRambahan);
-});
-```
+Runner di lapangan beroperasi tanpa dikunci oleh status rambahan global socket:
+- **Tugas Utama Runner**: Memindai QR Code atlet untuk validasi identitas, lalu memotret lembar skor fisik secara jelas dan mengunggahnya.
+- **Bebas Rambahan**: Foto fisik dapat mencakup 1 rambahan atau akumulasi beberapa rambahan sekaligus. Runner tidak lagi mendengarkan `sync_global_state` untuk mengunci rambahan, dan toggle Controller `allowRunnerManualRambahan` telah resmi dicabut permanen.
+- **Queue Supersede (Opsi A)**: Jika runner mengunggah ulang foto untuk atlet yang sama pada babak yang sama saat antrean sebelumnya masih berstatus `PENDING`, sistem secara otomatis memperbarui (*supersede*) foto antrean tersebut tanpa membuat entri duplikat.
 
 **QR Code Format — Caesar Cipher (-3):**
 
@@ -464,6 +458,21 @@ const parseLocalArrow = (arrow: string) => {
 > - Pada `PUTA`: menerima angka 1 (Hit) dan `M` (Miss).
 > - **Anti-Data-Loss**: `uploadTask()` wajib `await` response HTTP 200 dari backend sebelum membersihkan form atau mem-pop antrean, dilengkapi Local Draft persistence (`localStorage`) dan pencegahan reset skor saat network error.
 
+**Fitur Unggulan Workstation Data-Entry (Gen-2 Modern):**
+1. **Smart Auto-Focus & Pre-fill Riwayat Skor**:
+   - Memanggil `GET /api/participant-scores?idPeserta=...&tahapan=...` saat item dibuka.
+   - Mengambil data rambahan yang sudah tersimpan sebelumnya dan melakukan *pre-fill*.
+   - Mendeteksi `data.firstUnfilledRambahan` (rambahan kosong pertama).
+   - Kursor/fokus aktif langsung diarahkan otomatis ke rambahan kosong tersebut (`focusNum = data.firstUnfilledRambahan`).
+2. **Batch Multi-Rambahan Simultaneous Input**:
+   - Operator tidak perlu men-submit satu per satu per rambahan.
+   - Operator bebas berpindah antar tab rambahan (R1, R2, ..., Rn) dan menginput nilai pada beberapa rambahan sekaligus.
+   - Setiap perubahan dicatat di `modifiedRambahans: Record<number, string[]>`.
+   - Saat submit, seluruh rambahan yang terisi dirangkum ke `rambahansPayload: { rambahan: number; scores: string[] }[]` dan dikirim secara atomik ke `POST /api/input-score` ➔ `sangsakala-api` `POST /scores/input`.
+3. **Pelepasan Antrean Foto Buram (Skip Queue)**:
+   - Jika lembar foto buram, gelap, atau tidak terbaca, operator cukup menekan tombol `[📷 Foto Buram / Lewati]`.
+   - Mengirim request `POST /api/skip-queue`, melepaskan lock Redis Mutex, dan menandai antrean dilewati tanpa memasukkan angka salah ke database.
+
 **Image Viewer di Data-Entry:**
 
 Panel kiri menampilkan foto scorecard dari Nginx static path dengan kontrol:
@@ -484,18 +493,21 @@ sequenceDiagram
     participant AllClients as Semua Client (Runner, Data-Entry, Scoreboard)
     participant BFF as /api/clear-cache
 
-    Komandan->>Controller: Login PIN Admin
-    Controller->>Socket: io.connect({ query: { event: eventSlug } })
-    Socket-->>Controller: sync_global_state { rambahan, tanding, aduan, upp, sertifikat, allowRunnerManualRambahan }
+    Komandan->>Controller: Login PIN Admin / Komandan
+    Controller->>BFF: POST /api/verify-pin { pin, role: "admin" }
+    BFF->>API: POST /auth/login { pin, role: "admin" }
+    API-->>BFF: { token: JWT }
+    BFF-->>Controller: Simpan panitia_pin & panitia_token
+    Controller->>Socket: io.connect({ query: { event: eventSlug }, auth: { pin, token } })
+    Socket-->>Controller: sync_global_state { rambahan, tanding, aduan, upp, sertifikat }
 
     Komandan->>Controller: Pilih "Rambahan 3"
-    Controller->>Socket: emit("set_global_state", { eventSlug, rambahan: "Rambahan 3" })
+    Controller->>Socket: emit("set_global_state", { eventSlug, rambahan: "Rambahan 3", pin, token })
     Socket->>Socket: allStates.events[eventSlug].rambahan = "Rambahan 3" → simpan state.json
     Socket-->>AllClients: broadcast "global_state_changed" { rambahan: "Rambahan 3" }
-    AllClients->>AllClients: Runner non-admin: setRambahan("Rambahan 3") — ikuti perintah
 
-    Komandan->>Controller: Toggle "Tanding: Done"
-    Controller->>Socket: emit("set_global_state", { eventSlug, tanding: "done" })
+    Komandan->>Controller: Toggle Status "Tanding: Done"
+    Controller->>Socket: emit("set_global_state", { eventSlug, tanding: "done", pin, token })
     Socket-->>AllClients: broadcast "global_state_changed" { tanding: "done" }
 
     Komandan->>Controller: Klik "Force Refresh Live Score"
@@ -508,11 +520,11 @@ sequenceDiagram
 
 | Emit | Payload | Efek |
 |:---|:---|:---|
-| `set_global_state` | `{ eventSlug, rambahan }` | Sync rambahan ke semua runner |
-| `set_global_state` | `{ eventSlug, tanding/aduan/upp/sertifikat }` | Update stage status |
-| `set_global_state` | `{ eventSlug, allowRunnerManualRambahan }` | Toggle izin runner pilih rambahan sendiri |
-| `send_push_notification` | `{ title, body }` | Push notif ke semua client |
-| `force_logout_all` | — | Logout paksa semua sesi panitia |
+| `set_global_state` | `{ eventSlug, rambahan, pin, token }` | Update rambahan aktif event |
+| `set_global_state` | `{ eventSlug, tanding/aduan/upp/sertifikat, pin, token }` | Update stage status timeline |
+| `send_push_notification` | `{ title, body, pin, token }` | Push notif darurat ke semua client peserta/panitia |
+| `force_logout_all` | `{ pin, token }` | Logout paksa semua sesi panitia |
+| ~~`allowRunnerManualRambahan`~~ | — | **[DEPRECATED / RETIRED]** Dicabut permanen dari Controller karena runner telah bebas rambahan. |
 
 ---
 
