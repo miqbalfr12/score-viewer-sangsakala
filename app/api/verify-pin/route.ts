@@ -1,8 +1,4 @@
 import { NextResponse } from "next/server";
-import Papa from "papaparse";
-
-const MASTER_SPREADSHEET_ID = "1IXJWpsUVXHJ0BOEfzyFypFzgXbssNgPBEpDVG23Gi_8";
-const CSV_URL = `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=Data%20Panitia`;
 
 export async function POST(req: Request) {
   try {
@@ -23,7 +19,7 @@ export async function POST(req: Request) {
       process.env.NEXT_PUBLIC_API_URL ||
       "http://localhost:4000";
 
-    // 2. Cek via Sangsakala API (PostgreSQL VPS - Utama)
+    // 2. Cek via Sangsakala API (PostgreSQL 16 VPS SSOT - Utama)
     try {
       const res = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
@@ -57,103 +53,31 @@ export async function POST(req: Request) {
       }
     } catch (apiError) {
       console.warn(
-        "⚠️ [verify-pin] Sangsakala API tidak dapat dijangkau, fallback ke Spreadsheet/ENV:",
+        "⚠️ [verify-pin] Sangsakala API tidak dapat dijangkau, fallback ke konfigurasi darurat ENV:",
         apiError
       );
     }
 
-    // 3. Fallback ke Spreadsheet Master -> Tab "Data Panitia" (Hanya jika API offline)
-    try {
-      const response = await fetch(CSV_URL + "&cb=" + Date.now(), {
-        cache: "no-store",
+    // 3. Fallback ke PIN environment variables (hanya jika server API tidak dapat dihubungi)
+    let validPin: string | undefined;
+    const requestedRole = (role || "").toLowerCase().trim();
+    if (requestedRole === "absen") validPin = process.env.PIN_ABSEN;
+    else if (requestedRole === "runner") validPin = process.env.PIN_RUNNER;
+    else if (requestedRole === "data-entry") validPin = process.env.PIN_DATA_ENTRY;
+    else if (requestedRole === "validasi") validPin = process.env.PIN_VALIDASI;
+
+    if (validPin && pin?.toString().trim() === validPin) {
+      return NextResponse.json({
+        success: true,
+        nama: `Petugas ${role}`,
+        role: role,
       });
-      if (!response.ok) {
-        throw new Error("Gagal mengakses Spreadsheet Data Panitia");
-      }
-
-      const csvText = await response.text();
-      const parsed = Papa.parse(csvText, { header: true, skipEmptyLines: true });
-      const panitiaList = parsed.data as any[];
-
-      // 4. Cari panitia berdasarkan PIN
-      const matchedPanitia = panitiaList.find(
-        (p) => p["PIN"]?.toString().trim() === pin?.toString().trim()
-      );
-
-      if (!matchedPanitia) {
-        return NextResponse.json(
-          { success: false, message: "PIN tidak terdaftar di Data Panitia" },
-          { status: 401 }
-        );
-      }
-
-      // 5. Cek Status Aktif
-      const status = (matchedPanitia["Status"] || "").toString().toLowerCase().trim();
-      if (status && status !== "aktif" && status !== "active") {
-        return NextResponse.json(
-          { success: false, message: "PIN Anda sedang dinonaktifkan oleh Admin" },
-          { status: 401 }
-        );
-      }
-
-      // 6. Cek kecocokan Role
-      const dbRole = (matchedPanitia["Role"] || matchedPanitia["Peran"] || "")
-        .toString()
-        .toLowerCase()
-        .trim();
-
-      const requestedRole = (role || "").toLowerCase().trim();
-      if (
-        dbRole === requestedRole ||
-        dbRole === "admin" ||
-        dbRole === "master"
-      ) {
-        return NextResponse.json({
-          success: true,
-          nama:
-            matchedPanitia["Nama"] ||
-            matchedPanitia["Nama Panitia"] ||
-            "Panitia",
-          role: dbRole,
-        });
-      } else {
-        return NextResponse.json(
-          {
-            success: false,
-            message: `Akses ditolak. Anda terdaftar sebagai ${dbRole.toUpperCase()}, bukan ${requestedRole.toUpperCase()}`,
-          },
-          { status: 403 }
-        );
-      }
-    } catch (sheetError) {
-      // 7. Fallback ke PIN environment variables JIKA gagal fetch spreadsheet
-      console.error(
-        "Gagal verifikasi dari sheet, menggunakan fallback ENV",
-        sheetError
-      );
-
-      let validPin = "123456";
-      const requestedRole = (role || "").toLowerCase().trim();
-      if (requestedRole === "absen") validPin = process.env.PIN_ABSEN || "123456";
-      else if (requestedRole === "runner") validPin = process.env.PIN_RUNNER || "123456";
-      else if (requestedRole === "data-entry")
-        validPin = process.env.PIN_DATA_ENTRY || "123456";
-      else if (requestedRole === "validasi")
-        validPin = process.env.PIN_VALIDASI || "123456";
-
-      if (pin?.toString().trim() === validPin) {
-        return NextResponse.json({
-          success: true,
-          nama: `Petugas ${role}`,
-          role: role,
-        });
-      }
-
-      return NextResponse.json(
-        { success: false, message: "PIN salah" },
-        { status: 401 }
-      );
     }
+
+    return NextResponse.json(
+      { success: false, message: "PIN salah atau akun tidak ditemukan" },
+      { status: 401 }
+    );
   } catch (err) {
     return NextResponse.json(
       { success: false, message: "Terjadi kesalahan server" },
