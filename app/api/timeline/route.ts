@@ -7,14 +7,14 @@ const SOCKET_URL =
 
 const API_URL = process.env.SANGSAKALA_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
-async function getSmartStatusMapper() {
+async function getSmartStatusMapper(eventSlug = "indonesia-horsebow-competition-2026") {
   const now = Date.now();
   const startOf19Sep = new Date("2026-09-19T00:00:00+07:00").getTime();
 
   // 1. Ambil Stage Locks dari API
   let stagesList: any[] = [];
   try {
-    const resStages = await fetch(`${API_URL}/scores/stages`, { next: { revalidate: 15 } });
+    const resStages = await fetch(`${API_URL}/scores/stages?event=${eventSlug}`, { next: { revalidate: 15 } });
     if (resStages.ok) {
       const json = await resStages.json();
       if (json.success && Array.isArray(json.list)) {
@@ -35,7 +35,7 @@ async function getSmartStatusMapper() {
   // 2. Ambil Status Acara dari Sangsakala Socket Server
   let socketState: any = {};
   try {
-    const resSocket = await fetch(`${SOCKET_URL}/global-state`, { next: { revalidate: 15 } });
+    const resSocket = await fetch(`${SOCKET_URL}/global-state?event=${eventSlug}`, { next: { revalidate: 15 } });
     if (resSocket.ok) {
       const json = await resSocket.json();
       if (json.success && json.state) {
@@ -140,7 +140,11 @@ export async function GET(request: Request) {
  try {
   const {searchParams} = new URL(request.url);
   const tampilDi = searchParams.get("tampil") || "semua";
-  const applySmartStatus = await getSmartStatusMapper();
+  const eventParam = searchParams.get("event") || "";
+  const host = request.headers.get("host") || "";
+  const isSelekcab = host.includes("selekcab") || host.includes("scoring-day") || eventParam.includes("selekcab");
+  const eventSlug = eventParam || (isSelekcab ? "scoring-day-selekcab-garut-2026" : "indonesia-horsebow-competition-2026");
+  const applySmartStatus = await getSmartStatusMapper(eventSlug);
 
   // 1. PRIORITAS 1: Ambil dari sangsakala-api (PostgreSQL VPS < 5ms)
   try {

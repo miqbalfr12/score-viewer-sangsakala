@@ -236,6 +236,16 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
   const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
   const eventSlug = isSelekcab ? "scoring-day-selekcab-garut-2026" : "indonesia-horsebow-competition-2026";
   const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
+
+  fetch(`${SOCKET_URL}/global-state?event=${eventSlug}`)
+   .then((res) => res.json())
+   .then((json) => {
+    if (json.success && json.state) {
+     setGlobalState((prev) => ({ ...prev, ...json.state }));
+    }
+   })
+   .catch(() => {});
+
   const socket = io(SOCKET_URL, { query: { event: eventSlug } });
   socket.on("sync_global_state", (state: any) => {
    if (state) setGlobalState((prev) => ({...prev, ...state}));

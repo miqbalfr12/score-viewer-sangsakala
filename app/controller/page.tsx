@@ -53,11 +53,15 @@ export default function ControllerPage() {
     .then((res) => {
      if (res.ok) {
       res.json().then((data) => {
+       if (data.token) {
+        sessionStorage.setItem("panitia_token", data.token);
+       }
        setPanitiaNama(data.nama || "Komandan");
        setIsAuthenticated(true);
       });
      } else {
       sessionStorage.removeItem("panitia_pin");
+      sessionStorage.removeItem("panitia_token");
       sessionStorage.removeItem("panitia_nama");
      }
     })
@@ -81,6 +85,9 @@ export default function ControllerPage() {
    if (res.ok) {
     const data = await res.json();
     sessionStorage.setItem("panitia_pin", pin);
+    if (data.token) {
+     sessionStorage.setItem("panitia_token", data.token);
+    }
     sessionStorage.setItem("panitia_nama", data.nama || "Komandan");
     setPanitiaNama(data.nama || "Komandan");
     setIsAuthenticated(true);
@@ -102,9 +109,10 @@ export default function ControllerPage() {
   const SOCKET_URL =
    process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
   const currentPin = sessionStorage.getItem("panitia_pin") || "";
+  const currentToken = sessionStorage.getItem("panitia_token") || "";
   const newSocket = io(SOCKET_URL, { 
     query: { event: eventSlug },
-    auth: { pin: currentPin }
+    auth: { pin: currentPin, token: currentToken }
   });
 
   newSocket.on("connect", () => {
@@ -113,6 +121,11 @@ export default function ControllerPage() {
 
   newSocket.on("disconnect", () => {
    setIsConnected(false);
+  });
+
+  newSocket.on("auth_error", (err: any) => {
+   console.error("[Controller Socket Auth Error]:", err);
+   alert(err?.message || "Akses kontrol ditolak oleh server socket!");
   });
 
   const parseStageState = (val: any): "pending" | "loading" | "done" => {
@@ -151,25 +164,26 @@ export default function ControllerPage() {
  }, [isAuthenticated]);
 
   const getPin = () => (typeof window !== "undefined" ? sessionStorage.getItem("panitia_pin") || "" : "");
+  const getToken = () => (typeof window !== "undefined" ? sessionStorage.getItem("panitia_token") || localStorage.getItem("token") || "" : "");
 
  const handleSetRambahan = (rambahanName: string) => {
   if (!socket) return;
-  socket.emit("set_global_state", { eventSlug, rambahan: rambahanName, pin: getPin() });
+  socket.emit("set_global_state", { eventSlug, rambahan: rambahanName, pin: getPin(), token: getToken() });
  };
 
  const handleSetStageStatus = (field: "tanding" | "aduan" | "upp" | "sertifikat", value: "pending" | "loading" | "done") => {
   if (!socket) return;
-  socket.emit("set_global_state", { eventSlug, [field]: value, pin: getPin() });
+  socket.emit("set_global_state", { eventSlug, [field]: value, pin: getPin(), token: getToken() });
  };
 
  const handleToggle = (field: "allowRunnerManualRambahan", value: boolean) => {
   if (!socket) return;
-  socket.emit("set_global_state", { eventSlug, [field]: value, pin: getPin() });
+  socket.emit("set_global_state", { eventSlug, [field]: value, pin: getPin(), token: getToken() });
  };
 
  const handleSendNotif = () => {
   if (!socket || !notifTitle.trim()) return;
-  socket.emit("send_push_notification", { title: notifTitle.trim(), body: notifBody.trim(), pin: getPin() });
+  socket.emit("send_push_notification", { title: notifTitle.trim(), body: notifBody.trim(), pin: getPin(), token: getToken() });
   setNotifTitle("");
   setNotifBody("");
   alert(`Notifikasi "${notifTitle.trim()}" berhasil dikirim ke semua peserta!`);
@@ -177,7 +191,7 @@ export default function ControllerPage() {
 
  const handleForceLogoutAll = () => {
     if (confirm("AWAS! Anda akan me-logout SEMUA panitia (Data Entry, Absen, Runner, dll) dari perangkat mereka. Lanjutkan?")) {
-      if (socket) socket.emit("force_logout_all", { pin: getPin() });
+      if (socket) socket.emit("force_logout_all", { pin: getPin(), token: getToken() });
       alert("Sinyal Force Logout berhasil dikirim!");
     }
   };

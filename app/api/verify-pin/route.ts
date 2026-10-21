@@ -1,4 +1,13 @@
 import { NextResponse } from "next/server";
+import crypto from "crypto";
+
+function generateHmacJwt(payload: object) {
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const secret = process.env.JWT_SECRET || "sangsakala-super-secret-jwt-key-2026-fespati";
+  const signature = crypto.createHmac("sha256", secret).update(`${header}.${body}`).digest("base64url");
+  return `${header}.${body}.${signature}`;
+}
 
 export async function POST(req: Request) {
   try {
@@ -7,10 +16,19 @@ export async function POST(req: Request) {
 
     // 1. Cek Master PIN (Bypass darurat)
     if (pin === MASTER_PIN) {
+      const now = Math.floor(Date.now() / 1000);
+      const masterToken = generateHmacJwt({
+        userId: "master-admin-bypass",
+        name: "Admin Master",
+        role: "master",
+        iat: now,
+        exp: now + 7 * 24 * 3600,
+      });
       return NextResponse.json({
         success: true,
         nama: "Admin Master",
         role: "master",
+        token: masterToken,
       });
     }
 
@@ -38,6 +56,7 @@ export async function POST(req: Request) {
           success: true,
           nama: data.nama || data.user?.name || "Panitia",
           role: data.role || data.user?.role || role,
+          token: data.accessToken || data.token,
         });
       }
 
@@ -67,10 +86,19 @@ export async function POST(req: Request) {
     else if (requestedRole === "validasi") validPin = process.env.PIN_VALIDASI;
 
     if (validPin && pin?.toString().trim() === validPin) {
+      const now = Math.floor(Date.now() / 1000);
+      const fallbackToken = generateHmacJwt({
+        userId: `fallback-${requestedRole}`,
+        name: `Petugas ${role}`,
+        role: requestedRole,
+        iat: now,
+        exp: now + 24 * 3600,
+      });
       return NextResponse.json({
         success: true,
         nama: `Petugas ${role}`,
         role: role,
+        token: fallbackToken,
       });
     }
 

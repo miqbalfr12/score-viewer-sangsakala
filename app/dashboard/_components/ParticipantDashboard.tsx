@@ -535,14 +535,37 @@ export default function ParticipantDashboard({
   useEffect(() => {
     fetchDashboard();
 
+    const host =
+      typeof window !== "undefined"
+        ? window.location.hostname.toLowerCase()
+        : "";
+    const isSelekcab =
+      host.includes("selekcab") || host.includes("scoring-day");
+    const activeSlug = isSelekcab
+      ? "scoring-day-selekcab-garut-2026"
+      : "indonesia-horsebow-competition-2026";
+
     const fetchGlobalState = async () => {
       try {
-        const res = await fetch("/api/global-state");
+        const res = await fetch(`/api/global-state?event=${activeSlug}`);
         const json = await res.json();
         if (json.success && json.data) {
-          setGlobalState(json.data);
+          setGlobalState((prev) => ({ ...prev, ...json.data }));
         }
-      } catch (_) {}
+      } catch (_) {
+        try {
+          const socketApiUrl =
+            process.env.NEXT_PUBLIC_SOCKET_URL ||
+            "https://socket.sangsakala.com";
+          const resDirect = await fetch(
+            `${socketApiUrl}/global-state?event=${activeSlug}`,
+          );
+          const jsonDirect = await resDirect.json();
+          if (jsonDirect.success && jsonDirect.state) {
+            setGlobalState((prev) => ({ ...prev, ...jsonDirect.state }));
+          }
+        } catch (_) {}
+      }
     };
     fetchGlobalState();
 
@@ -553,9 +576,18 @@ export default function ParticipantDashboard({
 
     const socket = io(socketUrl, {
       path: "/socket.io",
+      query: { event: activeSlug },
       transports: ["websocket", "polling"],
       reconnectionAttempts: 10,
       reconnectionDelay: 2000,
+    });
+
+    socket.on("sync_global_state", (newState: any) => {
+      if (newState) setGlobalState((prev) => ({ ...prev, ...newState }));
+    });
+
+    socket.on("global_state_changed", (newState: any) => {
+      if (newState) setGlobalState((prev) => ({ ...prev, ...newState }));
     });
 
     socket.on("global_state_update", (newState) => {
