@@ -18,7 +18,6 @@ export default function ControllerPage() {
  const [aduan, setAduan] = useState<"pending" | "loading" | "done">("pending");
  const [upp, setUpp] = useState<"pending" | "loading" | "done">("pending");
  const [sertifikat, setSertifikat] = useState<"pending" | "loading" | "done">("pending");
- const [allowRunnerManualRambahan, setAllowRunnerManualRambahan] = useState(false);
  const [notifTitle, setNotifTitle] = useState("");
  const [notifBody, setNotifBody] = useState("");
  const [eventSlug, setEventSlug] = useState("indonesia-horsebow-competition-2026");
@@ -141,7 +140,6 @@ export default function ControllerPage() {
     if (typeof state.aduan !== "undefined") setAduan(parseStageState(state.aduan));
     if (typeof state.upp !== "undefined") setUpp(parseStageState(state.upp));
     if (typeof state.sertifikat !== "undefined") setSertifikat(parseStageState(state.sertifikat));
-    if (typeof state.allowRunnerManualRambahan !== "undefined") setAllowRunnerManualRambahan(state.allowRunnerManualRambahan);
    }
   });
 
@@ -152,7 +150,6 @@ export default function ControllerPage() {
     if (typeof state.aduan !== "undefined") setAduan(parseStageState(state.aduan));
     if (typeof state.upp !== "undefined") setUpp(parseStageState(state.upp));
     if (typeof state.sertifikat !== "undefined") setSertifikat(parseStageState(state.sertifikat));
-    if (typeof state.allowRunnerManualRambahan !== "undefined") setAllowRunnerManualRambahan(state.allowRunnerManualRambahan);
    }
   });
 
@@ -172,11 +169,6 @@ export default function ControllerPage() {
  };
 
  const handleSetStageStatus = (field: "tanding" | "aduan" | "upp" | "sertifikat", value: "pending" | "loading" | "done") => {
-  if (!socket) return;
-  socket.emit("set_global_state", { eventSlug, [field]: value, pin: getPin(), token: getToken() });
- };
-
- const handleToggle = (field: "allowRunnerManualRambahan", value: boolean) => {
   if (!socket) return;
   socket.emit("set_global_state", { eventSlug, [field]: value, pin: getPin(), token: getToken() });
  };
@@ -338,29 +330,6 @@ export default function ControllerPage() {
          {opt}
         </button>
        ))}
-      </div>
-
-      {/* Toggle Izinkan Runner Ubah Manual Rambahan */}
-      <div className={`flex items-center justify-between p-4 rounded-lg border transition-all mt-4 ${allowRunnerManualRambahan ? "border-purple-500 bg-purple-950/40" : "border-gray-700 bg-gray-900"}`}>
-       <div>
-        <div className="font-bold text-white text-sm flex items-center gap-2">
-         🏃 Izinkan Runner Ubah Rambahan Manual
-         {allowRunnerManualRambahan ? (
-          <span className="text-[10px] bg-purple-600 text-white px-2 py-0.5 rounded font-bold uppercase">Aktif</span>
-         ) : (
-          <span className="text-[10px] bg-gray-700 text-gray-400 px-2 py-0.5 rounded font-bold uppercase">Terkunci</span>
-         )}
-        </div>
-        <div className="text-xs text-gray-400 mt-1">
-         Jika aktif, tombol &quot;✏️ Ubah Manual&quot; akan muncul di HP runner lapangan. Jika dimatikan, runner hanya mengikuti rambahan dari Controller ini.
-        </div>
-       </div>
-       <button
-        onClick={() => handleToggle("allowRunnerManualRambahan", !allowRunnerManualRambahan)}
-        className={`w-14 h-7 rounded-full transition-all relative shrink-0 ml-4 ${allowRunnerManualRambahan ? "bg-purple-600" : "bg-gray-700"}`}
-       >
-        <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all ${allowRunnerManualRambahan ? "right-0.5" : "left-0.5"}`} />
-       </button>
       </div>
      </div>
 
