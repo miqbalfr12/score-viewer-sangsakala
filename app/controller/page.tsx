@@ -101,7 +101,11 @@ export default function ControllerPage() {
 
   const SOCKET_URL =
    process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
-  const newSocket = io(SOCKET_URL, { query: { event: eventSlug } });
+  const currentPin = sessionStorage.getItem("panitia_pin") || "";
+  const newSocket = io(SOCKET_URL, { 
+    query: { event: eventSlug },
+    auth: { pin: currentPin }
+  });
 
   newSocket.on("connect", () => {
    setIsConnected(true);
@@ -146,24 +150,26 @@ export default function ControllerPage() {
   };
  }, [isAuthenticated]);
 
+  const getPin = () => (typeof window !== "undefined" ? sessionStorage.getItem("panitia_pin") || "" : "");
+
  const handleSetRambahan = (rambahanName: string) => {
   if (!socket) return;
-  socket.emit("set_global_state", { eventSlug, rambahan: rambahanName });
+  socket.emit("set_global_state", { eventSlug, rambahan: rambahanName, pin: getPin() });
  };
 
  const handleSetStageStatus = (field: "tanding" | "aduan" | "upp" | "sertifikat", value: "pending" | "loading" | "done") => {
   if (!socket) return;
-  socket.emit("set_global_state", { eventSlug, [field]: value });
+  socket.emit("set_global_state", { eventSlug, [field]: value, pin: getPin() });
  };
 
  const handleToggle = (field: "allowRunnerManualRambahan", value: boolean) => {
   if (!socket) return;
-  socket.emit("set_global_state", { eventSlug, [field]: value });
+  socket.emit("set_global_state", { eventSlug, [field]: value, pin: getPin() });
  };
 
  const handleSendNotif = () => {
   if (!socket || !notifTitle.trim()) return;
-  socket.emit("send_push_notification", { title: notifTitle.trim(), body: notifBody.trim() });
+  socket.emit("send_push_notification", { title: notifTitle.trim(), body: notifBody.trim(), pin: getPin() });
   setNotifTitle("");
   setNotifBody("");
   alert(`Notifikasi "${notifTitle.trim()}" berhasil dikirim ke semua peserta!`);
@@ -171,7 +177,7 @@ export default function ControllerPage() {
 
  const handleForceLogoutAll = () => {
     if (confirm("AWAS! Anda akan me-logout SEMUA panitia (Data Entry, Absen, Runner, dll) dari perangkat mereka. Lanjutkan?")) {
-      if (socket) socket.emit("force_logout_all");
+      if (socket) socket.emit("force_logout_all", { pin: getPin() });
       alert("Sinyal Force Logout berhasil dikirim!");
     }
   };
