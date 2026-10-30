@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.55.2] - 2026-10-30
+### Changed
+- feat(dashboard): full light/dark adaptive theme support and top utility HUD with theme toggle
+
 ## [2.55.1] - 2026-10-30
 ### Changed
 - fix(theme): simplify theme toggle to binary light/dark with auto device default
