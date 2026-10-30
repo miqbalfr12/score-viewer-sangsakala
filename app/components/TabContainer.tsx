@@ -140,8 +140,8 @@ export default function TabContainer({
   return (
     <>
       {/* MENU TAB */}
-      <div className="relative flex flex-wrap gap-2.5 mb-6 justify-center bg-[#0E131B] p-3 sm:p-4 clip-chamfer-card shadow-xl select-none">
-        <TacticalOutline variant="card" className="text-white/15" />
+      <div className="relative flex flex-wrap gap-2.5 mb-6 justify-center bg-white dark:bg-[#0E131B] border border-slate-200 dark:border-transparent p-3 sm:p-4 clip-chamfer-card shadow-xl select-none">
+        <TacticalOutline variant="card" className="text-slate-300 dark:text-white/15" />
 
         {!showKualifikasi && (
           <button
@@ -175,8 +175,8 @@ export default function TabContainer({
             <span className="relative z-10">Kualifikasi</span>
           </button>
         ) : (
-          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-slate-100 text-slate-400 dark:bg-black/40 dark:text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
-            <TacticalOutline variant="btn" className="text-white/10" />
+          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-slate-100 text-slate-400 border border-slate-200 dark:border-transparent dark:bg-black/40 dark:text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
+            <TacticalOutline variant="btn" className="text-slate-300 dark:text-white/10" />
             <span className="relative z-10">🔒 Kualifikasi</span>
           </span>
         )}
@@ -196,8 +196,8 @@ export default function TabContainer({
             <span className="relative z-10">Eliminasi</span>
           </button>
         ) : (
-          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-slate-100 text-slate-400 dark:bg-black/40 dark:text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
-            <TacticalOutline variant="btn" className="text-white/10" />
+          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-slate-100 text-slate-400 border border-slate-200 dark:border-transparent dark:bg-black/40 dark:text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
+            <TacticalOutline variant="btn" className="text-slate-300 dark:text-white/10" />
             <span className="relative z-10">🔒 Eliminasi</span>
           </span>
         )}
@@ -217,8 +217,8 @@ export default function TabContainer({
             <span className="relative z-10">Aduan (Bagan)</span>
           </button>
         ) : (
-          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-slate-100 text-slate-400 dark:bg-black/40 dark:text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
-            <TacticalOutline variant="btn" className="text-white/10" />
+          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-slate-100 text-slate-400 border border-slate-200 dark:border-transparent dark:bg-black/40 dark:text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
+            <TacticalOutline variant="btn" className="text-slate-300 dark:text-white/10" />
             <span className="relative z-10">🔒 Aduan (Bagan)</span>
           </span>
         )}
@@ -259,8 +259,8 @@ export default function TabContainer({
         ) : activeTab === "eliminasi" && !showEliminasi ? (
           <LockedSection label="Eliminasi" />
         ) : activeTab === "eliminasi" && parsedEliminasiData.length === 0 ? (
-          <div className="relative p-8 text-center text-white/60 font-mono text-sm bg-[#0E131B] clip-chamfer-card shadow-xl">
-            <TacticalOutline variant="card" className="text-white/15" />
+          <div className="relative p-8 text-center text-slate-600 dark:text-white/60 font-mono text-sm bg-white dark:bg-[#0E131B] border border-slate-200 dark:border-transparent clip-chamfer-card shadow-xl">
+            <TacticalOutline variant="card" className="text-slate-300 dark:text-white/15" />
             <span className="relative z-10">Data Eliminasi belum tersedia. Tahap ini akan terisi otomatis setelah babak Kualifikasi selesai dinilai.</span>
           </div>
         ) : (
@@ -285,15 +285,15 @@ export default function TabContainer({
 
 function LockedSection({ label }: { label: string }) {
   return (
-    <div className="relative p-12 flex flex-col items-center justify-center gap-3 bg-[#0E131B] clip-chamfer-card shadow-2xl text-center select-none">
-      <TacticalOutline variant="card" className="text-white/15" />
-      <div className="relative w-14 h-14 clip-chamfer bg-white/5 flex items-center justify-center text-2xl text-amber-400 mb-2">
-        <TacticalOutline variant="chamfer" className="text-white/15" />
+    <div className="relative p-12 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#0E131B] border border-slate-200 dark:border-transparent clip-chamfer-card shadow-xl text-center select-none">
+      <TacticalOutline variant="card" className="text-slate-300 dark:text-white/15" />
+      <div className="relative w-14 h-14 clip-chamfer bg-slate-100 dark:bg-white/5 flex items-center justify-center text-2xl text-amber-500 dark:text-amber-400 mb-2">
+        <TacticalOutline variant="chamfer" className="text-slate-300 dark:text-white/15" />
         <span className="relative z-10">🔒</span>
       </div>
       <div className="text-[10px] font-mono text-[#FF4655] tracking-widest uppercase relative z-10">// STAGE_LOCKED</div>
-      <h2 className="font-display text-xl sm:text-2xl font-bold uppercase text-white tracking-wide relative z-10">{label} Belum Dibuka</h2>
-      <p className="text-white/60 text-xs font-sans max-w-sm leading-relaxed relative z-10">
+      <h2 className="font-display text-xl sm:text-2xl font-bold uppercase text-slate-900 dark:text-white tracking-wide relative z-10">{label} Belum Dibuka</h2>
+      <p className="text-slate-600 dark:text-white/60 text-xs font-sans max-w-sm leading-relaxed relative z-10">
         Tahap pertandingan ini belum dapat diakses publik. Pantau terus sistem live scoring untuk pembaruan selanjutnya.
       </p>
     </div>

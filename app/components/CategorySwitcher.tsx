@@ -90,16 +90,16 @@ export default function CategorySwitcher({
     : [];
 
   return (
-    <div className="relative bg-[#0E131B] p-3 sm:p-4 clip-chamfer-card shadow-2xl mb-4 select-none">
-      <TacticalOutline variant="card" className="text-white/15" />
+    <div className="relative bg-white dark:bg-[#0E131B] border border-slate-200 dark:border-transparent p-3 sm:p-4 clip-chamfer-card shadow-xl mb-4 select-none">
+      <TacticalOutline variant="card" className="text-slate-300 dark:text-white/15" />
 
       {/* Category HUD Header */}
-      <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2">
+      <div className="flex items-center justify-between mb-3 border-b border-slate-200 dark:border-white/10 pb-2">
         <div className="flex items-center gap-2 text-[10px] font-mono text-[#FF4655] tracking-widest uppercase">
           <span className="w-1.5 h-1.5 bg-[#FF4655]" />
           <span>// 01_PILIH_KATEGORI_PERTANDINGAN</span>
         </div>
-        <span className="text-[10px] font-mono text-white/40 uppercase hidden sm:inline-block">
+        <span className="text-[10px] font-mono text-slate-500 dark:text-white/40 uppercase hidden sm:inline-block">
           {hasCountData ? `${activeList.length} AKTIF · ` : ""}{list.length} KATEGORI RESMI // FESPATI
         </span>
       </div>
@@ -159,7 +159,7 @@ export default function CategorySwitcher({
               <div className="w-full border-t border-dashed border-slate-300 dark:border-white/10" />
             </div>
             <div className="relative bg-slate-100 dark:bg-[#0E131B] px-3 text-[10px] font-mono tracking-widest text-slate-500 dark:text-white/35 uppercase flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 bg-white/20 rounded-full" />
+              <span className="w-1.5 h-1.5 bg-slate-400 dark:bg-white/20 rounded-full" />
               <span>// KATEGORI BELUM TERISI (0 ATLET)</span>
             </div>
           </div>
@@ -173,13 +173,13 @@ export default function CategorySwitcher({
                   key={info.key}
                   disabled={true}
                   title="Belum ada atlet terdaftar di kategori ini"
-                  className={`group relative px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider clip-chamfer-btn transition-all cursor-not-allowed opacity-40 hover:opacity-50 flex items-center gap-1.5 border border-white/10 bg-black/40 text-white/50 ${
+                  className={`group relative px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider clip-chamfer-btn transition-all cursor-not-allowed opacity-40 hover:opacity-50 flex items-center gap-1.5 border border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-black/40 text-slate-500 dark:text-white/50 ${
                     isActive ? "ring-1 ring-[#FF4655]/50 opacity-70" : ""
                   }`}
                 >
-                  <TacticalOutline variant="btn" className="text-white/10" />
+                  <TacticalOutline variant="btn" className="text-slate-300 dark:text-white/10" />
                   <span className="relative z-10">{info.nama}</span>
-                  <span className="relative z-10 text-[9px] px-1.5 py-0.2 rounded font-mono font-semibold bg-white/5 text-white/40">
+                  <span className="relative z-10 text-[9px] px-1.5 py-0.2 rounded font-mono font-semibold bg-slate-200 dark:bg-white/5 text-slate-600 dark:text-white/40">
                     0
                   </span>
                 </button>

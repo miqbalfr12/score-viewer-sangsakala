@@ -52,7 +52,7 @@ export default function TournamentBracket({ data }: Props) {
 
   if (!data || data.baganSize === 0 || data.rounds.length === 0) {
     return (
-      <div className="p-8 text-center text-white/50 font-mono text-sm bg-[#0E131B] border border-white/10 rounded-sm">
+      <div className="p-8 text-center text-slate-600 dark:text-white/50 font-mono text-sm bg-white dark:bg-[#0E131B] border border-slate-200 dark:border-white/10 rounded-sm">
         <span className="text-[#FF4655] mr-2">SYS_BRACKET //</span>
         Bagan Aduan belum tersedia. Bagan pertandingan akan terbentuk otomatis setelah peserta yang lolos kualifikasi ditentukan.
       </div>

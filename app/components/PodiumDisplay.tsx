@@ -215,7 +215,7 @@ export default function PodiumDisplay({ data, activeTab, apiBase, targetFaceType
               {`// PODIUM.${tabLabel}.LIVE`}
             </span>
           </div>
-          <span className="text-white/25 font-mono text-[10px] tracking-widest hidden sm:inline-block">
+          <span className="text-slate-400 dark:text-white/25 font-mono text-[10px] tracking-widest hidden sm:inline-block">
             {activeCards.length === 1
               ? `SYS.PODIUM_${activeCards[0].pos} // PODIUM_STREAM`
               : activeCards.length === 2

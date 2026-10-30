@@ -540,20 +540,20 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
                         return (
                          <td
                           key={aIdx}
-                          className={`p-2 border border-white/10 text-center whitespace-nowrap ${
+                          className={`p-2 border border-slate-200 dark:border-white/10 text-center whitespace-nowrap ${
                            isPlus || (is10 && tf === "MEGA_MENDUNG")
-                            ? "bg-amber-500/20 text-amber-300 font-extrabold"
+                            ? "bg-amber-500/20 text-amber-600 dark:text-amber-300 font-extrabold"
                             : is6
-                            ? "text-blue-400 font-bold bg-blue-500/10"
+                            ? "text-blue-600 dark:text-blue-400 font-bold bg-blue-500/10"
                             : is5
-                            ? "text-emerald-400 font-bold bg-emerald-500/10"
+                            ? "text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10"
                             : is2 && tf === "RING_PUTA"
                             ? "text-emerald-400 font-bold bg-emerald-500/10"
                             : is1 && (tf === "PUTA" || tf === "RING_PUTA")
                             ? "text-blue-400 font-bold bg-blue-500/10"
                             : isMiss
-                            ? "text-white/30 italic"
-                            : "text-white/80"
+                            ? "text-slate-400 dark:text-white/30 italic"
+                            : "text-slate-800 dark:text-white/80"
                           }`}>
                           {isPlus ? (
                            <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-amber-400 text-black font-extrabold text-[11px]">
@@ -569,7 +569,7 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
                          </td>
                        );
                       })}
-                      <td className="p-2 border border-white/10 text-center font-bold text-[#FF4655] bg-[#FF4655]/10">
+                      <td className="p-2 border border-slate-200 dark:border-white/10 text-center font-bold text-[#FF4655] bg-[#FF4655]/10">
                        {rambahan.totalRambahan === "" || rambahan.totalRambahan === undefined
                         ? "-"
                         : rambahan.totalRambahan}
@@ -581,7 +581,7 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
                  </div>
                 );
                })() : (
-                <p className="text-white/40 italic text-center py-2 font-mono text-xs">
+                <p className="text-slate-500 dark:text-white/40 italic text-center py-2 font-mono text-xs">
                  Belum ada data rambahan.
                 </p>
                )}

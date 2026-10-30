@@ -80,7 +80,7 @@ export default function DaftarPesertaTable({ data }: Props) {
 
   if (data.length === 0) {
     return (
-      <div className="p-8 text-center text-white/50 font-mono text-sm bg-[#0E131B] border border-white/10 rounded-sm">
+      <div className="p-8 text-center text-slate-600 dark:text-white/50 font-mono text-sm bg-white dark:bg-[#0E131B] border border-slate-200 dark:border-white/10 clip-chamfer-card">
         <span className="text-[#FF4655] mr-2">SYS_NOTICE //</span>
         Data Pendaftar belum tersedia atau sedang dimuat.
       </div>
@@ -119,7 +119,7 @@ export default function DaftarPesertaTable({ data }: Props) {
             <th className={`${headerClass} hidden md:table-cell`} onClick={() => requestSort("bt")}>
               Bantalan <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("bt")}</span>
             </th>
-            <th className="p-3 text-center border-y border-white/10 w-8 md:hidden text-white/40 font-mono text-xs"></th>
+            <th className="p-3 text-center border-y border-slate-200 dark:border-white/10 w-8 md:hidden text-slate-400 dark:text-white/40 font-mono text-xs"></th>
           </tr>
         </thead>
         {sortedData.map((peserta, idx) => {
@@ -170,7 +170,7 @@ export default function DaftarPesertaTable({ data }: Props) {
                         ? `${peserta.gelombang}-${peserta.bt}`
                         : (peserta.bt && peserta.bt !== "-" ? peserta.bt : (peserta.gelombang || "-"))))}
                 </td>
-                <td className="p-3 whitespace-nowrap text-center font-mono text-sm text-white/70 hidden md:table-cell">
+                <td className="p-3 whitespace-nowrap text-center font-mono text-sm text-slate-700 dark:text-white/70 hidden md:table-cell">
                   {peserta.gelombang || "-"}
                 </td>
                 <td className="p-3 whitespace-nowrap text-center font-mono font-bold text-sm text-[#FF4655] hidden md:table-cell">
@@ -179,7 +179,7 @@ export default function DaftarPesertaTable({ data }: Props) {
                     : (peserta.bt || "-")}
                 </td>
                 {/* Icon Expand (hanya mobile) */}
-                <td className="p-3 text-center text-white/40 group-hover:text-[#FF4655] transition-colors w-8 md:hidden">
+                <td className="p-3 text-center text-slate-400 dark:text-white/40 group-hover:text-[#FF4655] transition-colors w-8 md:hidden">
                  <svg className={`w-4 h-4 mx-auto transform transition-transform ${isExpanded ? 'rotate-180 text-[#FF4655]' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
                  </svg>

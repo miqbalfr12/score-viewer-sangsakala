@@ -142,10 +142,10 @@ export default async function Home({ searchParams }: Props) {
         <div className="absolute bottom-6 right-6 text-slate-300 dark:text-white/15 font-mono text-lg select-none">+</div>
 
         {/* Vertical Edge Text */}
-        <div className="hidden lg:block absolute top-1/2 left-4 -translate-y-1/2 [writing-mode:vertical-rl] rotate-180 text-[9px] font-mono tracking-[0.3em] text-white/10 uppercase select-none">
+        <div className="hidden lg:block absolute top-1/2 left-4 -translate-y-1/2 [writing-mode:vertical-rl] rotate-180 text-[9px] font-mono tracking-[0.3em] text-slate-300 dark:text-white/10 uppercase select-none">
           SYS.SANGSAKALA // LIVE_LEADERBOARD_v2.0
         </div>
-        <div className="hidden lg:block absolute top-1/2 right-4 -translate-y-1/2 [writing-mode:vertical-rl] text-[9px] font-mono tracking-[0.3em] text-white/10 uppercase select-none">
+        <div className="hidden lg:block absolute top-1/2 right-4 -translate-y-1/2 [writing-mode:vertical-rl] text-[9px] font-mono tracking-[0.3em] text-slate-300 dark:text-white/10 uppercase select-none">
           SEC.CLEARED // OFFICIAL_SCORING_STREAM
         </div>
 
@@ -196,7 +196,7 @@ export default async function Home({ searchParams }: Props) {
         })()}
 
         {/* FOOTER WATERMARK HUD */}
-        <div className="mt-16 pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-white/30">
+        <div className="mt-16 pt-8 border-t border-slate-200 dark:border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-slate-500 dark:text-white/30">
           <div className="flex items-center gap-2">
             <span className="text-[#FF4655]">SYS.SECURE //</span>
             <span>SANGSAKALA ARTERY PROTOCOL v{pkg.version}</span>
