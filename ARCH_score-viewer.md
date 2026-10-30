@@ -809,6 +809,16 @@ NEXT_PUBLIC_SHOW_DEMO=true        # Tampilkan kategori demo (lokal saja)
 NEXT_PUBLIC_EVENT_SUBDOMAIN=indonesia-horsebow-competition-2026
 ```
 
+## 🌓 12. Sistem Tema Adaptif (Light / Dark Mode & Device Default)
+
+`score-viewer` mengintegrasikan sistem tema adaptif modern menggunakan `next-themes` dan Tailwind CSS v4 `@custom-variant dark`:
+1. **Device Preference Default**: Pengunjung yang membuka leaderboard secara otomatis mengikuti pengaturan skema warna perangkat bawaan (`system`).
+2. **Siklus Toggle Cepat (ThemeToggle)**: Terintegrasi di HUD Header `TacticalViewerHeader`, mendukung siklus:
+   - `system` (Otomatis perangkat, dilengkapi indikator titik hijau aktif)
+   - `light` (Mode terang kontras tinggi)
+   - `dark` (Mode gelap taktikal Valorant khas Sangsakala)
+3. **Variabel CSS Adaptif**: Seluruh komponen taktikal (`.tactical-card-chamfer-tr`, `.tactical-btn-chamfer`, `.tactical-chip-chamfer`, `.tactical-grid`, dan scrollbar) memiliki varian warna adaptif otomatis berbasis `:is(.dark)` dan `:root`.
+
 ---
 
-*Dokumen ini dihasilkan dari analisis kode sumber aktual `score-viewer` (Next.js 16, React 19) pada 25 September 2026.*
+*Dokumen ini diperbarui secara berkala merujuk arsitektur aktual `score-viewer`.*

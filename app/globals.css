@@ -176,6 +176,11 @@
   border: none !important;
   isolation: isolate;
   background: transparent !important;
+  --card-border: rgba(15, 23, 42, 0.12);
+  --card-bg: #FFFFFF;
+}
+:is(.dark) .tactical-card-chamfer-tr,
+.dark .tactical-card-chamfer-tr {
   --card-border: rgba(255, 255, 255, 0.12);
   --card-bg: #121820;
 }
@@ -209,6 +214,11 @@
   border: none !important;
   isolation: isolate;
   background: transparent !important;
+  --box-border: rgba(15, 23, 42, 0.12);
+  --box-bg: rgba(255, 255, 255, 0.9);
+}
+:is(.dark) .tactical-box-chamfer-tr,
+.dark .tactical-box-chamfer-tr {
   --box-border: rgba(255, 255, 255, 0.12);
   --box-bg: rgba(18, 24, 32, 0.85);
 }
@@ -242,6 +252,11 @@
   border: none !important;
   isolation: isolate;
   background: transparent !important;
+  --btn-border: rgba(15, 23, 42, 0.15);
+  --btn-bg: #FFFFFF;
+}
+:is(.dark) .tactical-btn-chamfer,
+.dark .tactical-btn-chamfer {
   --btn-border: rgba(255, 255, 255, 0.2);
   --btn-bg: #121820;
 }
@@ -276,6 +291,11 @@
   border: none !important;
   isolation: isolate;
   background: transparent !important;
+  --btn-border: #FF4655;
+  --btn-bg: #FFFFFF;
+}
+:is(.dark) .tactical-btn-chamfer-red,
+.dark .tactical-btn-chamfer-red {
   --btn-border: #FF4655;
   --btn-bg: #121820;
 }
@@ -357,6 +377,11 @@
   border: none !important;
   isolation: isolate;
   background: transparent !important;
+  --chip-border: rgba(15, 23, 42, 0.12);
+  --chip-bg: #F1F5F9;
+}
+:is(.dark) .tactical-chip-chamfer,
+.dark .tactical-chip-chamfer {
   --chip-border: rgba(255, 255, 255, 0.15);
   --chip-bg: #121820;
 }
@@ -382,18 +407,28 @@
 .tactical-grid {
   background-size: 40px 40px;
   background-image: 
+    linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+}
+:is(.dark) .tactical-grid,
+.dark .tactical-grid {
+  background-image: 
     linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
 }
 
 .tactical-dots {
   background-size: 24px 24px;
+  background-image: radial-gradient(circle, rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+}
+:is(.dark) .tactical-dots,
+.dark .tactical-dots {
   background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
 }
 
 /* ==========================================================================
    AESTHETIC TACTICAL SCROLLBAR
-   Ultra-sleek, minimal dark scrollbar with Radiant Red accents
+   Ultra-sleek, minimal scrollbar with Radiant Red accents
    ========================================================================== */
 ::-webkit-scrollbar {
   width: 5px;
@@ -401,12 +436,20 @@
 }
 
 ::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+:is(.dark) ::-webkit-scrollbar-track,
+.dark ::-webkit-scrollbar-track {
   background: #080B10;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(15, 23, 42, 0.2);
   border-radius: 9999px;
+}
+:is(.dark) ::-webkit-scrollbar-thumb,
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -421,6 +464,10 @@
 
 * {
   scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.2) #F1F5F9;
+}
+:is(.dark) *,
+.dark * {
   scrollbar-color: rgba(255, 255, 255, 0.18) #080B10;
 }
 
@@ -434,8 +481,12 @@
 }
 
 .tactical-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(15, 23, 42, 0.02);
   border-radius: 9999px;
+}
+:is(.dark) .tactical-scrollbar::-webkit-scrollbar-track,
+.dark .tactical-scrollbar::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
 }
 
 .tactical-scrollbar::-webkit-scrollbar-thumb {

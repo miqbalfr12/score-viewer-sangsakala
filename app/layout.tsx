@@ -5,6 +5,7 @@ import "./globals.css";
 import { Toaster } from 'sonner';
 import { MaintenanceOverlay } from "./components/MaintenanceOverlay";
 import { ChunkErrorListener } from "./components/ChunkErrorListener";
+import { ThemeProvider } from "./components/ThemeProvider";
 
 const inter = Inter({
  variable: "--font-inter",
@@ -84,7 +85,7 @@ export default async function RootLayout({children}: {children: React.ReactNode}
   <html
    lang="id"
    suppressHydrationWarning
-   className={`dark ${inter.variable} ${montserrat.variable} ${oswald.variable} h-full antialiased`}>
+   className={`${inter.variable} ${montserrat.variable} ${oswald.variable} h-full antialiased`}>
    <head>
     <link rel="icon" href={faviconHref} sizes="any" />
     <link rel="shortcut icon" href={faviconHref} />
@@ -93,10 +94,16 @@ export default async function RootLayout({children}: {children: React.ReactNode}
    <body
     suppressHydrationWarning
     className="min-h-screen flex flex-col font-sans bg-background text-foreground transition-colors duration-200 tactical-scrollbar">
-    {children}
-    <MaintenanceOverlay />
-    <ChunkErrorListener />
-    <Toaster position="top-right" richColors theme="dark" />
+    <ThemeProvider
+     attribute="class"
+     defaultTheme="system"
+     enableSystem
+     disableTransitionOnChange>
+     {children}
+     <MaintenanceOverlay />
+     <ChunkErrorListener />
+     <Toaster position="top-right" richColors />
+    </ThemeProvider>
    </body>
   </html>
  );

@@ -126,12 +126,12 @@ export default function CategorySwitcher({
               className={`group relative px-3.5 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer flex items-center gap-2 ${
                 isActive
                   ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
-                  : "bg-white/5 hover:bg-white/10 text-white/80 hover:text-white"
+                  : "bg-slate-200/60 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-white/5 dark:hover:bg-white/10 dark:text-white/80 dark:hover:text-white"
               }`}
             >
               <TacticalOutline
                 variant="btn"
-                className={isActive ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
+                className={isActive ? "text-white/40" : "text-slate-400 dark:text-white/15 group-hover:text-[#FF4655]/60"}
               />
               <span className="relative z-10">{info.nama}</span>
               {typeof info.participantCount === "number" && (
@@ -139,7 +139,7 @@ export default function CategorySwitcher({
                   className={`relative z-10 text-[10px] px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${
                     isActive
                       ? "bg-black/35 text-white"
-                      : "bg-white/10 text-white/70 group-hover:bg-[#FF4655]/20 group-hover:text-[#FF4655]"
+                      : "bg-slate-300/60 text-slate-700 dark:bg-white/10 dark:text-white/70 group-hover:bg-[#FF4655]/20 group-hover:text-[#FF4655]"
                   }`}
                 >
                   {info.participantCount}
@@ -156,9 +156,9 @@ export default function CategorySwitcher({
           {/* Tactical Divider */}
           <div className="relative my-4 flex items-center justify-center">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-dashed border-white/10" />
+              <div className="w-full border-t border-dashed border-slate-300 dark:border-white/10" />
             </div>
-            <div className="relative bg-[#0E131B] px-3 text-[10px] font-mono tracking-widest text-white/35 uppercase flex items-center gap-1.5">
+            <div className="relative bg-slate-100 dark:bg-[#0E131B] px-3 text-[10px] font-mono tracking-widest text-slate-500 dark:text-white/35 uppercase flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 bg-white/20 rounded-full" />
               <span>// KATEGORI BELUM TERISI (0 ATLET)</span>
             </div>

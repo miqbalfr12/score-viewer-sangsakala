@@ -149,12 +149,12 @@ export default function TabContainer({
             className={`group relative px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
               activeTab === "daftarpeserta"
                 ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
-                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white"
+                : "bg-slate-200/60 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-white/5 dark:hover:bg-white/10 dark:text-white/70 dark:hover:text-white"
             }`}
           >
             <TacticalOutline
               variant="btn"
-              className={activeTab === "daftarpeserta" ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
+              className={activeTab === "daftarpeserta" ? "text-white/40" : "text-slate-400 dark:text-white/15 group-hover:text-[#FF4655]/60"}
             />
             <span className="relative z-10">Daftar Peserta</span>
           </button>
@@ -165,17 +165,17 @@ export default function TabContainer({
             className={`group relative px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
               activeTab === "kualifikasi"
                 ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
-                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white"
+                : "bg-slate-200/60 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-white/5 dark:hover:bg-white/10 dark:text-white/70 dark:hover:text-white"
             }`}
           >
             <TacticalOutline
               variant="btn"
-              className={activeTab === "kualifikasi" ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
+              className={activeTab === "kualifikasi" ? "text-white/40" : "text-slate-400 dark:text-white/15 group-hover:text-[#FF4655]/60"}
             />
             <span className="relative z-10">Kualifikasi</span>
           </button>
         ) : (
-          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-black/40 text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
+          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-slate-100 text-slate-400 dark:bg-black/40 dark:text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
             <TacticalOutline variant="btn" className="text-white/10" />
             <span className="relative z-10">🔒 Kualifikasi</span>
           </span>
@@ -186,17 +186,17 @@ export default function TabContainer({
             className={`group relative px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
               activeTab === "eliminasi"
                 ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
-                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white"
+                : "bg-slate-200/60 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-white/5 dark:hover:bg-white/10 dark:text-white/70 dark:hover:text-white"
             }`}
           >
             <TacticalOutline
               variant="btn"
-              className={activeTab === "eliminasi" ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
+              className={activeTab === "eliminasi" ? "text-white/40" : "text-slate-400 dark:text-white/15 group-hover:text-[#FF4655]/60"}
             />
             <span className="relative z-10">Eliminasi</span>
           </button>
         ) : (
-          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-black/40 text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
+          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-slate-100 text-slate-400 dark:bg-black/40 dark:text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
             <TacticalOutline variant="btn" className="text-white/10" />
             <span className="relative z-10">🔒 Eliminasi</span>
           </span>
@@ -207,17 +207,17 @@ export default function TabContainer({
             className={`group relative px-5 py-2.5 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer ${
               activeTab === "aduan"
                 ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
-                : "bg-white/5 hover:bg-white/10 text-white/70 hover:text-white"
+                : "bg-slate-200/60 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-white/5 dark:hover:bg-white/10 dark:text-white/70 dark:hover:text-white"
             }`}
           >
             <TacticalOutline
               variant="btn"
-              className={activeTab === "aduan" ? "text-white/40" : "text-white/15 group-hover:text-[#FF4655]/60"}
+              className={activeTab === "aduan" ? "text-white/40" : "text-slate-400 dark:text-white/15 group-hover:text-[#FF4655]/60"}
             />
             <span className="relative z-10">Aduan (Bagan)</span>
           </button>
         ) : (
-          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-black/40 text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
+          <span className="relative px-4 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn bg-slate-100 text-slate-400 dark:bg-black/40 dark:text-white/30 cursor-not-allowed flex items-center gap-1.5 select-none">
             <TacticalOutline variant="btn" className="text-white/10" />
             <span className="relative z-10">🔒 Aduan (Bagan)</span>
           </span>

@@ -125,7 +125,7 @@ export default async function Home({ searchParams }: Props) {
   }
 
   return (
-    <div className="font-sans min-h-screen bg-[#080B10] text-[#ECE8E1] pb-16 relative overflow-x-hidden selection:bg-[#FF4655] selection:text-white">
+    <div className="font-sans min-h-screen bg-[#F8FAFC] dark:bg-[#080B10] text-[#0F172A] dark:text-[#ECE8E1] pb-16 relative overflow-x-hidden selection:bg-[#FF4655] selection:text-white transition-colors duration-200">
       {/* ── FIXED BACKGROUND LAYER (MATCHING DASHBOARD TACTICAL HUD) ── */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         {/* Tactical Grid */}
@@ -136,10 +136,10 @@ export default async function Home({ searchParams }: Props) {
         <div className="absolute bottom-[-30%] right-[-15%] w-[50%] h-[50%] bg-[#FF4655] opacity-[0.03] blur-[100px] rounded-full" />
 
         {/* Corner Crosshairs */}
-        <div className="absolute top-6 left-6 text-white/15 font-mono text-lg select-none">+</div>
-        <div className="absolute top-6 right-6 text-white/15 font-mono text-lg select-none">+</div>
-        <div className="absolute bottom-6 left-6 text-white/15 font-mono text-lg select-none">+</div>
-        <div className="absolute bottom-6 right-6 text-white/15 font-mono text-lg select-none">+</div>
+        <div className="absolute top-6 left-6 text-slate-300 dark:text-white/15 font-mono text-lg select-none">+</div>
+        <div className="absolute top-6 right-6 text-slate-300 dark:text-white/15 font-mono text-lg select-none">+</div>
+        <div className="absolute bottom-6 left-6 text-slate-300 dark:text-white/15 font-mono text-lg select-none">+</div>
+        <div className="absolute bottom-6 right-6 text-slate-300 dark:text-white/15 font-mono text-lg select-none">+</div>
 
         {/* Vertical Edge Text */}
         <div className="hidden lg:block absolute top-1/2 left-4 -translate-y-1/2 [writing-mode:vertical-rl] rotate-180 text-[9px] font-mono tracking-[0.3em] text-white/10 uppercase select-none">
@@ -150,7 +150,7 @@ export default async function Home({ searchParams }: Props) {
         </div>
 
         {/* Giant Watermark */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[18vw] font-extrabold text-white/[0.015] uppercase tracking-widest select-none whitespace-nowrap">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-[18vw] font-extrabold text-slate-900/[0.03] dark:text-white/[0.015] uppercase tracking-widest select-none whitespace-nowrap">
           SANGSAKALA
         </div>
       </div>

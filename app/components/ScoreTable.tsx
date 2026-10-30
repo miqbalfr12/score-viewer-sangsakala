@@ -200,8 +200,8 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
 
  if (data.length === 0) {
   return (
-   <div className="relative p-8 text-center text-white/60 font-mono text-sm bg-[#0E131B] clip-chamfer-card shadow-xl">
-    <TacticalOutline variant="card" className="text-white/15" />
+   <div className="relative p-8 text-center text-slate-600 dark:text-white/60 font-mono text-sm bg-white dark:bg-[#0E131B] clip-chamfer-card shadow-xl border border-slate-200 dark:border-transparent">
+    <TacticalOutline variant="card" className="text-slate-300 dark:text-white/15" />
     <span className="relative z-10">Data tidak ditemukan atau belum tersedia.</span>
    </div>
   );
@@ -209,14 +209,14 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
 
  // CSS Class yang sama untuk semua header agar mudah diklik
  const headerClass =
-  "p-3.5 text-center border-b border-white/15 font-mono font-bold text-xs uppercase tracking-wider text-white/80 whitespace-nowrap cursor-pointer hover:bg-white/5 hover:text-[#FF4655] transition-colors select-none";
+  "p-3.5 text-center border-b border-slate-200 dark:border-white/15 font-mono font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-white/80 whitespace-nowrap cursor-pointer hover:bg-slate-200/50 dark:hover:bg-white/5 hover:text-[#FF4655] transition-colors select-none";
 
  return (
-  <div className="relative bg-[#0E131B] clip-chamfer-card shadow-2xl select-none">
-   <TacticalOutline variant="card" className="text-white/15" />
+  <div className="relative bg-white dark:bg-[#0E131B] clip-chamfer-card shadow-2xl select-none border border-slate-200 dark:border-transparent">
+   <TacticalOutline variant="card" className="text-slate-300 dark:text-white/15" />
    <div className="overflow-x-auto overflow-y-hidden w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
     <table className="w-full border-collapse relative z-10">
-    <thead className="bg-[#121820] text-white">
+    <thead className="bg-slate-100 dark:bg-[#121820] text-slate-900 dark:text-white">
      <tr>
       <th className={headerClass} onClick={() => requestSort("rank")}>
        Rank <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("rank")}</span>
@@ -242,7 +242,7 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
       <th className={headerClass} onClick={() => requestSort("totalSkor")}>
        Skor <span className="text-[#FF4655] text-xs ml-1">{getSortIcon("totalSkor")}</span>
       </th>
-      <th className="p-3 text-center border-b border-white/15 w-8">
+      <th className="p-3 text-center border-b border-slate-200 dark:border-white/15 w-8">
       </th>
      </tr>
     </thead>
@@ -257,14 +257,14 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
        animate={{ opacity: 1, y: 0 }}
        transition={{ type: "spring", stiffness: 300, damping: 30 }}
        key={peserta.originalIndex}
-       className="text-white text-sm md:text-base border-b border-white/5">
+       className="text-slate-800 dark:text-white text-sm md:text-base border-b border-slate-200 dark:border-white/5">
          <tr
           onClick={() => toggleRow(peserta.originalIndex)}
           className={`cursor-pointer transition-colors ${
-           indexBarisTerurut % 2 === 0 ? "bg-[#0B0E14]" : "bg-[#0F141D]"
-          } hover:bg-[#161D27] group`}>
+           indexBarisTerurut % 2 === 0 ? "bg-white dark:bg-[#0B0E14]" : "bg-slate-50 dark:bg-[#0F141D]"
+          } hover:bg-slate-100 dark:hover:bg-[#161D27] group`}>
           {/* Rank */}
-          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center font-bold">
+          <td className="p-3 border-r border-slate-200 dark:border-white/5 whitespace-nowrap text-center font-bold">
            <div className="flex flex-col items-center justify-center gap-1 font-mono">
             {(() => {
              const rStr = String(peserta.rank || "").trim();
@@ -276,12 +276,12 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
               <span
                className={`px-2 py-0.5 rounded text-xs md:text-sm font-black ${
                 isR1
-                 ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
+                 ? "bg-amber-500/20 text-amber-500 dark:text-amber-300 border border-amber-500/40 shadow-[0_0_10px_rgba(245,158,11,0.2)]"
                  : isR2
-                 ? "bg-slate-400/20 text-slate-200 border border-slate-400/30"
+                 ? "bg-slate-300/30 text-slate-700 dark:bg-slate-400/20 dark:text-slate-200 border border-slate-400/30"
                  : isR3
-                 ? "bg-amber-700/20 text-amber-400 border border-amber-700/30"
-                 : "text-white/70"
+                 ? "bg-amber-700/20 text-amber-600 dark:text-amber-400 border border-amber-700/30"
+                 : "text-slate-600 dark:text-white/70"
                }`}
               >
                {peserta.rank || "-"}
@@ -291,7 +291,7 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
             {peserta.isShootoffDone && peserta.shootoffScore && (
              <span
               title={`Nilai Panah Shoot-Off: ${peserta.shootoffScore}${peserta.shootoffClosest ? ' (Closest to Center)' : ''}`}
-              className="text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 inline-flex items-center gap-0.5 tracking-tight"
+              className="text-[9px] font-black px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/40 inline-flex items-center gap-0.5 tracking-tight"
              >
               SO: {peserta.shootoffScore}{peserta.shootoffClosest ? "*" : ""}
              </span>
@@ -299,26 +299,26 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
            </div>
           </td>
           {/* No Urut (Desktop) */}
-          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center font-mono text-xs text-white/40 hidden md:table-cell">
+          <td className="p-3 border-r border-slate-200 dark:border-white/5 whitespace-nowrap text-center font-mono text-xs text-slate-400 dark:text-white/40 hidden md:table-cell">
            {peserta.originalIndex}
           </td>
           {/* Nama */}
-          <td className="p-3 border-r border-white/5 whitespace-nowrap">
-           <div className="font-semibold text-white group-hover:text-[#FF4655] transition-colors">{peserta.nama || "-"}</div>
+          <td className="p-3 border-r border-slate-200 dark:border-white/5 whitespace-nowrap">
+           <div className="font-semibold text-slate-900 dark:text-white group-hover:text-[#FF4655] transition-colors">{peserta.nama || "-"}</div>
            {peserta.evaluationTag && peserta.evaluationTag !== "-" && (
              <div className="mt-0.5">
-               <span className="inline-block bg-blue-500/15 text-blue-400 border border-blue-500/30 text-[10px] px-1.5 py-0.5 rounded font-mono font-bold">
+               <span className="inline-block bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 text-[10px] px-1.5 py-0.5 rounded font-mono font-bold">
                  🏷️ {peserta.evaluationTag}
                </span>
              </div>
            )}
           </td>
           {/* Kontingen (Desktop) */}
-          <td className="p-3 border-r border-white/5 whitespace-nowrap text-white/60 text-xs hidden md:table-cell">
+          <td className="p-3 border-r border-slate-200 dark:border-white/5 whitespace-nowrap text-slate-600 dark:text-white/60 text-xs hidden md:table-cell">
            {peserta.kontingen || "-"}
           </td>
           {/* G-BT (Mobile) */}
-          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center text-xs md:hidden font-mono text-white/70">
+          <td className="p-3 border-r border-slate-200 dark:border-white/5 whitespace-nowrap text-center text-xs md:hidden font-mono text-slate-700 dark:text-white/70">
            {peserta.gbt && peserta.gbt !== "-"
              ? peserta.gbt
              : (peserta.bantalan && peserta.bantalan.includes("-")
@@ -328,21 +328,21 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
                  : (peserta.bantalan && peserta.bantalan !== "-" ? peserta.bantalan : (peserta.gelombang || "-"))))}
           </td>
           {/* Gelombang (Desktop) */}
-          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center text-white/50 font-mono text-xs hidden md:table-cell">
+          <td className="p-3 border-r border-slate-200 dark:border-white/5 whitespace-nowrap text-center text-slate-500 dark:text-white/50 font-mono text-xs hidden md:table-cell">
            {peserta.gelombang || "-"}
           </td>
           {/* Bantalan (Desktop) */}
-          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center font-mono font-bold text-white/80 hidden md:table-cell">
+          <td className="p-3 border-r border-slate-200 dark:border-white/5 whitespace-nowrap text-center font-mono font-bold text-slate-800 dark:text-white/80 hidden md:table-cell">
            {peserta.bantalan && peserta.bantalan.includes("-")
              ? peserta.bantalan.split("-").slice(1).join("-")
              : (peserta.bantalan || "-")}
           </td>
           {/* Skor */}
-          <td className="p-3 border-r border-white/5 whitespace-nowrap text-center font-mono font-black text-[#FF4655] text-base md:text-lg">
+          <td className="p-3 border-r border-slate-200 dark:border-white/5 whitespace-nowrap text-center font-mono font-black text-[#FF4655] text-base md:text-lg">
            {peserta.totalSkor || "0"}
           </td>
           {/* Icon Expand */}
-          <td className="p-3 text-center text-white/40 group-hover:text-[#FF4655] transition-colors w-8">
+          <td className="p-3 text-center text-slate-400 dark:text-white/40 group-hover:text-[#FF4655] transition-colors w-8">
            <svg className={`w-4 h-4 mx-auto transform transition-transform ${isExpanded ? 'rotate-180 text-[#FF4655]' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
            </svg>
@@ -350,7 +350,7 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
          </tr>
 
         {/* EXPANDED ROW (Sub-Table) DENGAN ANIMASI */}
-        <tr className="bg-[#070A0F]">
+        <tr className="bg-slate-100 dark:bg-[#070A0F]">
          <td
           colSpan={9}
           className="p-0 border-0">
@@ -363,17 +363,17 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
            }`}>
            <div className="overflow-hidden">
             {/* Konten Asli Telemetry */}
-            <div className="p-4 sm:p-5 border-t border-b border-white/10">
+            <div className="p-4 sm:p-5 border-t border-b border-slate-200 dark:border-white/10">
              {/* --- EXTRA MOBILE DETAILS --- */}
-             <div className="md:hidden flex flex-col gap-1.5 mb-4 p-3 bg-black/40 border border-white/10 text-xs font-mono text-white/70">
-               <div><span className="text-white/40">KONTINGEN:</span> {peserta.kontingen || "-"}</div>
-               <div><span className="text-white/40">GELOMBANG:</span> {peserta.gelombang || "-"}</div>
-               <div><span className="text-white/40">BANTALAN:</span> {peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan.split("-").slice(1).join("-") : (peserta.bantalan || "-")}</div>
-               <div><span className="text-white/40">G-BT:</span> {peserta.gbt && peserta.gbt !== "-" ? peserta.gbt : (peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan : (peserta.gelombang && peserta.bantalan ? `${peserta.gelombang}-${peserta.bantalan}` : "-"))}</div>
+             <div className="md:hidden flex flex-col gap-1.5 mb-4 p-3 bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-xs font-mono text-slate-700 dark:text-white/70">
+               <div><span className="text-slate-400 dark:text-white/40">KONTINGEN:</span> {peserta.kontingen || "-"}</div>
+               <div><span className="text-slate-400 dark:text-white/40">GELOMBANG:</span> {peserta.gelombang || "-"}</div>
+               <div><span className="text-slate-400 dark:text-white/40">BANTALAN:</span> {peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan.split("-").slice(1).join("-") : (peserta.bantalan || "-")}</div>
+               <div><span className="text-slate-400 dark:text-white/40">G-BT:</span> {peserta.gbt && peserta.gbt !== "-" ? peserta.gbt : (peserta.bantalan && peserta.bantalan.includes("-") ? peserta.bantalan : (peserta.gelombang && peserta.bantalan ? `${peserta.gelombang}-${peserta.bantalan}` : "-"))}</div>
              </div>
              
-              <div className="relative bg-[#0B0E14] p-4 clip-chamfer-btn shadow-inner">
-               <TacticalOutline variant="btn" className="text-white/10" />
+              <div className="relative bg-white dark:bg-[#0B0E14] p-4 clip-chamfer-btn shadow-inner border border-slate-200 dark:border-transparent">
+               <TacticalOutline variant="btn" className="text-slate-300 dark:text-white/10" />
                {(() => {
                  const tf = normalizeTargetFace(targetFaceType);
                  const allArrows = (peserta.rambahanData || []).flatMap((r) => r.arrows || []).map(String);
@@ -389,10 +389,10 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
                  const count1 = peserta.jml1 ?? dynamicCalc.jml1;
 
                  return (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b border-white/10 pb-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b border-slate-200 dark:border-white/10 pb-3">
                    <div>
                     <div className="text-[10px] font-mono text-[#FF4655] tracking-widest uppercase">// TELEMETRY_BREAKDOWN</div>
-                    <h3 className="font-display font-bold uppercase text-white text-base">
+                    <h3 className="font-display font-bold uppercase text-slate-900 dark:text-white text-base">
                      {title || "Kualifikasi"} — {peserta.nama}
                     </h3>
                    </div>
@@ -500,7 +500,7 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
                 return (
                  <div className="overflow-x-auto">
                   <table className="w-full text-xs font-mono border-collapse">
-                   <thead className="bg-[#121820] text-white/60">
+                   <thead className="bg-slate-100 dark:bg-[#121820] text-slate-700 dark:text-white/60">
                     <tr>
                      <th className="p-2 border border-white/10 text-center w-32 uppercase">
                       Rambahan
@@ -512,7 +512,7 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
                        {hdr}
                       </th>
                      ))}
-                     <th className="p-2 border border-white/10 text-center font-bold text-white uppercase w-24">
+                     <th className="p-2 border border-slate-200 dark:border-white/10 text-center font-bold text-slate-900 dark:text-white uppercase w-24">
                       Total
                      </th>
                     </tr>
@@ -521,8 +521,8 @@ export default function ScoreTable({data, title, targetFaceType}: Props) {
                     {peserta.rambahanData.map((rambahan, rIdx) => (
                      <tr
                       key={rIdx}
-                      className="hover:bg-white/5 transition-colors">
-                      <td className="p-2 border border-white/10 text-center font-bold text-white/70">
+                      className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                      <td className="p-2 border border-slate-200 dark:border-white/10 text-center font-bold text-slate-700 dark:text-white/70">
                        R-{rambahan.nomor}
                       </td>
                       {arrowHeaders.map((_, aIdx) => {
