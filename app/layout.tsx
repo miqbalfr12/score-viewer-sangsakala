@@ -4,6 +4,7 @@ import {headers} from "next/headers";
 import "./globals.css";
 import { Toaster } from 'sonner';
 import { MaintenanceOverlay } from "./components/MaintenanceOverlay";
+import { ChunkErrorListener } from "./components/ChunkErrorListener";
 
 const inter = Inter({
  variable: "--font-inter",
@@ -94,6 +95,7 @@ export default async function RootLayout({children}: {children: React.ReactNode}
     className="min-h-screen flex flex-col font-sans bg-background text-foreground transition-colors duration-200 tactical-scrollbar">
     {children}
     <MaintenanceOverlay />
+    <ChunkErrorListener />
     <Toaster position="top-right" richColors theme="dark" />
    </body>
   </html>

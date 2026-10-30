@@ -712,6 +712,13 @@ Overlay maintenance di-mount di root `layout.tsx` (artinya aktif di **semua hala
 2. URL query `?bypass=<bypassKey>` (kunci ditulis di `app_settings` PostgreSQL)
 3. Cookie `maintenance_bypass` tersimpan dari sesi sebelumnya (24 jam)
 
+### 7.5 `ChunkErrorListener.tsx` — Zero-Downtime Deployment Resilience
+
+Di-mount di root `layout.tsx` untuk menangani masa transisi saat rilis versi baru di VPS:
+- Mendengarkan event `error` (`Loading chunk ... failed`, `Loading CSS chunk ...`) dan unhandled promise rejection dynamic import.
+- Menggantikan crash blank screen / unhandled exception dengan toast notifikasi bertema Sangsakala: *"Pembaruan Aplikasi Terdeteksi. Menyinkronkan data & aset terbaru..."*.
+- Memicu auto-reload `window.location.reload()` secara halus agar user langsung mendapatkan bundle rilis terbaru tanpa intervensi manual.
+
 ---
 
 ## 📊 8. Ringkasan Dependency Graph
