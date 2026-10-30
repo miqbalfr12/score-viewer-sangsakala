@@ -6,6 +6,7 @@ import { Toaster } from 'sonner';
 import { MaintenanceOverlay } from "./components/MaintenanceOverlay";
 import { ChunkErrorListener } from "./components/ChunkErrorListener";
 import { ThemeProvider } from "./components/ThemeProvider";
+import { PwaRegister } from "./components/PwaRegister";
 
 const inter = Inter({
  variable: "--font-inter",
@@ -38,7 +39,13 @@ export async function generateMetadata(): Promise<Metadata> {
    icons: {
     icon: "/fespatigarut.png",
     shortcut: "/fespatigarut.png",
-    apple: "/fespatigarut.png",
+    apple: "/icons/apple-touch-icon.png",
+   },
+   manifest: "/manifest.json",
+   appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "SELEKCAB Score",
    },
    openGraph: {
     title: "Scoring Day & SELEKCAB FESPATI Garut 2026 - Live Score",
@@ -61,7 +68,13 @@ export async function generateMetadata(): Promise<Metadata> {
   icons: {
    icon: "/favicon.ico",
    shortcut: "/favicon.ico",
-   apple: "/favicon.ico",
+   apple: "/icons/apple-touch-icon.png",
+  },
+  manifest: "/manifest.json",
+  appleWebApp: {
+   capable: true,
+   statusBarStyle: "black-translucent",
+   title: "Sangsakala Score",
   },
   openGraph: {
    title: "Indonesia Horsebow Competition 2026 - Live Score",
@@ -89,7 +102,12 @@ export default async function RootLayout({children}: {children: React.ReactNode}
    <head>
     <link rel="icon" href={faviconHref} sizes="any" />
     <link rel="shortcut icon" href={faviconHref} />
-    <link rel="apple-touch-icon" href={faviconHref} />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content={isSelekcab ? "SELEKCAB Score" : "Sangsakala Score"} />
    </head>
    <body
     suppressHydrationWarning
@@ -102,6 +120,7 @@ export default async function RootLayout({children}: {children: React.ReactNode}
      {children}
      <MaintenanceOverlay />
      <ChunkErrorListener />
+     <PwaRegister />
      <Toaster position="top-right" richColors />
     </ThemeProvider>
    </body>
