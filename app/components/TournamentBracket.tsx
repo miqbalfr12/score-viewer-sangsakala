@@ -207,7 +207,7 @@ export default function TournamentBracket({ data }: Props) {
           <div style={{ position: "absolute", top: juara2Top, left: champLeft, width: RW, height: CARD_H }}>
             <div className="h-full p-2 flex flex-col justify-center items-center text-center border border-slate-300 dark:border-slate-400/60 bg-gradient-to-b from-slate-100 to-slate-200 dark:from-slate-400/20 dark:to-black/80 shadow-[0_0_15px_rgba(148,163,184,0.15)]">
               <div className="text-[10px] font-mono font-bold tracking-widest text-slate-600 dark:text-slate-300 uppercase">🥈 Juara 2</div>
-              <div className="font-bold text-sm text-[#ECE8E1] truncate w-full text-center mt-0.5">
+              <div className="font-bold text-sm text-slate-900 dark:text-[#ECE8E1] truncate w-full text-center mt-0.5">
                 {juara2Name || "—"}
               </div>
               <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate w-full text-center">{juara2Kontingen || ""}</div>
@@ -247,7 +247,7 @@ export default function TournamentBracket({ data }: Props) {
                     return (
                       <div className="p-2 text-center border border-amber-600/40 dark:border-amber-700/60 bg-gradient-to-b from-amber-100 to-amber-200 dark:from-amber-700/20 dark:to-black/80 shadow-[0_0_15px_rgba(180,83,9,0.2)]">
                         <div className="text-[10px] font-mono font-bold tracking-widest text-amber-700 dark:text-amber-500 uppercase">🥉 Juara 3</div>
-                        <div className="font-bold text-sm text-[#ECE8E1] truncate mt-0.5">
+                        <div className="font-bold text-sm text-slate-900 dark:text-[#ECE8E1] truncate mt-0.5">
                           {displayName}
                         </div>
                         <div className="text-[10px] text-amber-800 dark:text-amber-400/80 truncate">{displayKontingen}</div>
