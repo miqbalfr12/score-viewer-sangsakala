@@ -77,6 +77,26 @@ export default async function VerifyPage({ searchParams }: Props) {
     );
   }
 
+  // Host sensing & Event Resolution
+  const isSelekcabHost =
+    host.includes("selekcab") ||
+    host.includes("scoring-day") ||
+    rawParam.toUpperCase().includes("SDSG");
+  const isIhcHost =
+    host.includes("indonesia-horsebow-competition") ||
+    host.includes("ihc") ||
+    rawParam.toUpperCase().includes("IHC");
+  const queryEvent = (params.event as string) || (params.eventSlug as string);
+  const detectedSlug =
+    queryEvent ||
+    (isSelekcabHost
+      ? "scoring-day-selekcab-garut-2026"
+      : isIhcHost
+      ? "indonesia-horsebow-competition-2026"
+      : host.includes(".")
+      ? host.split(".")[0]
+      : "");
+
   // Fetch data dari backend
   let participantData: any = null;
   let errorMsg = "";
@@ -84,19 +104,19 @@ export default async function VerifyPage({ searchParams }: Props) {
   try {
     const res = await fetch(`${API_URL}/register/dashboard-data`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: queryId }),
+      headers: {
+        "Content-Type": "application/json",
+        ...(detectedSlug ? { "x-event-slug": detectedSlug } : {}),
+        ...(host ? { "x-forwarded-host": host } : {}),
+      },
+      body: JSON.stringify({ id: queryId, eventSlug: detectedSlug }),
       cache: "no-store",
     });
-    if (res.ok) {
-      const json = await res.json();
-      if (json.success && json.data) {
-        participantData = json.data;
-      } else {
-        errorMsg = json.message || "Data tidak ditemukan.";
-      }
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success && json.data) {
+      participantData = json.data;
     } else {
-      errorMsg = "Gagal memverifikasi dokumen.";
+      errorMsg = json.message || "Data tidak ditemukan.";
     }
   } catch (err: any) {
     errorMsg = err.message || "Terjadi kesalahan koneksi sistem.";
