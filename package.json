@@ -1,6 +1,6 @@
 {
   "name": "score-viewer",
-  "version": "2.54.0",
+  "version": "2.54.1",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3005",

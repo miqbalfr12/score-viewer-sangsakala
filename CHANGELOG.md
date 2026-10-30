@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.54.1] - 2026-10-30
+### Changed
+- fix(ui): adapt bright text contrast in light mode
+
 ## [2.54.0] - 2026-10-30
 ### Changed
 - feat(theme): add light and dark mode toggle with device default
