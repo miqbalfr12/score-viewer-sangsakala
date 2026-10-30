@@ -455,9 +455,9 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
    <motion.div
     initial={{opacity: 0, y: 20}}
     animate={{opacity: 1, y: 0}}
-    className="relative bg-[#0F141E]/95 clip-chamfer-card p-6 sm:p-8 mb-6 shadow-2xl backdrop-blur-md overflow-hidden"
+    className="relative bg-white dark:bg-[#0F141E]/95 border border-slate-200 dark:border-white/10 clip-chamfer-card p-6 sm:p-8 mb-6 shadow-xl dark:shadow-2xl backdrop-blur-md overflow-hidden transition-colors"
    >
-    <TacticalOutline variant="card" className="text-white/15" zIndex="z-20" />
+    <TacticalOutline variant="card" className="text-slate-300 dark:text-white/15" zIndex="z-20" />
     {/* Corner Crosshairs */}
     <div className="absolute top-2 left-3 text-white/10 font-mono text-[9px] select-none pointer-events-none">+</div>
     <div className="absolute top-2 right-3 text-white/10 font-mono text-[9px] select-none pointer-events-none">+</div>
@@ -465,22 +465,22 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
     <div className="absolute bottom-2 right-3 text-white/10 font-mono text-[9px] select-none pointer-events-none">+</div>
 
     {/* Top HUD Strip */}
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4 mb-6">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-4 mb-6">
       <div className="flex items-center gap-2 text-xs font-mono text-[#FF4655] tracking-widest uppercase">
         <span className="inline-block w-2 h-2 bg-[#FF4655] animate-ping" />
         // KONTINGEN DOSSIER // SYS.COLLECTIVE-2026
       </div>
-      <div className="flex items-center gap-2 text-[11px] font-mono text-white/60 bg-white/5 px-2.5 py-1 border border-white/10">
+      <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-white/60 bg-slate-100 dark:bg-white/5 px-2.5 py-1 border border-slate-200 dark:border-white/10">
         <span className={isLunas ? "text-emerald-400" : "text-amber-400"}>●</span>
         <span>{isLunas ? "VERIFIED CONTINGENT PASS" : "PAYMENT PENDING"}</span>
       </div>
     </div>
 
     {/* Contingent Identity Row */}
-    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pb-6 border-b border-white/10">
+    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pb-6 border-b border-slate-200 dark:border-white/10">
       {/* Contingent Emblem */}
       <div className="relative shrink-0">
-        <div className="w-24 h-24 sm:w-28 sm:h-28 clip-chamfer bg-[#0B0E14] border-2 border-white/20 flex items-center justify-center text-slate-500 shadow-[0_0_25px_rgba(255,70,85,0.15)]">
+        <div className="w-24 h-24 sm:w-28 sm:h-28 clip-chamfer bg-slate-100 dark:bg-[#0B0E14] border-2 border-slate-300 dark:border-white/20 flex items-center justify-center text-slate-500 shadow-[0_0_25px_rgba(255,70,85,0.15)]">
           <svg className="w-12 h-12 text-[#FF4655] opacity-80" fill="currentColor" viewBox="0 0 20 20">
             <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z" />
           </svg>
@@ -497,11 +497,11 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
         <div className="font-mono text-[#FF4655] font-bold text-xs tracking-[0.2em] uppercase mb-1.5 flex items-center justify-center sm:justify-start gap-2">
           <span>// KOORDINATOR KONTINGEN</span>
         </div>
-        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight uppercase leading-none mb-3">
+        <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight uppercase leading-none mb-3">
           {data.koordinator}
         </h1>
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-          <span className="px-3 py-1.5 clip-chamfer-btn bg-[#0B0E14] border border-white/10 text-slate-300 font-mono text-[11px] tracking-wider">
+          <span className="px-3 py-1.5 clip-chamfer-btn bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 text-slate-300 font-mono text-[11px] tracking-wider">
             ORDER ID: {data.orderId}
           </span>
           <span className={`px-3 py-1.5 clip-chamfer-btn font-display font-bold text-[10px] uppercase tracking-widest ${
@@ -526,8 +526,8 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
       return (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-5">
           <div className="bg-[#0B0E14] border border-white/10 p-3 clip-chamfer-btn text-left">
-            <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">// ORDER ID</span>
-            <span className="text-xs font-mono font-bold text-white tracking-wider">{data.orderId}</span>
+            <span className="text-[9px] font-mono text-slate-500 dark:text-white/40 uppercase tracking-widest block mb-0.5">// ORDER ID</span>
+            <span className="text-xs font-mono font-bold text-slate-900 dark:text-white tracking-wider">{data.orderId}</span>
           </div>
           <div className="bg-[#0B0E14] border border-white/10 p-3 clip-chamfer-btn text-left">
             <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">// TOTAL ATLET</span>

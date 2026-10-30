@@ -651,15 +651,15 @@ export default function ParticipantDashboard({
   if (error)
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-6">
-        <div className="bg-[#121820] clip-chamfer border border-[#FF4655]/30 p-8 max-w-md w-full text-center shadow-[0_0_30px_rgba(255,70,85,0.1)] relative overflow-hidden">
+        <div className="bg-white dark:bg-[#121820] clip-chamfer border border-red-300 dark:border-[#FF4655]/30 p-8 max-w-md w-full text-center shadow-xl dark:shadow-[0_0_30px_rgba(255,70,85,0.1)] relative overflow-hidden">
           <div className="absolute top-0 right-0 w-48 h-48 bg-[#FF4655] opacity-[0.05] blur-[60px] pointer-events-none" />
-          <div className="w-16 h-16 bg-[#FF4655]/10 clip-chamfer border border-[#FF4655]/30 flex items-center justify-center mx-auto mb-5 relative z-10">
+          <div className="w-16 h-16 bg-red-100 dark:bg-[#FF4655]/10 clip-chamfer border border-red-300 dark:border-[#FF4655]/30 flex items-center justify-center mx-auto mb-5 relative z-10">
             <span className="text-3xl">⚠️</span>
           </div>
-          <h3 className="font-display text-xl font-bold text-white uppercase tracking-widest mb-3 relative z-10">
+          <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-3 relative z-10">
             TERJADI KESALAHAN
           </h3>
-          <p className="text-[#FF4655]/80 font-medium text-sm relative z-10">
+          <p className="text-[#FF4655] font-medium text-sm relative z-10">
             {error}
           </p>
         </div>
@@ -837,44 +837,44 @@ export default function ParticipantDashboard({
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="relative bg-[#0F141E]/95 clip-chamfer-card p-6 sm:p-8 shadow-2xl border border-white/10 backdrop-blur-md overflow-hidden">
+            className="relative bg-white dark:bg-[#0F141E]/95 clip-chamfer-card p-6 sm:p-8 shadow-xl dark:shadow-2xl border border-slate-200 dark:border-white/10 backdrop-blur-md overflow-hidden transition-colors">
             <TacticalOutline
               variant="card"
-              className="text-white/15"
+              className="text-slate-300 dark:text-white/15"
               zIndex="z-20"
             />
             {/* Corner Crosshairs */}
-            <div className="absolute top-2 left-3 text-white/10 font-mono text-[9px] select-none pointer-events-none">
+            <div className="absolute top-2 left-3 text-slate-400 dark:text-white/10 font-mono text-[9px] select-none pointer-events-none">
               +
             </div>
-            <div className="absolute top-2 right-3 text-white/10 font-mono text-[9px] select-none pointer-events-none">
+            <div className="absolute top-2 right-3 text-slate-400 dark:text-white/10 font-mono text-[9px] select-none pointer-events-none">
               +
             </div>
-            <div className="absolute bottom-2 left-3 text-white/10 font-mono text-[9px] select-none pointer-events-none">
+            <div className="absolute bottom-2 left-3 text-slate-400 dark:text-white/10 font-mono text-[9px] select-none pointer-events-none">
               +
             </div>
-            <div className="absolute bottom-2 right-3 text-white/10 font-mono text-[9px] select-none pointer-events-none">
+            <div className="absolute bottom-2 right-3 text-slate-400 dark:text-white/10 font-mono text-[9px] select-none pointer-events-none">
               +
             </div>
 
             {/* Top HUD Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4 mb-6">
-              <div className="flex items-center gap-2 text-xs font-mono text-[#FF4655] tracking-widest uppercase">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-white/10 pb-4 mb-6">
+              <div className="flex items-center gap-2 text-xs font-mono text-[#FF4655] tracking-widest uppercase font-bold">
                 <span className="inline-block w-2 h-2 bg-[#FF4655] animate-ping" />
                 // OPERATIONAL DOSSIER // SYS.ATHLETE-2026
               </div>
-              <div className="flex items-center gap-2 text-[11px] font-mono text-white/60 bg-white/5 px-2.5 py-1 border border-white/10">
-                <span className={isLunas ? "text-emerald-400" : "text-amber-400"}>
+              <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-white/60 bg-slate-100 dark:bg-white/5 px-2.5 py-1 border border-slate-200 dark:border-white/10">
+                <span className={isLunas ? "text-emerald-500 dark:text-emerald-400" : "text-amber-500 dark:text-amber-400"}>
                   ●
                 </span>
-                <span>
+                <span className="font-bold">
                   {isLunas ? "VERIFIED ACCESS CLEARED" : "AUTHENTICATION REQUIRED"}
                 </span>
               </div>
             </div>
 
             {/* Athlete Identity Row */}
-            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pb-6 border-b border-white/10">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 pb-6 border-b border-slate-200 dark:border-white/10">
               <AthleteAvatar
                 src={fotoUploaded}
                 nama={nama}
@@ -889,7 +889,7 @@ export default function ParticipantDashboard({
                   <span>•</span>
                   <span>{kontingen}</span>
                 </div>
-                <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tight uppercase leading-none mb-3">
+                <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 dark:text-white tracking-tight uppercase leading-none mb-3">
                   {nama}
                 </h1>
 
@@ -924,7 +924,7 @@ export default function ParticipantDashboard({
                     color={isHadir ? "green" : "gray"}
                   />
                   {p.evaluationTag && p.evaluationTag !== "-" && (
-                    <div className="px-3 py-1.5 clip-chamfer-btn bg-blue-500/10 border border-blue-500/30 text-blue-300 text-[10px] font-display font-bold uppercase tracking-[0.15em] shadow-inner flex items-center gap-1.5">
+                    <div className="px-3 py-1.5 clip-chamfer-btn bg-blue-500/10 border border-blue-500/30 text-blue-600 dark:text-blue-300 text-[10px] font-display font-bold uppercase tracking-[0.15em] shadow-inner flex items-center gap-1.5">
                       <span>🏷️</span>
                       <span>{p.evaluationTag}</span>
                     </div>
@@ -935,61 +935,61 @@ export default function ParticipantDashboard({
 
             {/* HUD Specs Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-5">
-              <div className="bg-[#0B0E14] border border-white/10 p-3 clip-chamfer-btn text-left">
-                <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">
+              <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
+                <span className="text-[9px] font-mono text-slate-500 dark:text-white/40 uppercase tracking-widest block mb-0.5">
                   // ID PESERTA
                 </span>
-                <span className="text-xs font-mono font-bold text-white tracking-wider">
+                <span className="text-xs font-mono font-bold text-slate-900 dark:text-white tracking-wider">
                   {p["ID Peserta"]}
                 </span>
               </div>
-              <div className="bg-[#0B0E14] border border-white/10 p-3 clip-chamfer-btn text-left">
-                <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">
+              <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
+                <span className="text-[9px] font-mono text-slate-500 dark:text-white/40 uppercase tracking-widest block mb-0.5">
                   // NISN
                 </span>
-                <span className="text-xs font-mono font-bold text-white tracking-wider">
+                <span className="text-xs font-mono font-bold text-slate-900 dark:text-white tracking-wider">
                   {rawNisn || "-"}
                 </span>
               </div>
-              <div className="bg-[#0B0E14] border border-white/10 p-3 clip-chamfer-btn text-left">
-                <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">
+              <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
+                <span className="text-[9px] font-mono text-slate-500 dark:text-white/40 uppercase tracking-widest block mb-0.5">
                   // ASAL SEKOLAH
                 </span>
-                <span className="text-xs font-sans font-bold text-white truncate block">
+                <span className="text-xs font-sans font-bold text-slate-900 dark:text-white truncate block">
                   {asalSekolah || "-"}
                 </span>
               </div>
-              <div className="bg-[#0B0E14] border border-white/10 p-3 clip-chamfer-btn text-left">
-                <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">
+              <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
+                <span className="text-[9px] font-mono text-slate-500 dark:text-white/40 uppercase tracking-widest block mb-0.5">
                   // WILAYAH
                 </span>
-                <span className="text-xs font-sans font-bold text-white truncate block">
+                <span className="text-xs font-sans font-bold text-slate-900 dark:text-white truncate block">
                   {wilayahStr || "-"}
                 </span>
               </div>
             </div>
 
             {p.bundleKta && (p.ktaFee > 0 || (p.bundleType && p.ktaNumber)) && (
-              <div className="mt-3 bg-[#0B0E14] border border-blue-500/20 p-3.5 clip-chamfer-btn flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
+              <div className="mt-3 bg-slate-50 dark:bg-[#0B0E14] border border-blue-200 dark:border-blue-500/20 p-3.5 clip-chamfer-btn flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 bg-blue-500/10 clip-chamfer border border-blue-500/20 flex items-center justify-center text-base">
                     🪪
                   </div>
                   <div>
-                    <div className="font-display font-bold text-white text-xs uppercase tracking-wider">
+                    <div className="font-display font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider">
                       Layanan KTA FESPATI: {p.bundleType === "RENEWAL" ? "Perpanjangan KTA" : "Pembuatan KTA Baru"}
                     </div>
-                    <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                    <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400 mt-0.5">
                       Biaya: Rp {Number(p.ktaFee > 0 ? p.ktaFee : (p.bundleType === "RENEWAL" ? 80000 : 125000)).toLocaleString("id-ID")} {p.ktaNumber ? `• No KTA: ${p.ktaNumber}` : ""}
                     </div>
                   </div>
                 </div>
                 <span className={`px-2.5 py-1 text-[10px] font-display font-bold uppercase clip-chamfer-btn self-start sm:self-center ${
                   p.ktaStatus === "ACTIVE" 
-                    ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" 
+                    ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" 
                     : p.isPaid 
-                      ? "bg-blue-500/20 text-blue-400 border border-blue-500/30" 
-                      : "bg-amber-500/20 text-amber-400 border border-amber-500/30"
+                      ? "bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/30" 
+                      : "bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30"
                 }`}>
                   {p.ktaStatus === "ACTIVE" 
                     ? "✓ KTA AKTIF" 
@@ -1052,26 +1052,26 @@ export default function ParticipantDashboard({
               className="space-y-6">
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-1 h-4 bg-[#FF4655]"></div>
-                <span className="font-mono text-[9px] text-white/25 tracking-[0.25em] uppercase">
+                <span className="font-mono text-[9px] text-slate-500 dark:text-white/25 tracking-[0.25em] uppercase font-bold">
                   // 04_SCORING_DATA
                 </span>
-                <div className="flex-1 h-px bg-white/5"></div>
+                <div className="flex-1 h-px bg-slate-200 dark:bg-white/5"></div>
               </div>
 
               {scoresLoading ? (
-                <div className="flex flex-col items-center justify-center py-16 gap-4 bg-[#121820] clip-chamfer shadow-[0_0_20px_rgba(0,0,0,0.5)] border border-white/5 relative overflow-hidden">
+                <div className="flex flex-col items-center justify-center py-16 gap-4 bg-white dark:bg-[#121820] clip-chamfer shadow-md dark:shadow-[0_0_20px_rgba(0,0,0,0.5)] border border-slate-200 dark:border-white/5 relative overflow-hidden">
                   <div className="w-10 h-10 border-4 border-[#FF4655] border-t-transparent rounded-full animate-spin relative z-10" />
-                  <span className="font-display text-slate-400 font-bold uppercase tracking-[0.2em] text-sm relative z-10 animate-pulse">
+                  <span className="font-display text-slate-600 dark:text-slate-400 font-bold uppercase tracking-[0.2em] text-sm relative z-10 animate-pulse">
                     MENGAMBIL DATA SKOR...
                   </span>
                 </div>
               ) : scores.length === 0 ? (
-                <div className="bg-[#121820] clip-chamfer border border-white/5 p-12 text-center shadow-[0_0_20px_rgba(0,0,0,0.5)] relative overflow-hidden">
+                <div className="bg-white dark:bg-[#121820] clip-chamfer border border-slate-200 dark:border-white/5 p-12 text-center shadow-md dark:shadow-[0_0_20px_rgba(0,0,0,0.5)] relative overflow-hidden">
                   <div className="text-6xl mb-5 opacity-20 grayscale">🏹</div>
-                  <h3 className="font-display text-xl font-bold text-white uppercase tracking-widest mb-3 relative z-10">
+                  <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-3 relative z-10">
                     DATA SKOR BELUM TERSEDIA
                   </h3>
-                  <p className="text-slate-500 font-medium relative z-10 max-w-md mx-auto leading-relaxed">
+                  <p className="text-slate-600 dark:text-slate-500 font-medium relative z-10 max-w-md mx-auto leading-relaxed">
                     Skor akan muncul di sini secara real-time saat pertandingan Anda
                     dimulai.
                   </p>
@@ -1122,11 +1122,11 @@ export default function ParticipantDashboard({
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 20 }}
-              className="bg-[#121820] clip-chamfer p-8 shadow-[0_0_30px_rgba(0,0,0,0.8)] border border-white/10 max-w-sm w-full text-center relative overflow-hidden">
+              className="bg-white dark:bg-[#121820] clip-chamfer p-8 shadow-2xl dark:shadow-[0_0_30px_rgba(0,0,0,0.8)] border border-slate-200 dark:border-white/10 max-w-sm w-full text-center relative overflow-hidden">
               <div className="absolute top-0 left-0 w-32 h-32 bg-blue-500 opacity-10 blur-[50px] pointer-events-none"></div>
-              <div className="w-16 h-16 bg-[#0f141f] border border-blue-500/30 clip-chamfer shadow-[0_0_15px_rgba(59,130,246,0.2)] flex items-center justify-center mx-auto mb-5 relative z-10">
+              <div className="w-16 h-16 bg-blue-50 dark:bg-[#0f141f] border border-blue-200 dark:border-blue-500/30 clip-chamfer shadow-md flex items-center justify-center mx-auto mb-5 relative z-10">
                 <svg
-                  className="w-8 h-8 text-blue-500"
+                  className="w-8 h-8 text-blue-600 dark:text-blue-500"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor">
@@ -1138,15 +1138,15 @@ export default function ParticipantDashboard({
                   />
                 </svg>
               </div>
-              <h3 className="font-display text-xl font-bold text-white uppercase tracking-widest mb-3 relative z-10">
+              <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white uppercase tracking-widest mb-3 relative z-10">
                 INFORMASI
               </h3>
-              <p className="text-slate-400 mb-8 font-medium leading-relaxed relative z-10">
+              <p className="text-slate-600 dark:text-slate-400 mb-8 font-medium leading-relaxed relative z-10">
                 {modalMsg}
               </p>
               <button
                 onClick={() => setModalMsg("")}
-                className="w-full bg-blue-600 text-white font-display font-bold text-[11px] uppercase tracking-widest py-4 px-4 clip-chamfer-btn hover:bg-blue-500 active:scale-95 transition-all shadow-[0_0_15px_rgba(37,99,235,0.4)] relative z-10">
+                className="w-full bg-blue-600 text-white font-display font-bold text-[11px] uppercase tracking-widest py-4 px-4 clip-chamfer-btn hover:bg-blue-500 active:scale-95 transition-all shadow-md relative z-10 cursor-pointer">
                 TUTUP
               </button>
             </motion.div>

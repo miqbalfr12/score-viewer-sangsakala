@@ -117,13 +117,13 @@ export function CategoryCard({
   <motion.div
    initial={{opacity: 0, y: 20}}
    animate={{opacity: 1, y: 0}}
-   className="bg-[#121820] clip-chamfer shadow-[0_0_20px_rgba(0,0,0,0.5)] border border-white/5 overflow-hidden">
+   className="bg-white dark:bg-[#121820] clip-chamfer shadow-xl dark:shadow-[0_0_20px_rgba(0,0,0,0.5)] border border-slate-200 dark:border-white/5 overflow-hidden transition-colors">
    {/* Header Solid Dark */}
-   <div className="relative bg-[#0f141f] p-6 sm:px-8 sm:py-6 flex justify-between items-center border-b border-white/10">
+   <div className="relative bg-slate-50 dark:bg-[#0f141f] p-6 sm:px-8 sm:py-6 flex justify-between items-center border-b border-slate-200 dark:border-white/10">
     <div className="relative z-10">
      <div className="flex items-center gap-2 mb-3">
       <span className="text-[#FF4655] text-xl">🏹</span>
-      <h4 className="text-white font-display font-black text-lg sm:text-xl tracking-[0.1em] uppercase">
+      <h4 className="text-slate-900 dark:text-white font-display font-black text-lg sm:text-xl tracking-[0.1em] uppercase">
        {card.kategoriNama}
       </h4>
      </div>
@@ -132,14 +132,14 @@ export function CategoryCard({
       <button
        onClick={() => setActiveTab("kualifikasi")}
        className={`font-display text-[10px] sm:text-xs px-4 py-2 clip-chamfer-btn font-bold uppercase tracking-widest transition-all outline-none
-        ${activeTab === "kualifikasi" ? "bg-[#FF4655] text-white shadow-[0_0_10px_rgba(255,70,85,0.3)]" : "bg-[#1a2130] text-slate-400 border border-white/5 hover:text-white hover:bg-white/10"}`}>
+        ${activeTab === "kualifikasi" ? "bg-[#FF4655] text-white shadow-[0_0_10px_rgba(255,70,85,0.3)]" : "bg-slate-200/80 hover:bg-slate-300 dark:bg-[#1a2130] text-slate-700 dark:text-slate-400 border border-slate-300 dark:border-white/5 hover:text-slate-900 dark:hover:text-white dark:hover:bg-white/10"}`}>
        Kualifikasi
       </button>
       {card.showEliminasi && card.eliminasi && (
        <button
         onClick={() => setActiveTab("eliminasi")}
         className={`font-display text-[10px] sm:text-xs px-4 py-2 clip-chamfer-btn font-bold uppercase tracking-widest transition-all outline-none
-         ${activeTab === "eliminasi" ? "bg-[#FF4655] text-white shadow-[0_0_10px_rgba(255,70,85,0.3)]" : "bg-[#1a2130] text-slate-400 border border-white/5 hover:text-white hover:bg-white/10"}`}>
+         ${activeTab === "eliminasi" ? "bg-[#FF4655] text-white shadow-[0_0_10px_rgba(255,70,85,0.3)]" : "bg-[#1a2130] text-slate-400 border border-slate-200 dark:border-white/5 hover:text-white hover:bg-white/10"}`}>
         Eliminasi
        </button>
       )}
@@ -163,7 +163,7 @@ export function CategoryCard({
     </div>
     {activeTab !== "aduan" && activeTab !== "e-sertifikat" && (
      <div className="relative z-10 text-right pl-4">
-      <div className="text-3xl sm:text-4xl font-display font-black text-white leading-none tracking-widest">
+      <div className="text-3xl sm:text-4xl font-display font-black text-slate-900 dark:text-white leading-none tracking-widest">
        {currentGBT}
       </div>
       <div className="text-[#FF4655] text-[10px] sm:text-[11px] font-display font-bold uppercase tracking-[0.2em] mt-2">
@@ -185,12 +185,12 @@ export function CategoryCard({
 
    {/* Scores Summary Grid (Only for Kualifikasi & Eliminasi) */}
    {activeTab !== "aduan" && activeTab !== "e-sertifikat" && (
-    <div className="p-6 sm:p-8 grid grid-cols-2 gap-4 sm:gap-6 bg-[#121820]">
+    <div className="p-6 sm:p-8 grid grid-cols-2 gap-4 sm:gap-6 bg-slate-50 dark:bg-[#121820]">
      {/* Rank */}
-     <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-[#1a2130] clip-chamfer border-b-2 border-white/10 hover:border-[#FF4655]/50 transition-colors text-center relative overflow-hidden group">
+     <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-white dark:bg-[#1a2130] clip-chamfer border-b-2 border-slate-200 dark:border-white/10 hover:border-[#FF4655]/50 shadow-sm transition-colors text-center relative overflow-hidden group">
       <div className="absolute inset-0 bg-gradient-to-t from-[#FF4655]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
       <span
-       className={`relative z-10 font-display text-5xl sm:text-6xl font-black drop-shadow-[0_0_10px_rgba(255,255,255,0.1)] ${card.isPending ? "text-slate-500 text-3xl sm:text-4xl" : "text-white"}`}>
+       className={`relative z-10 font-display text-5xl sm:text-6xl font-black drop-shadow-[0_0_10px_rgba(255,255,255,0.1)] ${card.isPending ? "text-slate-400 text-3xl sm:text-4xl" : "text-slate-900 dark:text-white"}`}>
        {card.isPending
         ? "WAIT"
         : parseInt(currentTotal) > 0
@@ -207,7 +207,7 @@ export function CategoryCard({
      <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-[#1a2130] clip-chamfer border-b-2 border-white/10 hover:border-[#FF4655]/50 transition-colors text-center relative overflow-hidden group">
       <div className="absolute inset-0 bg-gradient-to-t from-[#FF4655]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
       <span
-       className={`relative z-10 font-display text-5xl sm:text-6xl font-black drop-shadow-[0_0_10px_rgba(255,255,255,0.1)] ${card.isPending ? "text-slate-500 text-lg sm:text-xl" : "text-white"}`}>
+       className={`relative z-10 font-display text-5xl sm:text-6xl font-black drop-shadow-[0_0_10px_rgba(255,255,255,0.1)] ${card.isPending ? "text-slate-400 text-lg sm:text-xl" : "text-slate-900 dark:text-white"}`}>
        {card.isPending ? "PENDING" : currentTotal}
       </span>
       <span className="relative z-10 font-display text-[10px] sm:text-xs text-[#FF4655] font-bold mt-3 uppercase tracking-[0.2em] text-center">
@@ -270,8 +270,8 @@ export function CategoryCard({
    {(activeTab === "kualifikasi" || activeTab === "eliminasi") && (
     <button
      onClick={() => setExpanded(!expanded)}
-     className="w-full bg-[#0f141f] hover:bg-white/5 p-4 border-t border-white/5 flex items-center justify-center gap-2 transition-colors outline-none cursor-pointer">
-     <span className="font-display text-xs font-bold text-slate-400 uppercase tracking-widest">
+     className="w-full bg-slate-50 hover:bg-slate-100 dark:bg-[#0f141f] dark:hover:bg-white/5 p-4 border-t border-slate-200 dark:border-white/5 flex items-center justify-center gap-2 transition-colors outline-none cursor-pointer">
+     <span className="font-display text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-widest">
       {expanded ? "Tutup Detail" : "Lihat Detail"}
      </span>
      <svg
@@ -296,17 +296,17 @@ export function CategoryCard({
       initial={{height: 0, opacity: 0}}
       animate={{height: "auto", opacity: 1}}
       exit={{height: 0, opacity: 0}}
-      className="overflow-hidden bg-[#121820]">
+      className="overflow-hidden bg-white dark:bg-[#121820]">
       <div className="p-4 sm:p-6 space-y-8 border-t border-white/5">
        {/* Detail Table */}
        <div>
-        <h3 className="font-display font-bold text-white tracking-[0.1em] uppercase mb-4 border-l-4 border-[#FF4655] pl-3 flex items-center gap-2">
+        <h3 className="font-display font-bold text-slate-900 dark:text-white tracking-[0.1em] uppercase mb-4 border-l-4 border-[#FF4655] pl-3 flex items-center gap-2">
          Data Rambahan
         </h3>
         {currentRambahanData.length > 0 ? (
          <div className="overflow-x-auto">
-          <table className="w-full text-sm border-collapse bg-[#1a2130]">
-           <thead className="bg-[#0f141f] text-slate-400 font-display tracking-wider uppercase text-[10px]">
+          <table className="w-full text-sm border-collapse bg-slate-50 dark:bg-[#1a2130]">
+           <thead className="bg-slate-100 dark:bg-[#0f141f] text-slate-700 dark:text-slate-400 font-display tracking-wider uppercase text-[10px]">
             <tr>
              <th className="p-3 border border-white/5 text-center w-32">
               Rambahan
@@ -328,7 +328,7 @@ export function CategoryCard({
              <tr
               key={r.nomor}
               className="hover:bg-white/5 transition-colors">
-              <td className="p-3 border border-white/5 text-center font-display font-bold text-white">
+              <td className="p-3 border border-white/5 text-center font-display font-bold text-slate-900 dark:text-white">
                {r.nomor}
               </td>
               {r.arrows.map((score, aIdx) => {
@@ -345,7 +345,7 @@ export function CategoryCard({
                 </td>
                );
               })}
-              <td className="p-3 border border-white/5 text-center font-display font-black text-[#FF4655] bg-[#0f141f]">
+              <td className="p-3 border border-white/5 text-center font-display font-black text-[#FF4655] bg-slate-100 dark:bg-[#0f141f]">
                {r.totalRambahan === "" ? "0" : r.totalRambahan}
               </td>
              </tr>

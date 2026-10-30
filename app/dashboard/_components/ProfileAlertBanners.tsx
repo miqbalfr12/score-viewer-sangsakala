@@ -26,7 +26,7 @@ export function IncompleteWilayahBanner({
   onUpdateWilayah,
 }: WilayahBannerProps) {
   return (
-    <div className="bg-[#121820] border-l-4 border-amber-500 p-5 sm:p-6 mb-6 clip-chamfer shadow-[0_0_20px_rgba(245,158,11,0.1)] relative overflow-hidden">
+    <div className="bg-amber-50/70 dark:bg-[#121820] border-l-4 border-amber-500 p-5 sm:p-6 mb-6 clip-chamfer shadow-md dark:shadow-[0_0_20px_rgba(245,158,11,0.1)] border border-amber-200 dark:border-transparent relative overflow-hidden transition-colors">
       <div className="absolute -right-10 -top-10 w-32 h-32 bg-amber-500 opacity-10 rounded-full blur-[40px] pointer-events-none" />
       <h3 className="font-display text-lg font-bold text-amber-500 uppercase tracking-widest mb-3 flex items-center gap-2">
         <svg
@@ -45,9 +45,9 @@ export function IncompleteWilayahBanner({
           ? `Lengkapi Data Wilayah Peserta #${participantIndex || 1}${nama && nama !== "-" ? ` — ${nama}` : ""}`
           : "Lengkapi Data Wilayah Anda"}
       </h3>
-      <p className="text-sm text-slate-400 mb-5 font-medium leading-relaxed">
+      <p className="text-sm text-amber-950 dark:text-slate-400 mb-5 font-medium leading-relaxed">
         Kebijakan baru: Anda wajib mengisi{" "}
-        <strong className="text-white">Provinsi</strong> dan{" "}
+        <strong className="text-amber-950 dark:text-white font-bold">Provinsi</strong> dan{" "}
         <strong className="text-white">Kabupaten/Kota</strong>{" "}
         {isNested && nama && nama !== "-" ? (
           <span>
@@ -67,7 +67,7 @@ export function IncompleteWilayahBanner({
             value={formProvinsi}
             onChange={(e) => setFormProvinsi(e.target.value)}
             placeholder="Contoh: Jawa Barat"
-            className="w-full px-4 py-3 bg-[#0f141f] border border-white/10 text-white focus:border-amber-500 focus:bg-amber-500/5 outline-none transition-colors clip-chamfer-btn font-mono text-sm"
+            className="w-full px-4 py-3 bg-white dark:bg-[#0f141f] border border-slate-300 dark:border-white/10 text-slate-900 dark:text-white focus:border-amber-500 focus:bg-amber-500/5 outline-none transition-colors clip-chamfer-btn font-mono text-sm"
           />
         </div>
         <div>
@@ -79,7 +79,7 @@ export function IncompleteWilayahBanner({
             value={formKabupaten}
             onChange={(e) => setFormKabupaten(e.target.value)}
             placeholder="Contoh: Kabupaten Garut"
-            className="w-full px-4 py-3 bg-[#0f141f] border border-white/10 text-white focus:border-amber-500 focus:bg-amber-500/5 outline-none transition-colors clip-chamfer-btn font-mono text-sm"
+            className="w-full px-4 py-3 bg-white dark:bg-[#0f141f] border border-slate-300 dark:border-white/10 text-slate-900 dark:text-white focus:border-amber-500 focus:bg-amber-500/5 outline-none transition-colors clip-chamfer-btn font-mono text-sm"
           />
         </div>
       </div>
@@ -114,7 +114,7 @@ export function IncompleteNisnBanner({
   onUpdateNisn,
 }: NisnBannerProps) {
   return (
-    <div className="bg-[#121820] border-l-4 border-blue-500 p-5 sm:p-6 mb-6 clip-chamfer shadow-[0_0_20px_rgba(59,130,246,0.1)] relative overflow-hidden">
+    <div className="bg-blue-50/70 dark:bg-[#121820] border-l-4 border-blue-500 p-5 sm:p-6 mb-6 clip-chamfer shadow-md dark:shadow-[0_0_20px_rgba(59,130,246,0.1)] border border-blue-200 dark:border-transparent relative overflow-hidden transition-colors">
       <div className="absolute -right-10 -top-10 w-32 h-32 bg-blue-500 opacity-10 rounded-full blur-[40px] pointer-events-none" />
       <h3 className="font-display text-lg font-bold text-blue-400 uppercase tracking-widest mb-3 flex items-center gap-2">
         <svg
@@ -133,7 +133,7 @@ export function IncompleteNisnBanner({
           ? `Lengkapi Data NISN Peserta #${participantIndex || 1}${nama && nama !== "-" ? ` — ${nama}` : ""}`
           : "Lengkapi Data NISN"}
       </h3>
-      <p className="text-sm text-slate-400 mb-5 font-medium leading-relaxed">
+      <p className="text-sm text-blue-950 dark:text-slate-400 mb-5 font-medium leading-relaxed">
         Untuk keperluan kurasi prestasi atlet, silakan lengkapi{" "}
         <strong className="text-white">Nomor Induk Siswa Nasional (NISN)</strong>{" "}
         {isNested && nama && nama !== "-" ? (
@@ -154,7 +154,7 @@ export function IncompleteNisnBanner({
           value={formNisn}
           onChange={(e) => setFormNisn(e.target.value)}
           placeholder="Contoh: 0081234567 atau -"
-          className="w-full px-4 py-3 bg-[#0f141f] border border-white/10 text-white focus:border-blue-500 focus:bg-blue-500/5 outline-none transition-colors clip-chamfer-btn font-mono text-sm"
+          className="w-full px-4 py-3 bg-white dark:bg-[#0f141f] border border-slate-300 dark:border-white/10 text-slate-900 dark:text-white focus:border-blue-500 focus:bg-blue-500/5 outline-none transition-colors clip-chamfer-btn font-mono text-sm"
         />
         <p className="text-xs text-slate-500 mt-2 font-medium">
           *Jika bukan pelajar, silakan isi dengan strip saja (-)

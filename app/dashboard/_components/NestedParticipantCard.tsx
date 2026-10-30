@@ -44,10 +44,10 @@ export function NestedParticipantCard({
   const [nestedShowQr, setNestedShowQr] = useState(false);
 
   return (
-    <div className="relative bg-[#0F141E]/95 clip-chamfer-card shadow-xl overflow-hidden backdrop-blur-md transition-all mb-4 group">
+    <div className="relative bg-white dark:bg-[#0F141E]/95 border border-slate-200 dark:border-white/10 clip-chamfer-card shadow-lg dark:shadow-xl overflow-hidden backdrop-blur-md transition-all mb-4 group">
       <TacticalOutline
         variant="card"
-        className="text-white/15 group-hover:text-[#FF4655]/40 transition-colors"
+        className="text-slate-300 dark:text-white/15 group-hover:text-[#FF4655]/40 transition-colors"
         zIndex="z-20"
       />
       {/* Corner Crosshairs */}
@@ -59,12 +59,12 @@ export function NestedParticipantCard({
       </div>
 
       {/* Top Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3 bg-[#0B0E14] border-b border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-3 bg-slate-50 dark:bg-[#0B0E14] border-b border-slate-200 dark:border-white/10">
         <div className="flex items-center gap-2.5 font-mono text-xs text-[#FF4655] font-bold tracking-widest uppercase">
           <span className="inline-block w-2 h-2 bg-[#FF4655]" />
           <span>PESERTA #{participantIndex || 1}</span>
           <span className="text-white/30">•</span>
-          <span className="text-white/60">ID: {p["ID Peserta"]}</span>
+          <span className="text-slate-600 dark:text-white/60 font-bold">ID: {p["ID Peserta"]}</span>
         </div>
         <div className="flex items-center gap-2">
           <StatusPill
@@ -92,10 +92,10 @@ export function NestedParticipantCard({
 
           {/* Athlete Details */}
           <div className="text-left flex-1 min-w-0">
-            <h3 className="font-display text-xl sm:text-2xl font-bold uppercase text-white tracking-wide truncate leading-tight">
+            <h3 className="font-display text-xl sm:text-2xl font-bold uppercase text-slate-900 dark:text-white tracking-wide truncate leading-tight">
               {nama}
             </h3>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] font-mono text-white/60">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] font-mono text-slate-600 dark:text-white/60">
               {asalSekolah && <span>🏫 {asalSekolah}</span>}
               {rawNisn && <span>• NISN: {rawNisn}</span>}
               {rawNoKta && rawNoKta !== "-" && <span>• KTA: {rawNoKta}</span>}
