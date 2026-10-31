@@ -343,6 +343,7 @@ export default function CertificateTab({
           style={{
             top: "59%",
             left: "7%",
+            maxWidth: "42%",
             fontFamily: "'Poppins', sans-serif",
             fontWeight: 300,
             fontStyle: "italic",
