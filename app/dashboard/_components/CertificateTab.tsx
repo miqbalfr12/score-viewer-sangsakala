@@ -351,12 +351,18 @@ export default function CertificateTab({
             lineHeight: 1.6,
           }}
         >
-          {certCfg?.eventDateLocation || (
+          {certCfg?.eventDate && certCfg?.eventLocation ? (
+            <>
+              yang diselenggarakan pada tanggal {certCfg.eventDate}
+              <br />
+              di {certCfg.eventLocation}
+            </>
+          ) : certCfg?.eventDateLocation || (
             isSelekcab ? (
               <>
                 yang diselenggarakan pada tanggal 17 Oktober 2026
                 <br />
-                di SOR RAA Adiwijaya, Kabupaten Garut
+                di Lapangan Panahan Fespati Garut SOR Raa Adiwijaya, Kabupaten Garut
               </>
             ) : (
               <>
