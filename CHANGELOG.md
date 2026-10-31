@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.56.1] - 2026-10-31
+### Changed
+- feat(viewer): host sensing garut-horsebow-scoring.sangsakala.com
+
 ## [2.56.0] - 2026-10-31
 ### Changed
 - feat(pwa): add multi-pwa manifests for absen, runner, data-entry, and validasi-pembayaran
