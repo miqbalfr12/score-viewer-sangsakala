@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.56.5] - 2026-10-31
+### Changed
+- fix(cert): render dynamic eventDate and eventLocation in 2 lines
+
 ## [2.56.4] - 2026-10-31
 ### Changed
 - fix(cert): constrain eventDateLocation to max-width 42% for clean 2-line wrap
