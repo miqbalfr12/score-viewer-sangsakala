@@ -110,7 +110,7 @@ export default async function Home({ searchParams }: Props) {
   const currentCategoryName = activeCatObj ? activeCatObj.name : kategoriAktif.toUpperCase();
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-[#07090E] text-slate-900 dark:text-slate-100 font-sans relative overflow-hidden transition-colors duration-200">
+    <div className="min-h-screen pb-16 bg-slate-100 dark:bg-[#07090E] text-slate-900 dark:text-slate-100 font-sans relative overflow-hidden transition-colors duration-200">
       {/* ── TACTICAL AMBIENT GRID & WATERMARK ── */}
       <div className="fixed inset-0 pointer-events-none z-0">
         {/* Subtle dot matrix */}
