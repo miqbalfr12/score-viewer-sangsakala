@@ -501,7 +501,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
           {data.koordinator}
         </h1>
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-          <span className="px-3 py-1.5 clip-chamfer-btn bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 text-slate-300 font-mono text-[11px] tracking-wider">
+          <span className="px-3 py-1.5 clip-chamfer-btn bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 font-bold font-mono text-[11px] tracking-wider">
             ORDER ID: {data.orderId}
           </span>
           <span className={`px-3 py-1.5 clip-chamfer-btn font-display font-bold text-[10px] uppercase tracking-widest ${
@@ -525,21 +525,21 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
 
       return (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-5">
-          <div className="bg-[#0B0E14] border border-white/10 p-3 clip-chamfer-btn text-left">
+          <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
             <span className="text-[9px] font-mono text-slate-500 dark:text-white/40 uppercase tracking-widest block mb-0.5">// ORDER ID</span>
             <span className="text-xs font-mono font-bold text-slate-900 dark:text-white tracking-wider">{data.orderId}</span>
           </div>
-          <div className="bg-[#0B0E14] border border-white/10 p-3 clip-chamfer-btn text-left">
+          <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
             <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">// TOTAL ATLET</span>
             <span className="text-xs font-mono font-bold text-[#FF4655] tracking-wider">{totalParts} ATLET</span>
           </div>
-          <div className="bg-[#0B0E14] border border-white/10 p-3 clip-chamfer-btn text-left">
+          <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
             <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">// ASAL SEKOLAH / KLUB</span>
-            <span className="text-xs font-sans font-bold text-white truncate block">{asalSekolah || "-"}</span>
+            <span className="text-xs font-sans font-bold text-slate-900 dark:text-white truncate block">{asalSekolah || "-"}</span>
           </div>
-          <div className="bg-[#0B0E14] border border-white/10 p-3 clip-chamfer-btn text-left">
+          <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
             <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">// WILAYAH</span>
-            <span className="text-xs font-sans font-bold text-white truncate block">{wilayah || "-"}</span>
+            <span className="text-xs font-sans font-bold text-slate-900 dark:text-white truncate block">{wilayah || "-"}</span>
           </div>
         </div>
       );
@@ -561,7 +561,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
     transition={{delay: 0.2}}>
     {!isLunas ? (
      <div
-      className={`clip-chamfer p-6 sm:p-8 border relative overflow-hidden bg-[#121820] shadow-[0_0_20px_rgba(0,0,0,0.5)] ${
+      className={`clip-chamfer p-6 sm:p-8 border relative overflow-hidden bg-white dark:bg-[#121820] shadow-xl dark:shadow-[0_0_20px_rgba(0,0,0,0.5)] ${
        isDitolak
         ? "border-[#FF4655]"
         : isMenungguValidasi
@@ -577,7 +577,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
             ? "text-[#FF4655]"
             : isMenungguValidasi
               ? "text-amber-500"
-              : "text-white"
+              : "text-slate-900 dark:text-white"
           }`}>
           {isDitolak
            ? "❌ Bukti Pembayaran Ditolak"
@@ -592,7 +592,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
          </p>
         </div>
 
-          <div className="sm:text-right bg-[#0f141f] p-4 clip-chamfer border border-white/5 shadow-inner">
+          <div className="sm:text-right bg-slate-50 dark:bg-[#0f141f] p-4 clip-chamfer border border-slate-200 dark:border-white/5 shadow-inner">
            <span className="font-display text-xs text-slate-400 font-bold uppercase tracking-widest block mb-1">
             {isPartiallyPaid ? "Sisa Tagihan Belum Lunas:" : "Total Tagihan:"}
            </span>
@@ -613,7 +613,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
          </div>
 
          {/* Rincian Pendaftar */}
-         <div className="bg-[#0f141f] p-5 clip-chamfer border border-white/5 mt-4">
+         <div className="bg-slate-50 dark:bg-[#0f141f] p-5 clip-chamfer border border-slate-200 dark:border-white/5 mt-4">
           <div className="flex items-center justify-between mb-4">
            <h4 className="font-display text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em]">
             Rincian Pendaftar ({data.participants.length} Orang)
@@ -796,7 +796,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
         <>
          {isBelumBayar && (
         <div className="space-y-4">
-         <div className="p-5 sm:p-6 bg-[#0f141f] border border-white/10 clip-chamfer flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-[inset_0_0_20px_rgba(0,0,0,0.5)] relative overflow-hidden group">
+         <div className="p-5 sm:p-6 bg-slate-50 dark:bg-[#0f141f] border border-slate-200 dark:border-white/10 clip-chamfer flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-sm relative overflow-hidden group">
           <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-transparent pointer-events-none"></div>
           <div className="space-y-2 relative z-10">
            <span className="inline-flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-[0.2em] text-blue-400">
@@ -809,7 +809,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
             {isSelekcab ? "1770026066255" : "4460447688"}
            </div>
            <div className="text-xs font-bold text-slate-400 tracking-wider">
-            ATAS NAMA: <strong className="text-white ml-1">{isSelekcab ? "ALIF FIRMANSYAH" : "RATIH"}</strong>
+            ATAS NAMA: <strong className="text-slate-900 dark:text-white ml-1">{isSelekcab ? "ALIF FIRMANSYAH" : "RATIH"}</strong>
            </div>
           </div>
           <button
@@ -876,14 +876,14 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
       </div>
      </div>
     ) : (
-     <div className="clip-chamfer p-6 sm:p-8 bg-[#10B981]/10 border border-[#10B981]/30 shadow-[0_0_30px_rgba(16,185,129,0.15)] relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-6">
+     <div className="clip-chamfer p-6 sm:p-8 bg-emerald-50 dark:bg-[#10B981]/10 border border-emerald-300 dark:border-[#10B981]/30 shadow-md relative overflow-hidden flex flex-col sm:flex-row items-center justify-between gap-6">
       <div className="absolute -right-20 -top-20 w-64 h-64 bg-[#10B981] opacity-20 rounded-full blur-[80px] pointer-events-none" />
       <div className="relative z-10 flex items-center gap-5">
        <div className="w-16 h-16 bg-[#10B981] clip-chamfer flex items-center justify-center shadow-lg">
         <CheckCircle className="w-8 h-8 text-white" />
        </div>
        <div>
-        <h3 className="font-display text-2xl font-bold text-white uppercase tracking-[0.1em] mb-1">Pembayaran Selesai!</h3>
+        <h3 className="font-display text-2xl font-bold text-slate-900 dark:text-white uppercase tracking-[0.1em] mb-1">Pembayaran Selesai!</h3>
         <p className="text-slate-400 text-sm">
          Seluruh peserta dalam kolektif ini telah mendapatkan E-Ticket masing-masing.
         </p>
@@ -898,7 +898,7 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
       <div className="w-1.5 h-6 bg-[#FF4655]"></div>
       <div>
         <span className="font-mono text-[9px] text-[#FF4655] tracking-[0.25em] uppercase block">// 05_PARTICIPANT_ROSTER</span>
-        <h3 className="font-display text-2xl sm:text-3xl font-black text-white uppercase tracking-[0.1em]">
+        <h3 className="font-display text-2xl sm:text-3xl font-black text-slate-900 dark:text-white uppercase tracking-[0.1em]">
           Daftar Atlet Kontingen ({data.participants.length})
         </h3>
       </div>

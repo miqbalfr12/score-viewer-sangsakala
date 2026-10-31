@@ -139,7 +139,7 @@ export function CategoryCard({
        <button
         onClick={() => setActiveTab("eliminasi")}
         className={`font-display text-[10px] sm:text-xs px-4 py-2 clip-chamfer-btn font-bold uppercase tracking-widest transition-all outline-none
-         ${activeTab === "eliminasi" ? "bg-[#FF4655] text-white shadow-[0_0_10px_rgba(255,70,85,0.3)]" : "bg-[#1a2130] text-slate-400 border border-slate-200 dark:border-white/5 hover:text-white hover:bg-white/10"}`}>
+         ${activeTab === "eliminasi" ? "bg-[#FF4655] text-white shadow-md shadow-red-950/30" : "bg-slate-200/80 hover:bg-slate-300 dark:bg-[#1a2130] text-slate-700 dark:text-slate-400 border border-slate-300 dark:border-white/5 hover:text-slate-900 dark:hover:text-white dark:hover:bg-white/10"}`}>
         Eliminasi
        </button>
       )}
@@ -147,7 +147,7 @@ export function CategoryCard({
        <button
         onClick={() => setActiveTab("aduan")}
         className={`font-display text-[10px] sm:text-xs px-4 py-2 clip-chamfer-btn font-bold uppercase tracking-widest transition-all outline-none
-          ${activeTab === "aduan" ? "bg-[#FF4655] text-white shadow-[0_0_10px_rgba(255,70,85,0.3)]" : "bg-[#1a2130] text-slate-400 border border-white/5 hover:text-white hover:bg-white/10"}`}>
+          ${activeTab === "aduan" ? "bg-[#FF4655] text-white shadow-md shadow-red-950/30" : "bg-slate-200/80 hover:bg-slate-300 dark:bg-[#1a2130] text-slate-700 dark:text-slate-400 border border-slate-300 dark:border-white/5 hover:text-slate-900 dark:hover:text-white dark:hover:bg-white/10"}`}>
         Aduan
        </button>
       )}
@@ -155,7 +155,7 @@ export function CategoryCard({
        <button
         onClick={() => setActiveTab("e-sertifikat")}
         className={`font-display text-[10px] sm:text-xs px-4 py-2 clip-chamfer-btn font-bold uppercase tracking-widest transition-all outline-none
-          ${activeTab === "e-sertifikat" ? "bg-emerald-600 text-white shadow-[0_0_10px_rgba(16,185,129,0.3)]" : "bg-[#1a2130] text-slate-400 border border-white/5 hover:text-white hover:bg-white/10"}`}>
+          ${activeTab === "e-sertifikat" ? "bg-emerald-600 text-white shadow-md shadow-emerald-950/30" : "bg-slate-200/80 hover:bg-slate-300 dark:bg-[#1a2130] text-slate-700 dark:text-slate-400 border border-slate-300 dark:border-white/5 hover:text-slate-900 dark:hover:text-white dark:hover:bg-white/10"}`}>
         E-Sertifikat
        </button>
       )}
@@ -204,7 +204,7 @@ export function CategoryCard({
       </span>
      </div>
      {/* Total */}
-     <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-[#1a2130] clip-chamfer border-b-2 border-white/10 hover:border-[#FF4655]/50 transition-colors text-center relative overflow-hidden group">
+     <div className="flex flex-col items-center justify-center p-4 sm:p-6 bg-white dark:bg-[#1a2130] clip-chamfer border-b-2 border-slate-200 dark:border-white/10 hover:border-[#FF4655]/50 shadow-sm transition-colors text-center relative overflow-hidden group">
       <div className="absolute inset-0 bg-gradient-to-t from-[#FF4655]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
       <span
        className={`relative z-10 font-display text-5xl sm:text-6xl font-black drop-shadow-[0_0_10px_rgba(255,255,255,0.1)] ${card.isPending ? "text-slate-400 text-lg sm:text-xl" : "text-slate-900 dark:text-white"}`}>
@@ -219,17 +219,17 @@ export function CategoryCard({
 
    {/* E-Sertifikat Direct Content (Banner + Auto-Fit Preview) */}
    {isSertifikatReady && activeTab === "e-sertifikat" && (
-    <div className="bg-[#121820]">
-     <div className="p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 border-b border-white/5">
+    <div className="bg-white dark:bg-[#121820]">
+     <div className="p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 border-b border-slate-200 dark:border-white/5">
       <div className="flex items-center gap-4">
        <div className="w-14 h-14 bg-emerald-500/10 text-emerald-400 clip-chamfer border border-emerald-500/30 flex items-center justify-center text-2xl shadow-[0_0_15px_rgba(16,185,129,0.15)] shrink-0">
         📜
        </div>
        <div>
-        <h4 className="font-display text-base sm:text-lg font-bold text-white uppercase tracking-wider mb-1">
+        <h4 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-1">
          E-Sertifikat Resmi & Riwayat Skor
         </h4>
-        <p className="text-slate-400 text-xs sm:text-sm max-w-md leading-relaxed">
+        <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm max-w-md leading-relaxed">
          Dokumen digital resmi 2 lembar A4 Landscape (Sertifikat Kejuaraan &
          Riwayat Skor Peserta FESPATI).
         </p>
@@ -246,7 +246,7 @@ export function CategoryCard({
      </div>
 
      {/* Direct Auto-Fit Preview */}
-     <div className="p-4 sm:p-6 bg-[#0f141f]">
+     <div className="p-4 sm:p-6 bg-slate-50 dark:bg-[#0f141f]">
       <CertificateTab
        card={card}
        participant={participant}
@@ -318,7 +318,7 @@ export function CategoryCard({
                A{i + 1}
               </th>
              ))}
-             <th className="p-3 border border-white/5 text-center font-bold text-white w-24">
+             <th className="p-3 border border-slate-200 dark:border-white/5 text-center font-bold text-slate-900 dark:text-white w-24">
               Total
              </th>
             </tr>
@@ -340,7 +340,7 @@ export function CategoryCard({
                return (
                 <td
                  key={aIdx}
-                 className={`p-3 border border-white/5 text-center font-bold ${isPlus ? "text-[#FF4655]" : "text-slate-300"}`}>
+                 className={`p-3 border border-white/5 text-center font-bold ${isPlus ? "text-[#FF4655]" : "text-slate-800 dark:text-slate-300"}`}>
                  {isPlus ? "6+" : s}
                 </td>
                );
@@ -369,9 +369,9 @@ export function CategoryCard({
       initial={{height: 0, opacity: 0}}
       animate={{height: "auto", opacity: 1}}
       exit={{height: 0, opacity: 0}}
-      className="overflow-hidden bg-[#121820]">
-      <div className="p-4 sm:p-6 space-y-6 border-t border-white/5">
-       <h3 className="font-display font-bold text-white tracking-[0.1em] uppercase mb-4 border-l-4 border-[#FF4655] pl-3 flex items-center gap-2">
+      className="overflow-hidden bg-white dark:bg-[#121820]">
+      <div className="p-4 sm:p-6 space-y-6 border-t border-slate-200 dark:border-white/5">
+       <h3 className="font-display font-bold text-slate-900 dark:text-white tracking-[0.1em] uppercase mb-4 border-l-4 border-[#FF4655] pl-3 flex items-center gap-2">
         Perjalanan Aduan
        </h3>
 
@@ -393,7 +393,7 @@ export function CategoryCard({
          {card.aduanMatches.map((match: any, idx: number) => (
           <div
            key={idx}
-           className={`p-5 clip-chamfer border ${match.status === "WIN" ? "bg-[#10B981]/10 border-[#10B981]/30 shadow-[0_0_15px_rgba(16,185,129,0.1)]" : match.status === "LOSE" ? "bg-[#FF4655]/10 border-[#FF4655]/30 shadow-[0_0_15px_rgba(255,70,85,0.1)]" : "bg-[#0f141f] border-white/10"}`}>
+           className={`p-5 clip-chamfer border ${match.status === "WIN" ? "bg-emerald-50 dark:bg-[#10B981]/10 border-emerald-300 dark:border-[#10B981]/30 shadow-sm" : match.status === "LOSE" ? "bg-red-50 dark:bg-[#FF4655]/10 border-red-200 dark:border-[#FF4655]/30 shadow-sm" : "bg-slate-50 dark:bg-[#0f141f] border-slate-200 dark:border-white/10"}`}>
            <div className="flex justify-between items-center mb-4">
             <span className="font-display text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
              {match.round}
@@ -410,29 +410,29 @@ export function CategoryCard({
 
            <div className="flex items-center justify-between gap-4">
             <div className="flex-1 text-right">
-             <p className="font-display font-bold text-sm text-white uppercase tracking-wider">
+             <p className="font-display font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
               {match.me.name}
              </p>
-             <p className="text-xs text-slate-500">{match.me.kontingen}</p>
+             <p className="text-xs text-slate-600 dark:text-slate-400">{match.me.kontingen}</p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
              <div
-              className={`w-10 h-10 flex items-center justify-center font-display font-black text-lg clip-chamfer shadow-inner ${match.status === "WIN" ? "bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/50" : "bg-[#1a2130] border border-white/10 text-white"}`}>
+              className={`w-10 h-10 flex items-center justify-center font-display font-black text-lg clip-chamfer shadow-inner ${match.status === "WIN" ? "bg-emerald-100 dark:bg-[#10B981]/20 text-emerald-800 dark:text-[#10B981] border border-emerald-300 dark:border-[#10B981]/50" : "bg-white dark:bg-[#1a2130] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"}`}>
               {match.me.totalScore}
              </div>
              <span className="font-display text-slate-500 font-black text-[10px] uppercase tracking-widest">
               VS
              </span>
              <div
-              className={`w-10 h-10 flex items-center justify-center font-display font-black text-lg clip-chamfer shadow-inner ${match.status === "LOSE" ? "bg-[#FF4655]/20 text-[#FF4655] border border-[#FF4655]/50" : "bg-[#1a2130] border border-white/10 text-white"}`}>
+              className={`w-10 h-10 flex items-center justify-center font-display font-black text-lg clip-chamfer shadow-inner ${match.status === "LOSE" ? "bg-red-100 dark:bg-[#FF4655]/20 text-red-700 dark:text-[#FF4655] border border-red-200 dark:border-[#FF4655]/50" : "bg-white dark:bg-[#1a2130] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"}`}>
               {match.opponent.totalScore}
              </div>
             </div>
             <div className="flex-1 text-left">
-             <p className="font-display font-bold text-sm text-white uppercase tracking-wider">
+             <p className="font-display font-bold text-sm text-slate-900 dark:text-white uppercase tracking-wider">
               {match.opponent.name || "-"}
              </p>
-             <p className="text-xs text-slate-500">
+             <p className="text-xs text-slate-600 dark:text-slate-400">
               {match.opponent.kontingen || "Bye"}
              </p>
             </div>
@@ -447,10 +447,10 @@ export function CategoryCard({
                 <th className="py-2 border-b border-r border-white/5">
                  Rambahan
                 </th>
-                <th className="py-2 px-2 border-b border-white/5 w-2/5 text-white">
+                <th className="py-2 px-2 border-b border-slate-200 dark:border-white/5 w-2/5 text-slate-900 dark:text-white">
                  {match.me.name?.split(" ")[0] || "SAYA"}
                 </th>
-                <th className="py-2 px-2 border-b border-l border-white/5 w-2/5 text-white">
+                <th className="py-2 px-2 border-b border-l border-slate-200 dark:border-white/5 w-2/5 text-slate-900 dark:text-white">
                  {match.opponent.name?.split(" ")[0] || "BYE"}
                 </th>
                </tr>

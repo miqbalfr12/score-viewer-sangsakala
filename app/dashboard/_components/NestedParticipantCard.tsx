@@ -176,12 +176,12 @@ export function NestedParticipantCard({
               return (
                 <div className="flex flex-col gap-1.5 w-full">
                   {/* Kualifikasi Box */}
-                  <div className="w-full grid grid-cols-2 divide-x divide-white/10 bg-[#0B0E14] border border-white/10 py-1.5 px-2 clip-chamfer-btn text-center shadow-inner">
+                  <div className="w-full grid grid-cols-2 divide-x divide-white/10 bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 divide-slate-200 dark:divide-white/10 py-1.5 px-2 clip-chamfer-btn text-center shadow-inner">
                     <div className="px-1 flex flex-col justify-center">
                       <span className="text-[7.5px] font-mono text-white/40 uppercase block leading-tight">
                         // RANK KUAL
                       </span>
-                      <span className="text-sm font-display font-black text-white leading-tight mt-0.5">
+                      <span className="text-sm font-display font-black text-slate-900 dark:text-white leading-tight mt-0.5">
                         #{kualRank || "-"}
                       </span>
                     </div>
@@ -225,7 +225,7 @@ export function NestedParticipantCard({
               <button
                 type="button"
                 onClick={() => setNestedShowQr(!nestedShowQr)}
-                className="w-full py-1.5 px-3 clip-chamfer-btn bg-white/5 hover:bg-white/10 border border-white/10 text-white font-display text-[10px] font-bold uppercase tracking-widest transition-all cursor-pointer text-center"
+                className="w-full py-1.5 px-3 clip-chamfer-btn bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 border border-slate-300 dark:border-white/10 text-slate-800 dark:text-white font-display text-[10px] font-bold uppercase tracking-widest transition-all cursor-pointer text-center"
                 title="Tampilkan QR E-Ticket">
                 {nestedShowQr ? "TUTUP QR TIKET" : "QR TIKET MASUK"}
               </button>
@@ -235,7 +235,7 @@ export function NestedParticipantCard({
             <button
               type="button"
               onClick={() => setNestedExpanded(!nestedExpanded)}
-              className="w-full py-2 px-3 clip-chamfer-btn bg-[#FF4655]/10 hover:bg-[#FF4655]/20 border border-[#FF4655]/30 text-white font-display text-xs font-bold uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-[0_0_10px_rgba(255,70,85,0.15)]">
+              className="w-full py-2 px-3 clip-chamfer-btn bg-[#FF4655]/10 hover:bg-[#FF4655]/20 border border-[#FF4655]/30 text-slate-900 dark:text-white font-display text-xs font-bold uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-[0_0_10px_rgba(255,70,85,0.15)]">
               <span>{nestedExpanded ? "TUTUP SCORECARD" : "LIHAT SCORECARD"}</span>
               <span
                 className={`transform transition-transform text-xs ${nestedExpanded ? "rotate-180" : ""}`}>
@@ -270,7 +270,7 @@ export function NestedParticipantCard({
 
       {/* Expandable Scorecards */}
       {nestedExpanded && isLunas && (
-        <div className="p-4 sm:p-6 border-t border-white/10 bg-[#0B0E14]/80 space-y-4 animate-in fade-in duration-300">
+        <div className="p-4 sm:p-6 border-t border-white/10 bg-slate-100 dark:bg-[#0B0E14]/80 border-t border-slate-200 dark:border-white/10 space-y-4 animate-in fade-in duration-300">
           <div className="flex items-center gap-2 text-xs font-mono text-[#FF4655] tracking-widest uppercase mb-2">
             <span className="inline-block w-2 h-2 bg-[#FF4655]" />
             // SCORECARD & LEMBAR PERTANDINGAN

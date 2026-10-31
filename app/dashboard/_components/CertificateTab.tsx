@@ -1005,9 +1005,9 @@ export default function CertificateTab({
       <style dangerouslySetInnerHTML={{ __html: printStylesHtml }} />
 
       {/* Tombol Cetak / PDF Bar (Tactical Chamfer) */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6 p-4 bg-[#121820] clip-chamfer border border-white/10 print:hidden w-full">
-        <div className="text-xs text-slate-400">
-          <span className="text-white font-bold block mb-0.5">Siap Dicetak / Disimpan</span>
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6 p-4 bg-white dark:bg-[#121820] clip-chamfer border border-slate-200 dark:border-white/10 shadow-sm print:hidden w-full transition-colors">
+        <div className="text-xs text-slate-600 dark:text-slate-400">
+          <span className="text-slate-900 dark:text-white font-bold block mb-0.5">Siap Dicetak / Disimpan</span>
           Dokumen resmi berformat 2 lembar A4 Landscape (Sertifikat & Riwayat Skor).
         </div>
         <button
@@ -1023,7 +1023,7 @@ export default function CertificateTab({
       <div ref={previewRef} className="w-full flex flex-col items-center gap-6 py-2 overflow-hidden print:hidden">
         {/* Page 1 (Sertifikat) */}
         <div className="w-full flex flex-col items-center">
-          <div className="flex items-center justify-between w-full max-w-[1123px] px-2 text-slate-400 font-mono text-[10px] uppercase tracking-widest border-b border-white/5 pb-2 mb-3">
+          <div className="flex items-center justify-between w-full max-w-[1123px] px-2 text-slate-400 font-mono text-[10px] uppercase tracking-widest border-b border-slate-200 dark:border-white/5 pb-2 mb-3">
             <span>// PREVIEW LEMBAR 01 // SERTIFIKAT KEJUARAAN</span>
             <span className="text-emerald-400 font-bold">A4 LANDSCAPE</span>
           </div>
@@ -1050,7 +1050,7 @@ export default function CertificateTab({
 
         {/* Page 2 (Score History) */}
         <div className="w-full flex flex-col items-center">
-          <div className="flex items-center justify-between w-full max-w-[1123px] px-2 text-slate-400 font-mono text-[10px] uppercase tracking-widest border-b border-white/5 pb-2 mb-3 mt-4">
+          <div className="flex items-center justify-between w-full max-w-[1123px] px-2 text-slate-400 font-mono text-[10px] uppercase tracking-widest border-b border-slate-200 dark:border-white/5 pb-2 mb-3 mt-4">
             <span>// PREVIEW LEMBAR 02 // RIWAYAT SKOR PESERTA</span>
             <span className="text-emerald-400 font-bold">A4 LANDSCAPE</span>
           </div>
