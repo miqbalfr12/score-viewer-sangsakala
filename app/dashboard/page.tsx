@@ -15,10 +15,11 @@ export default async function DashboardPage({ searchParams }: Props) {
   const params = await searchParams;
   const reqHeaders = await headers();
   const host = reqHeaders.get("x-forwarded-host") || reqHeaders.get("host") || "";
-  const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day");
-  const isIhc = host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc");
+  const isGhs = host.toLowerCase().includes("garut-horsebow-scoring");
+  const isSelekcab = !isGhs && (host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day"));
+  const isIhc = !isGhs && (host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc"));
   const queryEvent = (params.event as string) || (params.eventSlug as string);
-  const currentEventSlug = queryEvent || (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : (host.includes(".") ? host.split(".")[0] : "")));
+  const currentEventSlug = queryEvent || (isGhs ? "garut-horsebow-scoring" : (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : (host.includes(".") ? host.split(".")[0] : ""))));
 
   const peserta = params.peserta as string | undefined;
   const kolektif = params.kolektif as string | undefined;

@@ -32,17 +32,31 @@ export default async function Home({ searchParams }: Props) {
   const reqHeaders = await headers();
   const host = reqHeaders.get("host") || "";
   const envSub = (process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "").toLowerCase();
-  const isSelekcab = host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day") || envSub.includes("selekcab") || envSub.includes("scoring-day");
-  const isIhc = !isSelekcab && (host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc") || envSub.includes("indonesia-horsebow-competition"));
+  const isGhs = host.toLowerCase().includes("garut-horsebow-scoring") || envSub.includes("garut-horsebow-scoring");
+  const isSelekcab = !isGhs && (host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day") || envSub.includes("selekcab") || envSub.includes("scoring-day"));
+  const isIhc = !isGhs && !isSelekcab && (host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc") || envSub.includes("indonesia-horsebow-competition"));
 
   const queryEvent = (params.event as string) || (params.eventSlug as string);
-  const currentEventSlug = queryEvent || (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : ""));
+  const currentEventSlug = queryEvent || (isGhs ? "garut-horsebow-scoring" : (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : "")));
 
-  let currentEventName = isSelekcab ? "Scoring Day & SELEKCAB FESPATI Garut 2026" : (isIhc ? "Indonesia Horsebow Competition 2026" : "");
-  let currentEventDate = isSelekcab ? "17 Oktober 2026" : (isIhc ? "19 September 2026" : "");
-  let currentEventLocation = isSelekcab ? "SOR Raa Adiwidjaya, Kabupaten Garut" : (isIhc ? "Stadion Sepakbola Jayaraga, Kabupaten Garut" : "");
+  let currentEventName = isGhs
+    ? "Garut Horsebow Scoring 2026"
+    : isSelekcab
+    ? "Scoring Day & SELEKCAB FESPATI Garut 2026"
+    : (isIhc ? "Indonesia Horsebow Competition 2026" : "");
+  let currentEventDate = isGhs
+    ? "15 Agustus 2026"
+    : isSelekcab
+    ? "17 Oktober 2026"
+    : (isIhc ? "19 September 2026" : "");
+  let currentEventLocation = isGhs
+    ? "Lapangan Panahan Fespati Garut - SOR RAA Adiwijaya"
+    : isSelekcab
+    ? "SOR Raa Adiwidjaya, Kabupaten Garut"
+    : (isIhc ? "Stadion Sepakbola Jayaraga, Kabupaten Garut" : "");
 
-  const kategoriAktif = (params.kategori as string) || "u9-pa";
+  const defaultCatSlug = isGhs ? "u9-putra" : "u9-pa";
+  const kategoriAktif = (params.kategori as string) || defaultCatSlug;
   let showKualifikasi = true;
   let tabAktif = (params.tab as TabKey) || undefined;
 
@@ -161,13 +175,13 @@ export default async function Home({ searchParams }: Props) {
         currentEventName={currentEventName}
         currentEventDate={currentEventDate}
         currentEventLocation={currentEventLocation}
-        isSelekcab={isSelekcab}
+        isSelekcab={isSelekcab || isGhs}
       />
 
       {/* ── MAIN CONTENT CONTAINER ── */}
       <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         {/* SPONSOR */}
-        {!isSelekcab && <SponsorMarquee />}
+        {!isSelekcab && !isGhs && <SponsorMarquee />}
 
         {/* TOMBOL KATEGORI & TABEL SCORE */}
         {(() => {

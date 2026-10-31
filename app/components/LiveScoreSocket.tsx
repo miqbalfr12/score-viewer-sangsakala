@@ -11,8 +11,13 @@ export default function LiveScoreSocket({ activeKategori }: { activeKategori?: s
 
  useEffect(() => {
   const host = typeof window !== "undefined" ? window.location.hostname.toLowerCase() : "";
-  const isSelekcab = host.includes("selekcab") || host.includes("scoring-day");
-  const eventSlug = isSelekcab ? "scoring-day-selekcab-garut-2026" : "indonesia-horsebow-competition-2026";
+  const isGhs = host.includes("garut-horsebow-scoring");
+  const isSelekcab = !isGhs && (host.includes("selekcab") || host.includes("scoring-day"));
+  const eventSlug = isGhs
+    ? "garut-horsebow-scoring"
+    : isSelekcab
+    ? "scoring-day-selekcab-garut-2026"
+    : "indonesia-horsebow-competition-2026";
 
   const SOCKET_URL =
    process.env.NEXT_PUBLIC_SOCKET_URL || "https://socket.sangsakala.com";
