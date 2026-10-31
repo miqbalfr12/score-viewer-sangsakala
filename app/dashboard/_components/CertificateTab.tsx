@@ -322,7 +322,7 @@ export default function CertificateTab({
           {participantName}
         </div>
 
-        {/* INDONESIA HORSEBOW COMPETITION 2026 */}
+        {/* Judul Event */}
         <div
           className="absolute text-black"
           style={{
@@ -334,12 +334,12 @@ export default function CertificateTab({
             letterSpacing: "0.5px",
           }}
         >
-          INDONESIA HORSEBOW COMPETITION 2026
+          {certCfg?.eventTitle || (isSelekcab ? "SCORING DAY & SELEKCAB FESPATI GARUT 2026" : "INDONESIA HORSEBOW COMPETITION 2026")}
         </div>
 
         {/* Sub-text: tempat & tanggal */}
         <div
-          className="absolute text-slate-800"
+          className="absolute text-slate-800 whitespace-pre-line"
           style={{
             top: "59%",
             left: "7%",
@@ -350,9 +350,21 @@ export default function CertificateTab({
             lineHeight: 1.6,
           }}
         >
-          yang diselenggarakan pada tanggal 19 September 2026
-          <br />
-          di Stadion Sepakbola Jayaraga, Kabupaten Garut
+          {certCfg?.eventDateLocation || (
+            isSelekcab ? (
+              <>
+                yang diselenggarakan pada tanggal 17 Oktober 2026
+                <br />
+                di SOR RAA Adiwijaya, Kabupaten Garut
+              </>
+            ) : (
+              <>
+                yang diselenggarakan pada tanggal 19 September 2026
+                <br />
+                di Stadion Sepakbola Jayaraga, Kabupaten Garut
+              </>
+            )
+          )}
         </div>
 
         {/* Tanggal */}
@@ -366,7 +378,7 @@ export default function CertificateTab({
             fontSize: "10.5pt",
           }}
         >
-          19 September 2026
+          {signer1.date || signer2.date || "19 September 2026"}
         </div>
 
         {/* QR Tanda Tangan - Ketua Pelaksana (dengan Logo IHC) */}
@@ -451,7 +463,7 @@ export default function CertificateTab({
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="w-[5.8mm] h-[5.8mm] bg-white rounded-full p-0.5 shadow-xs border border-slate-200 flex items-center justify-center">
                 <img
-                  src="/logo-fespati-garut.png"
+                  src={signer2.logoUrl || "/logo-fespati-garut.png"}
                   alt="Logo FESPATI Garut"
                   className="w-full h-full object-contain"
                 />
