@@ -3,14 +3,14 @@ import pkg from "../package.json";
 import { headers } from "next/headers";
 import FadeIn from "./components/FadeIn";
 import LiveScoreSocket from "./components/LiveScoreSocket";
-import TacticalViewerHeader from "./components/TacticalViewerHeader";
+import TacticalViewerHeader, { ViewerHeaderConfig } from "./components/TacticalViewerHeader";
 import { DEFAULT_CATEGORIES } from "@/lib/constants";
 import { normalizeTargetFace } from "@/lib/targetFace";
 import ScoreTable, { PesertaData, RambahanData } from "./components/ScoreTable";
 import TabContainer from "./components/TabContainer";
 import CategorySwitcher from "./components/CategorySwitcher";
 import EventTimeline from "./components/EventTimeline";
-import SponsorMarquee from "./components/SponsorMarquee";
+import SponsorMarquee, { SponsorItem } from "./components/SponsorMarquee";
 import DaftarPesertaTable, {
   PendaftarData,
 } from "./components/DaftarPesertaTable";
@@ -21,6 +21,7 @@ import TournamentBracket, {
   BracketParticipant,
   ArrowDetail,
 } from "./components/TournamentBracket";
+import { resolveEventSlug } from "@/lib/eventResolver";
 
 type Props = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -31,37 +32,19 @@ export default async function Home({ searchParams }: Props) {
   const params = await searchParams;
   const reqHeaders = await headers();
   const host = reqHeaders.get("host") || "";
-  const envSub = (process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || "").toLowerCase();
-  const isGhs = host.toLowerCase().includes("garut-horsebow-scoring") || envSub.includes("garut-horsebow-scoring");
-  const isSelekcab = !isGhs && (host.toLowerCase().includes("selekcab") || host.toLowerCase().includes("scoring-day") || envSub.includes("selekcab") || envSub.includes("scoring-day"));
-  const isIhc = !isGhs && !isSelekcab && (host.toLowerCase().includes("indonesia-horsebow-competition") || host.toLowerCase().includes("ihc") || envSub.includes("indonesia-horsebow-competition"));
-
   const queryEvent = (params.event as string) || (params.eventSlug as string);
-  const currentEventSlug = queryEvent || (isGhs ? "garut-horsebow-scoring" : (isSelekcab ? "scoring-day-selekcab-garut-2026" : (isIhc ? "indonesia-horsebow-competition-2026" : "")));
+  const currentEventSlug = resolveEventSlug(host, queryEvent);
 
-  let currentEventName = isGhs
-    ? "Garut Horsebow Scoring 2026"
-    : isSelekcab
-    ? "Scoring Day & SELEKCAB FESPATI Garut 2026"
-    : (isIhc ? "Indonesia Horsebow Competition 2026" : "");
-  let currentEventDate = isGhs
-    ? "15 Agustus 2026"
-    : isSelekcab
-    ? "17 Oktober 2026"
-    : (isIhc ? "19 September 2026" : "");
-  let currentEventLocation = isGhs
-    ? "Lapangan Panahan Fespati Garut - SOR RAA Adiwijaya"
-    : isSelekcab
-    ? "SOR Raa Adiwidjaya, Kabupaten Garut"
-    : (isIhc ? "Stadion Sepakbola Jayaraga, Kabupaten Garut" : "");
+  let currentEventName = "";
+  let currentEventDate = "";
+  let currentEventLocation = "";
+  let headerConfig: ViewerHeaderConfig | undefined = undefined;
+  let eventSponsors: SponsorItem[] = [];
 
-  const defaultCatSlug = isGhs ? "u9-putra" : "u9-pa";
-  const kategoriAktif = (params.kategori as string) || defaultCatSlug;
+  const kategoriParam = params.kategori as string | undefined;
+  let kategoriAktif = kategoriParam || "u9-putra";
   let showKualifikasi = true;
   let tabAktif = (params.tab as TabKey) || undefined;
-
-  const defaultCat = DEFAULT_CATEGORIES.find((c) => c.slug === kategoriAktif);
-  let currentCategoryName = defaultCat ? defaultCat.name : kategoriAktif.toUpperCase();
 
   let targetFaceType = normalizeTargetFace(kategoriAktif);
   let parsedPesertaData: PesertaData[] = [];
@@ -76,77 +59,71 @@ export default async function Home({ searchParams }: Props) {
 
   // 🚀 Single Source of Truth: Ambil data langsung dari sangsakala-api (PostgreSQL VPS)
   try {
-    const eventParam = currentEventSlug ? `?event=${encodeURIComponent(currentEventSlug)}` : "";
-    const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}${eventParam}`, {
-      cache: "no-store",
+    const eventQuery = currentEventSlug ? `?event=${encodeURIComponent(currentEventSlug)}` : "";
+    const res = await fetch(`${API_URL}/scores/viewer/${kategoriAktif}${eventQuery}`, {
+      next: { revalidate: 0 },
     });
-    if (res.ok) {
-      const json = await res.json();
-      if (json.success) {
-        parsedPendaftarData = json.parsedPendaftarData || [];
-        parsedPesertaData = (json.parsedPesertaData || []).map((p: any) => ({
-          ...p,
-          fotoCutoutUrl: p.fotoCutoutUrl ?? null,
-          fotoUrl: p.fotoUrl ?? null,
-          juaraLabel: p.juaraLabel ?? null,
-        }));
-        parsedEliminasiData = (json.parsedEliminasiData || []).map((p: any) => ({
-          ...p,
-          fotoCutoutUrl: p.fotoCutoutUrl ?? null,
-          fotoUrl: p.fotoUrl ?? null,
-          juaraLabel: p.juaraLabel ?? null,
-        }));
-        parsedAduanData = json.parsedAduanData || null;
-        showKualifikasi = Boolean(json.category.showKualifikasi);
-        showEliminasi = Boolean(json.category.showEliminasi);
-        showAduan = Boolean(json.category.showAduan);
-        targetFaceType = normalizeTargetFace(json.category?.targetFaceType || json.category?.target_face_type || kategoriAktif);
 
-        if (Array.isArray(json.categories) && json.categories.length > 0) {
-          dynamicCategories = json.categories.map((c: any) => ({
-            slug: c.slug,
-            name: c.name,
-            participantCount: typeof c.participantCount === "number" ? c.participantCount : 0,
-          }));
-        }
-        if (json.category?.name) {
-          currentCategoryName = json.category.name;
-        } else {
-          const foundInDyn = dynamicCategories.find((c: any) => c.slug === kategoriAktif);
-          if (foundInDyn) currentCategoryName = foundInDyn.name;
-        }
-        if (json.event) {
-          if (json.event.name) currentEventName = json.event.name;
-          if (json.event.venue) currentEventLocation = json.event.venue;
-          if (json.event.dateStart) currentEventDate = json.event.dateStart;
+    if (res.ok) {
+      const data = await res.json();
+      if (data.categories && data.categories.length > 0) {
+        dynamicCategories = data.categories;
+        // Jika parameter kategori tidak ditentukan dan ada defaultCategory dari event config
+        if (!kategoriParam) {
+          const cfgDefault = data.event?.config?.defaultCategory;
+          if (cfgDefault && data.categories.some((c: any) => c.slug === cfgDefault)) {
+            kategoriAktif = cfgDefault;
+          } else {
+            kategoriAktif = data.categories[0].slug;
+          }
         }
       }
+
+      if (data.event) {
+        currentEventName = data.event.name || "";
+        currentEventLocation = data.event.venue || "";
+        if (data.event.dateStart) {
+          currentEventDate = data.event.dateStart;
+        }
+
+        const evConfig = data.event.config || {};
+        headerConfig = evConfig.viewerHeader;
+        eventSponsors = evConfig.sponsors || [];
+      }
+
+      if (data.category) {
+        showKualifikasi = Boolean(data.category.showKualifikasi);
+        showEliminasi = Boolean(data.category.showEliminasi);
+        showAduan = Boolean(data.category.showAduan);
+      }
+
+      if (data.parsedPesertaData) parsedPesertaData = data.parsedPesertaData;
+      if (data.parsedPendaftarData) parsedPendaftarData = data.parsedPendaftarData;
+      if (data.parsedEliminasiData) parsedEliminasiData = data.parsedEliminasiData;
+      if (data.parsedAduanData) parsedAduanData = data.parsedAduanData;
     }
-  } catch (err: any) {
-    console.error(`[score-viewer] ❌ Error fetching from sangsakala-api:`, err.message);
+  } catch (err) {
+    console.error("Gagal mengambil skor dari API Sangsakala:", err);
   }
 
-  if (!tabAktif) {
-    if (showAduan) {
-      tabAktif = "aduan";
-    } else if (showEliminasi) {
-      tabAktif = "eliminasi";
-    } else if (showKualifikasi) {
-      tabAktif = "kualifikasi";
-    } else {
-      tabAktif = "daftarpeserta";
-    }
-  }
+  const activeCatObj = dynamicCategories.find((c) => c.slug === kategoriAktif);
+  const currentCategoryName = activeCatObj ? activeCatObj.name : kategoriAktif.toUpperCase();
 
   return (
-    <div className="font-sans min-h-screen bg-[#F8FAFC] dark:bg-[#080B10] text-[#0F172A] dark:text-[#ECE8E1] pb-16 relative overflow-x-hidden selection:bg-[#FF4655] selection:text-white transition-colors duration-200">
-      {/* ── FIXED BACKGROUND LAYER (MATCHING DASHBOARD TACTICAL HUD) ── */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        {/* Tactical Grid */}
-        <div className="absolute inset-0 tactical-grid opacity-100" />
+    <div className="min-h-screen bg-slate-100 dark:bg-[#07090E] text-slate-900 dark:text-slate-100 font-sans relative overflow-hidden transition-colors duration-200">
+      {/* ── TACTICAL AMBIENT GRID & WATERMARK ── */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+        {/* Subtle dot matrix */}
+        <div
+          className="absolute inset-0 opacity-[0.03] dark:opacity-[0.06]"
+          style={{
+            backgroundImage: "radial-gradient(currentColor 1px, transparent 1px)",
+            backgroundSize: "24px 24px",
+          }}
+        />
 
-        {/* Ambient Glares */}
-        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-[#FF4655] opacity-[0.04] blur-[120px] rounded-full" />
+        {/* Ambient Corner Accents */}
+        <div className="absolute top-[-20%] left-[-10%] w-[40%] h-[40%] bg-[#FF4655] opacity-[0.04] blur-[120px] rounded-full" />
         <div className="absolute bottom-[-30%] right-[-15%] w-[50%] h-[50%] bg-[#FF4655] opacity-[0.03] blur-[100px] rounded-full" />
 
         {/* Corner Crosshairs */}
@@ -169,20 +146,19 @@ export default async function Home({ searchParams }: Props) {
         </div>
       </div>
 
-      {/* ── TACTICAL HUD HEADER ── */}
+      {/* ── TACTICAL HUD HEADER (100% Dynamic) ── */}
       <TacticalViewerHeader
         currentCategoryName={currentCategoryName}
         currentEventName={currentEventName}
         currentEventDate={currentEventDate}
         currentEventLocation={currentEventLocation}
-        isSelekcab={isSelekcab}
-        isGhs={isGhs}
+        headerConfig={headerConfig}
       />
 
       {/* ── MAIN CONTENT CONTAINER ── */}
       <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        {/* SPONSOR */}
-        {!isSelekcab && !isGhs && <SponsorMarquee />}
+        {/* SPONSOR (100% Dinamis dari event.config.sponsors) */}
+        <SponsorMarquee sponsors={eventSponsors} />
 
         {/* TOMBOL KATEGORI & TABEL SCORE */}
         {(() => {
@@ -222,7 +198,7 @@ export default async function Home({ searchParams }: Props) {
         </div>
       </main>
 
-      <LiveScoreSocket activeKategori={kategoriAktif} />
+      <LiveScoreSocket activeKategori={kategoriAktif} eventSlug={currentEventSlug} />
     </div>
   );
 }

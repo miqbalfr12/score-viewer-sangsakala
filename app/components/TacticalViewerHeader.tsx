@@ -16,13 +16,25 @@ import { TacticalOutline } from "./TacticalOutline";
 import ParticipantLookupModal from "./ParticipantLookupModal";
 import { ThemeToggle } from "./ThemeToggle";
 
+export interface HeaderLogo {
+  url: string;
+  lightUrl?: string;
+  darkUrl?: string;
+  alt?: string;
+}
+
+export interface ViewerHeaderConfig {
+  showFespatiBadge?: boolean;
+  customBadgeText?: string;
+  logos?: HeaderLogo[];
+}
+
 interface TacticalViewerHeaderProps {
   currentCategoryName: string;
   currentEventName: string;
   currentEventDate?: string;
   currentEventLocation?: string;
-  isSelekcab?: boolean;
-  isGhs?: boolean;
+  headerConfig?: ViewerHeaderConfig;
 }
 
 export default function TacticalViewerHeader({
@@ -30,10 +42,13 @@ export default function TacticalViewerHeader({
   currentEventName,
   currentEventDate,
   currentEventLocation,
-  isSelekcab = false,
-  isGhs = false,
+  headerConfig,
 }: TacticalViewerHeaderProps) {
   const [modalOpen, setModalOpen] = useState(false);
+
+  const showBadge = headerConfig?.showFespatiBadge !== false;
+  const badgeText = headerConfig?.customBadgeText || "STANDAR RESMI FESPATI";
+  const logos = headerConfig?.logos || [];
 
   return (
     <>
@@ -131,47 +146,51 @@ export default function TacticalViewerHeader({
                     <span className="truncate max-w-[280px] sm:max-w-none relative z-10">{currentEventLocation}</span>
                   </div>
                 )}
-                <div className="relative flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 dark:bg-white/5 text-emerald-600 dark:text-emerald-400 clip-chamfer-btn">
-                  <TacticalOutline variant="btn" className="text-emerald-500/40" />
-                  <ShieldCheck className="w-3.5 h-3.5 relative z-10" />
-                  <span className="relative z-10 font-bold">STANDAR RESMI FESPATI</span>
-                </div>
+                {showBadge && (
+                  <div className="relative flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 dark:bg-white/5 text-emerald-600 dark:text-emerald-400 clip-chamfer-btn">
+                    <TacticalOutline variant="btn" className="text-emerald-500/40" />
+                    <ShieldCheck className="w-3.5 h-3.5 relative z-10" />
+                    <span className="relative z-10 font-bold">{badgeText}</span>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Official Logos Container */}
-            <div className="relative flex items-center justify-start lg:justify-end gap-3 sm:gap-4 shrink-0 bg-white/80 dark:bg-black/40 border border-slate-200 dark:border-transparent p-3 sm:p-4 clip-chamfer-card">
-              <TacticalOutline variant="card" className="text-slate-300 dark:text-white/15" />
-              <img
-                src="/kormi-light.svg"
-                alt="Logo KORMI"
-                className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10 dark:hidden"
-              />
-              <img
-                src="/kormi.png"
-                alt="Logo KORMI"
-                className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10 hidden dark:block"
-              />
-              <img
-                src="/fespatigarut.png"
-                alt="Logo FESPATI Garut"
-                className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10"
-              />
-              {isGhs && (
-                <img
-                  src="/logo-ghsd.png"
-                  alt="Logo Garut Horsebow Scoring"
-                  className="h-14 sm:h-18 md:h-20 object-contain filter contrast-110 drop-shadow-md relative z-10"
-                />
-              )}
-              {!isSelekcab && !isGhs && (
-                <img
-                  src="/indonesia-horsebow-competition-2026.png"
-                  alt="Logo Indonesia Horsebow Competition 2026"
-                  className="h-14 sm:h-18 md:h-20 object-contain filter contrast-110 drop-shadow-md relative z-10"
-                />
-              )}
-            </div>
+            {/* Official Logos Container (100% Dynamic dari event.config.viewerHeader.logos) */}
+            {logos.length > 0 && (
+              <div className="relative flex items-center justify-start lg:justify-end gap-3 sm:gap-4 shrink-0 bg-white/80 dark:bg-black/40 border border-slate-200 dark:border-transparent p-3 sm:p-4 clip-chamfer-card">
+                <TacticalOutline variant="card" className="text-slate-300 dark:text-white/15" />
+                {logos.map((logo, idx) => {
+                  const hasThemeVariants = Boolean(logo.lightUrl || logo.darkUrl);
+                  if (hasThemeVariants) {
+                    const lightSrc = logo.lightUrl || logo.url;
+                    const darkSrc = logo.darkUrl || logo.url;
+                    return (
+                      <React.Fragment key={idx}>
+                        <img
+                          src={lightSrc}
+                          alt={logo.alt || "Logo"}
+                          className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10 dark:hidden"
+                        />
+                        <img
+                          src={darkSrc}
+                          alt={logo.alt || "Logo"}
+                          className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10 hidden dark:block"
+                        />
+                      </React.Fragment>
+                    );
+                  }
+                  return (
+                    <img
+                      key={idx}
+                      src={logo.url}
+                      alt={logo.alt || "Logo"}
+                      className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10"
+                    />
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </header>
