@@ -86,42 +86,42 @@ const POSITION_THEMES = {
   1: {
     label: "1ST",
     badgeLabel: "GOLD // CHAMPION",
-    bgGradient: "bg-gradient-to-b from-[#1a1400] to-[#0d0d12]",
+    bgGradient: "bg-[#FEFCE8] dark:bg-gradient-to-b dark:from-[#1a1400] dark:to-[#0d0d12]",
     accentColor: "#FFD700",
-    accentGlow: "shadow-[0_0_30px_rgba(255,215,0,0.18)]",
-    borderTop: "border-t border-[#FFD700]/40",
-    outlineClass: "text-[#FFD700]/70",
-    indicatorBar: "bg-[#FFD700]",
-    numberColor: "text-[#FFD700]/15",
-    textColor: "text-[#FFD700]",
+    accentGlow: "shadow-[0_8px_24px_rgba(234,179,8,0.22)] dark:shadow-[0_0_30px_rgba(255,215,0,0.18)]",
+    borderTop: "border-t border-amber-400 dark:border-[#FFD700]/40",
+    outlineClass: "text-amber-500/90 dark:text-[#FFD700]/70",
+    indicatorBar: "bg-amber-500 dark:bg-[#FFD700]",
+    numberColor: "text-amber-500/20 dark:text-[#FFD700]/15",
+    textColor: "text-amber-600 dark:text-[#FFD700]",
     delay: 0.45, // Winner reveal pops up last!
     isWinner: true,
   },
   2: {
     label: "2ND",
     badgeLabel: "SILVER // RUNNER-UP",
-    bgGradient: "bg-gradient-to-b from-[#12141a] to-[#0d0d12]",
+    bgGradient: "bg-[#F8FAFC] dark:bg-gradient-to-b dark:from-[#12141a] dark:to-[#0d0d12]",
     accentColor: "#C0C0C0",
-    accentGlow: "shadow-[0_0_20px_rgba(192,192,192,0.12)]",
-    borderTop: "border-t border-[#C0C0C0]/35",
-    outlineClass: "text-[#C0C0C0]/60",
-    indicatorBar: "bg-[#C0C0C0]",
-    numberColor: "text-[#C0C0C0]/15",
-    textColor: "text-[#C0C0C0]",
+    accentGlow: "shadow-[0_8px_24px_rgba(148,163,184,0.18)] dark:shadow-[0_0_20px_rgba(192,192,192,0.12)]",
+    borderTop: "border-t border-slate-300 dark:border-[#C0C0C0]/35",
+    outlineClass: "text-slate-400/90 dark:text-[#C0C0C0]/60",
+    indicatorBar: "bg-slate-400 dark:bg-[#C0C0C0]",
+    numberColor: "text-slate-400/20 dark:text-[#C0C0C0]/15",
+    textColor: "text-slate-600 dark:text-[#C0C0C0]",
     delay: 0.1, // 2nd enters first
     isWinner: false,
   },
   3: {
     label: "3RD",
     badgeLabel: "BRONZE // 3RD PLACE",
-    bgGradient: "bg-gradient-to-b from-[#130e08] to-[#0d0d12]",
+    bgGradient: "bg-[#FFF7ED] dark:bg-gradient-to-b dark:from-[#130e08] dark:to-[#0d0d12]",
     accentColor: "#CD7F32",
-    accentGlow: "shadow-[0_0_20px_rgba(205,127,50,0.12)]",
-    borderTop: "border-t border-[#CD7F32]/35",
-    outlineClass: "text-[#CD7F32]/60",
-    indicatorBar: "bg-[#CD7F32]",
-    numberColor: "text-[#CD7F32]/15",
-    textColor: "text-[#CD7F32]",
+    accentGlow: "shadow-[0_8px_24px_rgba(217,119,6,0.18)] dark:shadow-[0_0_20px_rgba(205,127,50,0.12)]",
+    borderTop: "border-t border-amber-600/50 dark:border-[#CD7F32]/35",
+    outlineClass: "text-amber-700/80 dark:text-[#CD7F32]/60",
+    indicatorBar: "bg-amber-700 dark:bg-[#CD7F32]",
+    numberColor: "text-amber-700/20 dark:text-[#CD7F32]/15",
+    textColor: "text-amber-700 dark:text-[#CD7F32]",
     delay: 0.25, // 3rd enters second
     isWinner: false,
   },
@@ -220,7 +220,7 @@ export default function PodiumCard({ position, peserta, apiBase, stage }: Props)
             <span className="inline-block w-1 h-1 bg-current" />
             {getBadgeLabel(position, stage)}
           </span>
-          <span className="text-white/30 hidden sm:inline-block">RANK.{theme.label}</span>
+          <span className="text-slate-400 dark:text-white/30 hidden sm:inline-block">RANK.{theme.label}</span>
         </div>
 
         {/* Info Strip (Bottom of card) */}
@@ -228,7 +228,7 @@ export default function PodiumCard({ position, peserta, apiBase, stage }: Props)
           {/* Athlete Name */}
           <h3
             title={peserta.nama}
-            className="font-display font-bold uppercase text-xs sm:text-sm text-white tracking-wide truncate drop-shadow-sm"
+            className="font-display font-bold uppercase text-xs sm:text-sm text-slate-900 dark:text-white tracking-wide truncate drop-shadow-sm"
           >
             {peserta.nama}
           </h3>
@@ -236,29 +236,29 @@ export default function PodiumCard({ position, peserta, apiBase, stage }: Props)
           {/* Kontingen */}
           <p
             title={peserta.kontingen}
-            className="text-[10px] sm:text-[11px] font-sans text-white/55 truncate"
+            className="text-[10px] sm:text-[11px] font-sans text-slate-600 dark:text-white/55 truncate font-medium"
           >
             {peserta.kontingen || "—"}
           </p>
 
           {/* Score & PTS Display */}
-          <div className="flex items-baseline justify-between mt-1 pt-1.5 border-t border-white/10">
+          <div className="flex items-baseline justify-between mt-1 pt-1.5 border-t border-slate-200 dark:border-white/10">
             <div className="flex items-baseline gap-1">
               <motion.span
                 layoutId={`podium-score-${peserta.nama}`}
-                className="font-mono text-xl sm:text-2xl font-black text-white tracking-tight"
+                className="font-mono text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight"
               >
                 {rawScore}
               </motion.span>
               {isScoreNumeric && (
-                <span className="font-mono text-[9px] sm:text-[10px] text-white/50 tracking-wider">
+                <span className="font-mono text-[9px] sm:text-[10px] text-slate-500 dark:text-white/50 tracking-wider">
                   PTS
                 </span>
               )}
             </div>
 
             {/* Target / Bantalan or Juara Tag */}
-            <span className="font-mono text-[9px] sm:text-[10px] text-white/40 tracking-wider uppercase">
+            <span className="font-mono text-[9px] sm:text-[10px] text-slate-500 dark:text-white/40 tracking-wider uppercase font-semibold">
               {peserta.juaraLabel || (peserta.gbt ? `GBT ${peserta.gbt}` : (peserta.bantalan ? `BT ${peserta.bantalan}` : ""))}
             </span>
           </div>

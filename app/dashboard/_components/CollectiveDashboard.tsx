@@ -530,15 +530,15 @@ export default function CollectiveDashboard({id, eventSlug}: {id: string; eventS
             <span className="text-xs font-mono font-bold text-slate-900 dark:text-white tracking-wider">{data.orderId}</span>
           </div>
           <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
-            <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">// TOTAL ATLET</span>
+            <span className="text-[9px] font-mono text-slate-500 dark:text-white/40 uppercase tracking-widest block mb-0.5">// TOTAL ATLET</span>
             <span className="text-xs font-mono font-bold text-[#FF4655] tracking-wider">{totalParts} ATLET</span>
           </div>
           <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
-            <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">// ASAL SEKOLAH / KLUB</span>
+            <span className="text-[9px] font-mono text-slate-500 dark:text-white/40 uppercase tracking-widest block mb-0.5">// ASAL SEKOLAH / KLUB</span>
             <span className="text-xs font-sans font-bold text-slate-900 dark:text-white truncate block">{asalSekolah || "-"}</span>
           </div>
           <div className="bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 p-3 clip-chamfer-btn text-left">
-            <span className="text-[9px] font-mono text-white/40 uppercase tracking-widest block mb-0.5">// WILAYAH</span>
+            <span className="text-[9px] font-mono text-slate-500 dark:text-white/40 uppercase tracking-widest block mb-0.5">// WILAYAH</span>
             <span className="text-xs font-sans font-bold text-slate-900 dark:text-white truncate block">{wilayah || "-"}</span>
           </div>
         </div>

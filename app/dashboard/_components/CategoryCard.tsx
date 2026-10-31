@@ -393,7 +393,7 @@ export function CategoryCard({
          {card.aduanMatches.map((match: any, idx: number) => (
           <div
            key={idx}
-           className={`p-5 clip-chamfer border ${match.status === "WIN" ? "bg-emerald-50 dark:bg-[#10B981]/10 border-emerald-300 dark:border-[#10B981]/30 shadow-sm" : match.status === "LOSE" ? "bg-red-50 dark:bg-[#FF4655]/10 border-red-200 dark:border-[#FF4655]/30 shadow-sm" : "bg-slate-50 dark:bg-[#0f141f] border-slate-200 dark:border-white/10"}`}>
+           className={`p-5 clip-chamfer border ${match.status === "WIN" ? "bg-slate-50 dark:bg-[#0f141f] border-slate-200 dark:border-white/10 border-l-4 border-l-emerald-500 shadow-sm" : match.status === "LOSE" ? "bg-slate-50 dark:bg-[#0f141f] border-slate-200 dark:border-white/10 border-l-4 border-l-[#FF4655] shadow-sm" : "bg-slate-50 dark:bg-[#0f141f] border-slate-200 dark:border-white/10 border-l-4 border-l-slate-400"}`}>
            <div className="flex justify-between items-center mb-4">
             <span className="font-display text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
              {match.round}
@@ -417,14 +417,14 @@ export function CategoryCard({
             </div>
             <div className="flex items-center gap-3 shrink-0">
              <div
-              className={`w-10 h-10 flex items-center justify-center font-display font-black text-lg clip-chamfer shadow-inner ${match.status === "WIN" ? "bg-emerald-100 dark:bg-[#10B981]/20 text-emerald-800 dark:text-[#10B981] border border-emerald-300 dark:border-[#10B981]/50" : "bg-white dark:bg-[#1a2130] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"}`}>
+              className={`w-10 h-10 flex items-center justify-center font-display font-black text-lg clip-chamfer shadow-inner ${match.status === "WIN" ? "bg-emerald-50 dark:bg-[#10B981]/20 text-emerald-700 dark:text-[#10B981] border border-emerald-300 dark:border-[#10B981]/50" : "bg-white dark:bg-[#1a2130] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"}`}>
               {match.me.totalScore}
              </div>
              <span className="font-display text-slate-500 font-black text-[10px] uppercase tracking-widest">
               VS
              </span>
              <div
-              className={`w-10 h-10 flex items-center justify-center font-display font-black text-lg clip-chamfer shadow-inner ${match.status === "LOSE" ? "bg-red-100 dark:bg-[#FF4655]/20 text-red-700 dark:text-[#FF4655] border border-red-200 dark:border-[#FF4655]/50" : "bg-white dark:bg-[#1a2130] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"}`}>
+              className={`w-10 h-10 flex items-center justify-center font-display font-black text-lg clip-chamfer shadow-inner ${match.status === "LOSE" ? "bg-red-50 dark:bg-[#FF4655]/20 text-red-700 dark:text-[#FF4655] border border-red-200 dark:border-[#FF4655]/50" : "bg-white dark:bg-[#1a2130] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"}`}>
               {match.opponent.totalScore}
              </div>
             </div>
@@ -440,11 +440,11 @@ export function CategoryCard({
            {/* RAMBAHAN DETAILS FOR ADUAN */}
            {(match.me.rambahanData?.length > 0 ||
             match.opponent.rambahanData?.length > 0) && (
-            <div className="mt-5 pt-5 border-t border-white/5 overflow-x-auto">
+            <div className="mt-5 pt-5 border-t border-slate-200 dark:border-white/5 overflow-x-auto">
              <table className="w-full text-xs text-center border-collapse">
               <thead>
                <tr className="font-display text-[9px] uppercase tracking-[0.2em] text-slate-500">
-                <th className="py-2 border-b border-r border-white/5">
+                <th className="py-2 border-b border-r border-slate-200 dark:border-white/5">
                  Rambahan
                 </th>
                 <th className="py-2 px-2 border-b border-slate-200 dark:border-white/5 w-2/5 text-slate-900 dark:text-white">
@@ -468,8 +468,8 @@ export function CategoryCard({
                 return (
                  <tr
                   key={rIdx}
-                  className="border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors">
-                  <td className="py-2 font-display font-bold text-slate-400 border-r border-white/5">
+                  className="border-b border-slate-200 dark:border-white/5 last:border-0 hover:bg-slate-100/50 dark:hover:bg-white/5 transition-colors">
+                  <td className="py-2 font-display font-bold text-slate-500 dark:text-slate-400 border-r border-slate-200 dark:border-white/5">
                    {rIdx + 1}
                   </td>
                   <td className="py-2 px-2">
@@ -479,19 +479,19 @@ export function CategoryCard({
                      return (
                       <span
                        key={i}
-                       className={`w-5 h-5 bg-[#1a2130] border border-white/5 clip-chamfer-btn text-[10px] flex items-center justify-center font-bold ${isPlus ? "text-[#FF4655]" : "text-slate-300"}`}>
+                       className={`w-5 h-5 bg-slate-200/90 dark:bg-[#1a2130] border border-slate-300 dark:border-white/5 clip-chamfer-btn text-[10px] flex items-center justify-center font-bold ${isPlus ? "text-rose-600 dark:text-[#FF4655]" : "text-slate-800 dark:text-slate-300"}`}>
                        {a === "" || a === null ? "-" : isPlus ? "6+" : a}
                       </span>
                      );
                     })}
-                    <span className="ml-2 w-6 h-6 flex items-center justify-center font-display font-bold text-blue-400 bg-blue-500/10 border border-blue-500/30 clip-chamfer-btn shadow-inner">
+                    <span className="ml-2 w-6 h-6 flex items-center justify-center font-display font-bold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-500/10 border border-blue-300 dark:border-blue-500/30 clip-chamfer-btn shadow-inner">
                      {meR?.totalRambahan || 0}
                     </span>
                    </div>
                   </td>
-                  <td className="py-2 px-2 border-l border-white/5">
+                  <td className="py-2 px-2 border-l border-slate-200 dark:border-white/5">
                    <div className="flex items-center justify-center gap-1">
-                    <span className="mr-2 w-6 h-6 flex items-center justify-center font-display font-bold text-[#FF4655] bg-[#FF4655]/10 border border-[#FF4655]/30 clip-chamfer-btn shadow-inner">
+                    <span className="mr-2 w-6 h-6 flex items-center justify-center font-display font-bold text-rose-600 dark:text-[#FF4655] bg-rose-100 dark:bg-[#FF4655]/10 border border-rose-300 dark:border-[#FF4655]/30 clip-chamfer-btn shadow-inner">
                      {oppR?.totalRambahan || 0}
                     </span>
                     {oppR?.arrows?.map((a: any, i: number) => {
@@ -499,7 +499,7 @@ export function CategoryCard({
                      return (
                       <span
                        key={i}
-                       className={`w-5 h-5 bg-[#1a2130] border border-white/5 clip-chamfer-btn text-[10px] flex items-center justify-center font-bold ${isPlus ? "text-[#FF4655]" : "text-slate-300"}`}>
+                       className={`w-5 h-5 bg-slate-200/90 dark:bg-[#1a2130] border border-slate-300 dark:border-white/5 clip-chamfer-btn text-[10px] flex items-center justify-center font-bold ${isPlus ? "text-rose-600 dark:text-[#FF4655]" : "text-slate-800 dark:text-slate-300"}`}>
                        {a === "" || a === null ? "-" : isPlus ? "6+" : a}
                       </span>
                      );

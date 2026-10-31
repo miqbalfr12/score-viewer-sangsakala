@@ -131,7 +131,7 @@ export function NestedParticipantCard({
                       key={scIdx}
                       className={`px-2.5 py-1 clip-chamfer-btn border font-display text-[10px] uppercase font-bold tracking-wider flex items-center gap-1.5 ${
                         isCatLunas
-                          ? "bg-white/5 border-white/10 text-white"
+                          ? "bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-800 dark:text-white"
                           : "bg-amber-500/10 border-amber-500/30 text-amber-300"
                       }`}>
                       <span>🏹 {sc.kategoriNama}</span>
@@ -144,7 +144,7 @@ export function NestedParticipantCard({
                   );
                 })
               ) : (
-                <span className="px-2 py-0.5 clip-chamfer-btn bg-white/5 border border-white/10 text-white/50 font-display text-[10px] uppercase font-bold">
+                <span className="px-2 py-0.5 clip-chamfer-btn bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-white/50 font-display text-[10px] uppercase font-bold">
                   {p["Kategori"] || p["Kategori Lomba"] || "Kategori Terdaftar"}
                 </span>
               )}
@@ -178,7 +178,7 @@ export function NestedParticipantCard({
                   {/* Kualifikasi Box */}
                   <div className="w-full grid grid-cols-2 divide-x divide-white/10 bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 divide-slate-200 dark:divide-white/10 py-1.5 px-2 clip-chamfer-btn text-center shadow-inner">
                     <div className="px-1 flex flex-col justify-center">
-                      <span className="text-[7.5px] font-mono text-white/40 uppercase block leading-tight">
+                      <span className="text-[7.5px] font-mono text-slate-500 dark:text-white/40 uppercase block leading-tight">
                         // RANK KUAL
                       </span>
                       <span className="text-sm font-display font-black text-slate-900 dark:text-white leading-tight mt-0.5">
@@ -186,7 +186,7 @@ export function NestedParticipantCard({
                       </span>
                     </div>
                     <div className="px-1 flex flex-col justify-center">
-                      <span className="text-[7.5px] font-mono text-white/40 uppercase block leading-tight">
+                      <span className="text-[7.5px] font-mono text-slate-500 dark:text-white/40 uppercase block leading-tight">
                         // TOTAL KUAL
                       </span>
                       <span className="text-sm font-display font-black text-[#FF4655] leading-tight mt-0.5">
@@ -197,17 +197,17 @@ export function NestedParticipantCard({
 
                   {/* Eliminasi Box */}
                   {hasElim && (
-                    <div className="w-full grid grid-cols-2 divide-x divide-white/10 bg-[#0B0E14] border border-white/10 py-1.5 px-2 clip-chamfer-btn text-center shadow-inner">
+                    <div className="w-full grid grid-cols-2 divide-x divide-slate-200 dark:divide-white/10 bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-white/10 py-1.5 px-2 clip-chamfer-btn text-center shadow-inner">
                       <div className="px-1 flex flex-col justify-center">
-                        <span className="text-[7.5px] font-mono text-white/40 uppercase block leading-tight">
+                        <span className="text-[7.5px] font-mono text-slate-500 dark:text-white/40 uppercase block leading-tight">
                           // RANK ELIM
                         </span>
-                        <span className="text-sm font-display font-black text-white leading-tight mt-0.5">
+                        <span className="text-sm font-display font-black text-slate-900 dark:text-white leading-tight mt-0.5">
                           #{elimRank || "-"}
                         </span>
                       </div>
                       <div className="px-1 flex flex-col justify-center">
-                        <span className="text-[7.5px] font-mono text-white/40 uppercase block leading-tight">
+                        <span className="text-[7.5px] font-mono text-slate-500 dark:text-white/40 uppercase block leading-tight">
                           // TOTAL ELIM
                         </span>
                         <span className="text-sm font-display font-black text-[#FF4655] leading-tight mt-0.5">
@@ -248,7 +248,7 @@ export function NestedParticipantCard({
 
       {/* QR Access Panel for this participant */}
       {nestedShowQr && isLunas && (
-        <div className="p-6 border-t border-white/10 bg-[#0B0E14] flex flex-col items-center text-center animate-in fade-in duration-200">
+        <div className="p-6 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0B0E14] flex flex-col items-center text-center animate-in fade-in duration-200">
           <div className="bg-white p-3 clip-chamfer border-2 border-white/20 mb-3 shadow-[0_0_25px_rgba(255,255,255,0.15)]">
             {qrCode ? (
               <img

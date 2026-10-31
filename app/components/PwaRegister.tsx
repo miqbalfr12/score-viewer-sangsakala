@@ -100,42 +100,66 @@ export function PwaRegister() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100vw-2rem)] sm:w-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <div className="flex items-center gap-3 p-3 bg-slate-900/95 border border-amber-500/40 rounded-xl shadow-2xl backdrop-blur-md text-slate-100">
-        <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-slate-800 bg-slate-950 flex items-center justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/icons/icon-192x192.png"
-            alt="Sangsakala Icon"
-            className="w-8 h-8 object-contain"
-          />
-        </div>
-        <div className="flex-1 min-w-0 pr-1">
-          <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
-            Install Aplikasi
-          </p>
-          <p className="text-xs text-slate-300 truncate">
-            Pasang di layar utama untuk akses instan & layar penuh
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            onClick={handleInstallClick}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-bold text-xs rounded-lg transition-colors shadow-md"
-            title="Install PWA"
+    <div className="fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100vw-2rem)] sm:w-auto animate-in fade-in slide-in-from-bottom-4 duration-300 print:hidden">
+      <div
+        style={{ clipPath: 'polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%)' }}
+        className="relative overflow-hidden p-3.5 bg-white/95 dark:bg-[#0B0E14]/95 border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white shadow-2xl backdrop-blur-md"
+      >
+        {/* Tactical decorative accent top line */}
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#FF4655] via-amber-500 to-transparent pointer-events-none" />
+
+        <div className="flex items-center gap-3">
+          {/* Tactical Icon Box */}
+          <div
+            style={{ clipPath: 'polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%)' }}
+            className="w-10 h-10 shrink-0 border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-black/60 flex items-center justify-center p-1 shadow-inner"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Install</span>
-          </button>
-          <button
-            onClick={handleDismiss}
-            className="p-1.5 text-slate-400 hover:text-slate-200 rounded-lg hover:bg-slate-800/80 transition-colors"
-            aria-label="Tutup"
-          >
-            <X className="w-4 h-4" />
-          </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icons/icon-192x192.png"
+              alt="Sangsakala Icon"
+              className="w-7 h-7 object-contain"
+            />
+          </div>
+
+          {/* Tactical Text Info */}
+          <div className="flex-1 min-w-0 pr-1 text-left">
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF4655] animate-pulse" />
+              <p className="text-[9.5px] font-mono font-bold text-[#FF4655] uppercase tracking-widest">
+                // PWA // SCORE_VIEWER
+              </p>
+            </div>
+            <p className="text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-white truncate">
+              Install Aplikasi
+            </p>
+            <p className="text-[11px] font-mono text-slate-500 dark:text-white/60 truncate">
+              Pasang di layar utama untuk akses instan & layar penuh
+            </p>
+          </div>
+
+          {/* Tactical Actions */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={handleInstallClick}
+              style={{ clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%)' }}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FF4655] hover:bg-[#FF4655]/90 active:scale-95 text-white font-mono font-bold text-xs uppercase tracking-wider transition-all shadow-[0_0_12px_rgba(255,70,85,0.35)] cursor-pointer"
+              title="Install PWA"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Install</span>
+            </button>
+            <button
+              onClick={handleDismiss}
+              className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded transition-colors cursor-pointer"
+              aria-label="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
   );
 }
+

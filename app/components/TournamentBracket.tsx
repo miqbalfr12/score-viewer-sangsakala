@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -367,15 +368,24 @@ function PRow({
 
 // ─── Match Modal ─────────────────────────────────────────────────────────────
 function MatchModal({ match, onClose }: { match: BracketMatch; onClose: () => void }) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    return () => setMounted(false);
+  }, []);
+
   const valid   = match.participants.filter(p => p.name && p.name !== "BYE");
   const headers = valid[0]?.details.map(d => d.header) ?? [];
 
-  return (
+  if (!mounted || typeof document === 'undefined') return null;
+
+  return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
       onClick={onClose}
     >
       <motion.div
@@ -383,15 +393,15 @@ function MatchModal({ match, onClose }: { match: BracketMatch; onClose: () => vo
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0, y: 20 }}
         transition={{ type: "spring", bounce: 0, duration: 0.3 }}
-        className="bg-[#0B0E14] border border-white/15 w-full max-w-4xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.8)]"
+        className="bg-white dark:bg-[#0B0E14] border border-slate-300 dark:border-white/15 w-full max-w-4xl overflow-hidden shadow-2xl clip-chamfer-card"
         onClick={e => e.stopPropagation()}
       >
         <div className="bg-slate-100 dark:bg-[#121820] border-b border-slate-200 dark:border-white/10 p-4 flex justify-between items-center text-slate-900 dark:text-white">
           <div className="flex items-center gap-2">
             <span className="text-[#FF4655] font-mono text-xs">SYS_DETAIL //</span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-[#ECE8E1]">Detail Match Breakdown</h2>
+            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-[#ECE8E1]">Detail Match Breakdown</h2>
           </div>
-          <button onClick={onClose} className="p-1 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-500 dark:text-white/60 hover:text-slate-900 dark:hover:text-white transition-colors">
+          <button onClick={onClose} className="p-1 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-500 dark:text-white/60 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -401,41 +411,41 @@ function MatchModal({ match, onClose }: { match: BracketMatch; onClose: () => vo
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="bg-slate-100 dark:bg-[#0E131B] text-slate-700 dark:text-white/70 font-mono text-xs uppercase tracking-wider">
-                <th className="p-3 border border-white/10 text-left font-bold w-48">Peserta</th>
+                <th className="p-3 border border-slate-200 dark:border-white/10 text-left font-bold w-48">Peserta</th>
                 {headers.map((h, i) => (
                   <th key={i}
-                    className={`p-2 border border-white/10 text-center font-semibold ${
-                      h.startsWith("R") || h === "SO" ? "bg-white/5 text-amber-400" : ""
+                    className={`p-2 border border-slate-200 dark:border-white/10 text-center font-semibold ${
+                      h.startsWith("R") || h === "SO" ? "bg-amber-500/10 dark:bg-white/5 text-amber-600 dark:text-amber-400" : ""
                     }`}
                   >{h}</th>
                 ))}
-                <th className="p-3 border border-white/10 text-center font-bold text-[#FF4655]">Total</th>
+                <th className="p-3 border border-slate-200 dark:border-white/10 text-center font-bold text-[#FF4655]">Total</th>
               </tr>
             </thead>
             <tbody>
               {valid.map((p, pIdx) => (
-                <tr key={pIdx} className={p.isWinner ? "bg-red-950/20" : pIdx % 2 === 0 ? "bg-[#0E131B]" : "bg-[#0B0E14]"}>
-                  <td className="p-3 border border-white/10">
+                <tr key={pIdx} className={p.isWinner ? "bg-rose-50/70 dark:bg-red-950/20" : pIdx % 2 === 0 ? "bg-slate-50/60 dark:bg-[#0E131B]" : "bg-white dark:bg-[#0B0E14]"}>
+                  <td className="p-3 border border-slate-200 dark:border-white/10">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-[#ECE8E1]">{p.name}</span>
+                      <span className="font-bold text-slate-900 dark:text-[#ECE8E1]">{p.name}</span>
                       {p.isWinner && (
-                        <span className="text-[9px] font-mono font-bold uppercase tracking-wider bg-red-950/80 text-[#FF4655] px-1.5 py-0.5 border border-red-500/40">
+                        <span className="text-[9px] font-mono font-bold uppercase tracking-wider bg-rose-100 dark:bg-red-950/80 text-[#FF4655] px-1.5 py-0.5 border border-rose-300 dark:border-red-500/40">
                           Menang
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-white/40 font-mono mt-0.5">{p.kontingen}</div>
+                    <div className="text-xs text-slate-500 dark:text-white/40 font-mono mt-0.5">{p.kontingen}</div>
                   </td>
                   {p.details.map((d, i) => (
                     <td key={i}
-                      className={`p-2 border border-white/10 text-center font-mono text-xs ${
-                        d.header.startsWith("R") || d.header === "SO" ? "font-bold text-amber-400 bg-white/5" : "text-white/70"
+                      className={`p-2 border border-slate-200 dark:border-white/10 text-center font-mono text-xs ${
+                        d.header.startsWith("R") || d.header === "SO" ? "font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 dark:bg-white/5" : "text-slate-700 dark:text-white/70"
                       }`}
                     >
                       {d.value === "" ? "—" : d.value}
                     </td>
                   ))}
-                  <td className="p-3 border border-white/10 text-center font-mono font-bold text-lg text-[#FF4655] bg-red-950/30">
+                  <td className="p-3 border border-slate-200 dark:border-white/10 text-center font-mono font-bold text-lg text-[#FF4655] bg-rose-100/50 dark:bg-red-950/30">
                     {p.totalScore || "0"}
                   </td>
                 </tr>
@@ -444,6 +454,7 @@ function MatchModal({ match, onClose }: { match: BracketMatch; onClose: () => vo
           </table>
         </div>
       </motion.div>
-    </motion.div>
+    </motion.div>,
+    document.body
   );
 }

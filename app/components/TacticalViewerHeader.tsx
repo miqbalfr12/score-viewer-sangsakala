@@ -141,9 +141,14 @@ export default function TacticalViewerHeader({
             <div className="relative flex items-center justify-start lg:justify-end gap-3 sm:gap-4 shrink-0 bg-white/80 dark:bg-black/40 border border-slate-200 dark:border-transparent p-3 sm:p-4 clip-chamfer-card">
               <TacticalOutline variant="card" className="text-slate-300 dark:text-white/15" />
               <img
+                src="/kormi-light.svg"
+                alt="Logo KORMI"
+                className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10 dark:hidden"
+              />
+              <img
                 src="/kormi.png"
                 alt="Logo KORMI"
-                className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10"
+                className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10 hidden dark:block"
               />
               <img
                 src="/fespatigarut.png"
