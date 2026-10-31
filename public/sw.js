@@ -1,11 +1,19 @@
-const CACHE_NAME = 'sangsakala-score-v2';
+const CACHE_NAME = 'sangsakala-score-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.json',
+  '/manifest-absen.json',
+  '/manifest-runner.json',
+  '/manifest-data-entry.json',
+  '/manifest-validasi-pembayaran.json',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/icon-maskable-512x512.png',
-  '/icons/apple-touch-icon.png'
+  '/icons/apple-touch-icon.png',
+  '/icons/absen/icon-192x192.png',
+  '/icons/runner/icon-192x192.png',
+  '/icons/data-entry/icon-192x192.png',
+  '/icons/validasi-pembayaran/icon-192x192.png'
 ];
 
 self.addEventListener('install', (event) => {

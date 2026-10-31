@@ -1,0 +1,33 @@
+{
+  "name": "Sangsakala Runner Score",
+  "short_name": "Runner",
+  "description": "Sistem Pengambilan Skor & Kontrol Bantalan Lapangan Sangsakala",
+  "id": "/runner",
+  "start_url": "/runner",
+  "scope": "/runner",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d16",
+  "theme_color": "#f59e0b",
+  "categories": ["sports", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/runner/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/runner/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/runner/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

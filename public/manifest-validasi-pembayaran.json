@@ -1,0 +1,33 @@
+{
+  "name": "Sangsakala Validasi Pembayaran",
+  "short_name": "Validasi Bayar",
+  "description": "Sistem Verifikasi Pembayaran & Rekonsiliasi Transaksi Peserta Sangsakala",
+  "id": "/validasi-pembayaran",
+  "start_url": "/validasi-pembayaran",
+  "scope": "/validasi-pembayaran",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d16",
+  "theme_color": "#06b6d4",
+  "categories": ["utilities", "finance"],
+  "icons": [
+    {
+      "src": "/icons/validasi-pembayaran/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/validasi-pembayaran/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/validasi-pembayaran/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

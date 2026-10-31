@@ -29,5 +29,35 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Absen Peserta",
+      "short_name": "Absen",
+      "description": "Buka pemindai QR & absensi peserta",
+      "url": "/absen",
+      "icons": [{ "src": "/icons/absen/icon-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Runner Lapangan",
+      "short_name": "Runner",
+      "description": "Buka pengambilan skor bantalan runner",
+      "url": "/runner",
+      "icons": [{ "src": "/icons/runner/icon-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Data Entry Skor",
+      "short_name": "Data Entry",
+      "description": "Buka operator entri nilai skor",
+      "url": "/data-entry",
+      "icons": [{ "src": "/icons/data-entry/icon-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Validasi Pembayaran",
+      "short_name": "Validasi Bayar",
+      "description": "Buka verifikasi pembayaran peserta",
+      "url": "/validasi-pembayaran",
+      "icons": [{ "src": "/icons/validasi-pembayaran/icon-192x192.png", "sizes": "192x192" }]
+    }
   ]
 }
