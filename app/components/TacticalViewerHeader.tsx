@@ -22,6 +22,7 @@ interface TacticalViewerHeaderProps {
   currentEventDate?: string;
   currentEventLocation?: string;
   isSelekcab?: boolean;
+  isGhs?: boolean;
 }
 
 export default function TacticalViewerHeader({
@@ -30,6 +31,7 @@ export default function TacticalViewerHeader({
   currentEventDate,
   currentEventLocation,
   isSelekcab = false,
+  isGhs = false,
 }: TacticalViewerHeaderProps) {
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -155,7 +157,14 @@ export default function TacticalViewerHeader({
                 alt="Logo FESPATI Garut"
                 className="h-12 sm:h-16 md:h-18 object-contain filter contrast-110 drop-shadow-md relative z-10"
               />
-              {!isSelekcab && (
+              {isGhs && (
+                <img
+                  src="/logo-ghsd.png"
+                  alt="Logo Garut Horsebow Scoring"
+                  className="h-14 sm:h-18 md:h-20 object-contain filter contrast-110 drop-shadow-md relative z-10"
+                />
+              )}
+              {!isSelekcab && !isGhs && (
                 <img
                   src="/indonesia-horsebow-competition-2026.png"
                   alt="Logo Indonesia Horsebow Competition 2026"

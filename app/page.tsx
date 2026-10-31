@@ -175,7 +175,8 @@ export default async function Home({ searchParams }: Props) {
         currentEventName={currentEventName}
         currentEventDate={currentEventDate}
         currentEventLocation={currentEventLocation}
-        isSelekcab={isSelekcab || isGhs}
+        isSelekcab={isSelekcab}
+        isGhs={isGhs}
       />
 
       {/* ── MAIN CONTENT CONTAINER ── */}
