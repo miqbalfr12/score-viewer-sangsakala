@@ -12,10 +12,11 @@ function generateHmacJwt(payload: object) {
 export async function POST(req: Request) {
   try {
     const { pin, role } = await req.json();
-    const MASTER_PIN = process.env.MASTER_PIN || "082026";
+    const isProd = process.env.NODE_ENV === "production";
+    const MASTER_PIN = process.env.MASTER_PIN || (isProd ? null : "082026");
 
     // 1. Cek Master PIN (Bypass darurat)
-    if (pin === MASTER_PIN) {
+    if (MASTER_PIN && pin === MASTER_PIN) {
       const now = Math.floor(Date.now() / 1000);
       const masterToken = generateHmacJwt({
         userId: "master-admin-bypass",

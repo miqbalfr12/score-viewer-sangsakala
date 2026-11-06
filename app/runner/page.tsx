@@ -126,18 +126,6 @@ export default function RunnerPage() {
  const [isSocketConnected, setIsSocketConnected] = useState(false);
  const [socket, setSocket] = useState<any>(null);
  const router = useRouter();
-
- // Check PIN
- useEffect(() => {
-  const savedPin = localStorage.getItem("sangsakala_runner_pin");
-  if (savedPin === "082026") {
-   setIsAuthenticated(true);
-   setUserRole("master");
-   setTargetRambahan("ALL");
-   setRambahan("Cek Semua");
-  }
- }, []);
-
  // Konek Socket
  useEffect(() => {
   if (!isAuthenticated) return;
@@ -203,7 +191,7 @@ export default function RunnerPage() {
     .then(async (res) => {
      if (res.ok) {
       const data = await res.json().catch(() => ({}));
-      const role = data.role || (storedPin === "082026" ? "master" : "runner");
+      const role = data.role || "runner";
       sessionStorage.setItem("panitia_role", role);
       setUserRole(role);
       if (["runner_admin", "master", "admin"].includes(role)) {
@@ -241,7 +229,7 @@ export default function RunnerPage() {
      sessionStorage.setItem("panitia_pin", inputPin);
      sessionStorage.setItem("panitia_login_time", Date.now().toString());
      if (data.nama) sessionStorage.setItem("panitia_nama", data.nama);
-     const role = data.role || (inputPin === "082026" ? "master" : "runner");
+     const role = data.role || "runner";
      sessionStorage.setItem("panitia_role", role);
      setUserRole(role);
      if (["runner_admin", "master", "admin"].includes(role)) {
