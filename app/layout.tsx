@@ -7,7 +7,7 @@ import { MaintenanceOverlay } from "./components/MaintenanceOverlay";
 import { ChunkErrorListener } from "./components/ChunkErrorListener";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { PwaRegister } from "./components/PwaRegister";
-import { resolveEventSlug } from "@/lib/eventResolver";
+import { resolveEventSlug, getEventMetadata, type PublicEventMeta } from "@/lib/eventResolver";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -25,40 +25,6 @@ const oswald = Oswald({
   weight: ["500", "600", "700"],
 });
 
-interface PublicEventMeta {
-  title?: string;
-  name?: string;
-  slug?: string;
-  description?: string;
-  venue?: string;
-  location?: string;
-  faviconUrl?: string;
-  viewerHeader?: {
-    logos?: Array<{ url: string; lightUrl?: string; darkUrl?: string }>;
-  };
-}
-
-async function getEventMetadata(slug: string): Promise<PublicEventMeta | null> {
-  if (!slug) return null;
-  const API_URL =
-    process.env.INTERNAL_API_URL ||
-    process.env.SANGSAKALA_API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://localhost:4000";
-
-  try {
-    const res = await fetch(`${API_URL}/events/public/${encodeURIComponent(slug)}`, {
-      next: { revalidate: 60 },
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return (data.event as PublicEventMeta) || null;
-    }
-  } catch (err) {
-    console.error(`[Metadata Resolver] Failed to fetch event meta for "${slug}":`, err);
-  }
-  return null;
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const reqHeaders = await headers();

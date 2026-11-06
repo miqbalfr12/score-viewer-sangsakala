@@ -33,3 +33,48 @@ export function resolveEventSlug(host: string, queryEvent?: string | null): stri
 
   return "";
 }
+
+export interface PublicEventMeta {
+  id?: string;
+  title?: string;
+  name?: string;
+  slug?: string;
+  description?: string;
+  venue?: string;
+  location?: string;
+  faviconUrl?: string;
+  viewerHeader?: {
+    title?: string;
+    subtitle?: string;
+    logos?: Array<{ url: string; lightUrl?: string; darkUrl?: string; alt?: string }>;
+  };
+  og?: {
+    badgeName?: string;
+    location?: string;
+    accentColor?: string;
+    glowColor?: string;
+    logoUrl?: string;
+  };
+}
+
+export async function getEventMetadata(slug: string): Promise<PublicEventMeta | null> {
+  if (!slug) return null;
+  const API_URL =
+    process.env.INTERNAL_API_URL ||
+    process.env.SANGSAKALA_API_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    "http://localhost:4000";
+
+  try {
+    const res = await fetch(`${API_URL}/events/public/${encodeURIComponent(slug)}`, {
+      next: { revalidate: 60 },
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return (data.event as PublicEventMeta) || null;
+    }
+  } catch (err) {
+    console.error(`[Metadata Resolver] Failed to fetch event meta for "${slug}":`, err);
+  }
+  return null;
+}

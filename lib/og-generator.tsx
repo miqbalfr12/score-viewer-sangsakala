@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import fs from 'fs';
 import path from 'path';
+import { resolveEventSlug, getEventMetadata } from './eventResolver';
 
 export interface OgConfig {
   host?: string;
@@ -14,7 +15,8 @@ export interface OgConfig {
 
 export async function generateScoreViewerOg(config: OgConfig) {
   const host = (config.host || '').toLowerCase();
-  const isSelekcab = host.includes('selekcab') || host.includes('scoring-day');
+  const detectedSlug = resolveEventSlug(host) || (process.env.NEXT_PUBLIC_EVENT_SUBDOMAIN || '').toLowerCase();
+  const event = await getEventMetadata(detectedSlug);
 
   // Load Fonts
   const oswaldBold = await fs.promises.readFile(
@@ -24,29 +26,67 @@ export async function generateScoreViewerOg(config: OgConfig) {
     path.join(process.cwd(), 'public/fonts/ShareTechMono.ttf')
   );
 
-  // Event Context
-  const eventName = isSelekcab
-    ? 'SCORING DAY & SELEKCAB FESPATI GARUT 2026'
-    : 'INDONESIA HORSEBOW COMPETITION 2026';
+  // Event Context (Dinamis dari config.og DB SSOT dengan fallback rapi)
+  const eventName =
+    event?.og?.badgeName ||
+    event?.viewerHeader?.title ||
+    (event?.name && event.name.length > 35 ? `${event.name.slice(0, 32)}...` : event?.name) ||
+    (detectedSlug ? detectedSlug.toUpperCase() : 'INDONESIA HORSEBOW COMPETITION 2026');
 
-  const locationText = isSelekcab
-    ? 'LOC // SOR_RAA_ADIWIJAYA_GARUT'
-    : 'LOC // STADION_JAYARAGA_GARUT';
+  const rawLocation = event?.venue || event?.location || '';
+  const locationText =
+    event?.og?.location ||
+    (rawLocation
+      ? `LOC // ${rawLocation.toUpperCase().replace(/[^A-Z0-9]/g, '_').replace(/_+/g, '_').slice(0, 28)}`
+      : 'LOC // STADION_JAYARAGA_GARUT');
 
-  const accentColor = isSelekcab ? '#10B981' : '#FF4655'; // Emerald for Selekcab Garut, Radiant Red for IHC
-  const glowColor = isSelekcab
-    ? 'rgba(16, 185, 129, 0.18)'
-    : 'rgba(255, 70, 85, 0.18)';
+  // Accent & Glow Colors (Dinamis dari config.og DB SSOT)
+  const accentColor =
+    event?.og?.accentColor ||
+    (host.includes('formasprov') ? '#00A651' : host.includes('selekcab') ? '#10B981' : '#FF4655');
 
-  // Logo file
-  const logoFileName = isSelekcab
-    ? 'logo-fespati-garut-og.png'
-    : 'logo-ihc-og.png';
+  const glowColor =
+    event?.og?.glowColor ||
+    (accentColor.startsWith('#')
+      ? `${accentColor}2E`
+      : 'rgba(255, 70, 85, 0.18)');
 
-  const logoBuffer = await fs.promises.readFile(
-    path.join(process.cwd(), 'public', logoFileName)
-  );
-  const logoBase64 = `data:image/png;base64,${logoBuffer.toString('base64')}`;
+  // Dynamic Logo Resolver (Dinamis dari config.og.logoUrl atau viewerHeader.logos)
+  let logoBase64 = '';
+  try {
+    const customLogoUrl =
+      event?.og?.logoUrl ||
+      event?.viewerHeader?.logos?.[0]?.darkUrl ||
+      event?.viewerHeader?.logos?.[0]?.url;
+
+    if (customLogoUrl) {
+      const cleanLogoPath = customLogoUrl.startsWith('/') ? customLogoUrl.slice(1) : customLogoUrl;
+      const fullLogoPath = path.join(process.cwd(), 'public', cleanLogoPath);
+      if (fs.existsSync(fullLogoPath)) {
+        const logoBuffer = await fs.promises.readFile(fullLogoPath);
+        logoBase64 = `data:image/png;base64,${logoBuffer.toString('base64')}`;
+      }
+    }
+  } catch (err) {
+    console.warn('[OG Generator] Error loading custom logo from DB config:', err);
+  }
+
+  // Fallback logo if custom logo not found
+  if (!logoBase64) {
+    const isFormasprov = host.includes('formasprov');
+    const isSelekcab = !isFormasprov && (host.includes('selekcab') || host.includes('scoring-day'));
+    const fallbackLogoName = isFormasprov
+      ? 'logo-formasprov-og.png'
+      : isSelekcab
+      ? 'logo-fespati-garut-og.png'
+      : 'logo-ihc-og.png';
+
+    const fallbackPath = path.join(process.cwd(), 'public', fallbackLogoName);
+    if (fs.existsSync(fallbackPath)) {
+      const fallbackBuffer = await fs.promises.readFile(fallbackPath);
+      logoBase64 = `data:image/png;base64,${fallbackBuffer.toString('base64')}`;
+    }
+  }
 
   const defaultChips = [
     { icon: '🎯', label: 'LIVE BANTALAN' },
