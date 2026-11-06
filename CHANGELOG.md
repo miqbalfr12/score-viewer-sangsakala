@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.56.11] - 2026-11-06
+### Changed
+- feat(metadata): dynamic event title, favicon, and og metadata from database
+
 ## [2.56.10] - 2026-11-06
 ### Changed
 - fix(security): remove hardcoded master pin 082026 fallback from client and verify endpoints
