@@ -51,13 +51,22 @@ export async function generateScoreViewerOg(config: OgConfig) {
       ? `${accentColor}2E`
       : 'rgba(255, 70, 85, 0.18)');
 
-  // Dynamic Logo Resolver (Dinamis dari config.og.logoUrl atau viewerHeader.logos)
+  // Dynamic Logo Resolver:
+  // Prioritas:
+  // 1. config.og.logoUrl jika didefinisikan eksplisit
+  // 2. Logo spesifik event (elemen TERAKHIR dari viewerHeader.logos, bukan KORMI [0])
+  //    Contoh: Jika ada [KORMI, FESPATI, IHC] -> ambil IHC (index terakhir)
+  //    Contoh: Jika ada [KORMI, FESPATI GARUT] -> ambil FESPATI GARUT (index terakhir)
+  // 3. Fallback file lokal
   let logoBase64 = '';
   try {
+    const logos = event?.viewerHeader?.logos || [];
+    const eventSpecificLogo = logos.length > 0 ? logos[logos.length - 1] : null;
+
     const customLogoUrl =
       event?.og?.logoUrl ||
-      event?.viewerHeader?.logos?.[0]?.darkUrl ||
-      event?.viewerHeader?.logos?.[0]?.url;
+      eventSpecificLogo?.darkUrl ||
+      eventSpecificLogo?.url;
 
     if (customLogoUrl) {
       const cleanLogoPath = customLogoUrl.startsWith('/') ? customLogoUrl.slice(1) : customLogoUrl;
