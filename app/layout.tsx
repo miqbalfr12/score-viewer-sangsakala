@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { MaintenanceOverlay } from "./components/MaintenanceOverlay";
+import { EventLockOverlay } from "./components/EventLockOverlay";
 import { ChunkErrorListener } from "./components/ChunkErrorListener";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { PwaRegister } from "./components/PwaRegister";
@@ -124,6 +125,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       >
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           <MaintenanceOverlay />
+          <EventLockOverlay />
           <ChunkErrorListener />
           <PwaRegister />
           {children}

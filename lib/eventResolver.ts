@@ -55,6 +55,11 @@ export interface PublicEventMeta {
     glowColor?: string;
     logoUrl?: string;
   };
+  lock?: {
+    isLocked?: boolean;
+    message?: string;
+    bypassKey?: string;
+  };
 }
 
 export async function getEventMetadata(slug: string): Promise<PublicEventMeta | null> {
