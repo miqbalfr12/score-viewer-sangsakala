@@ -3,7 +3,8 @@ export type TargetFaceType =
   | "RING_5"
   | "MEGA_MENDUNG"
   | "RING_PUTA"
-  | "PUTA";
+  | "PUTA"
+  | "BANDULAN";
 
 export interface KeypadButton {
   label: string;
@@ -21,6 +22,7 @@ export interface TieBreakerColumn {
 export function normalizeTargetFace(raw?: string | null): TargetFaceType {
   if (!raw) return "RING_6";
   const s = raw.toUpperCase().trim();
+  if (s.includes("BANDUL") || s.includes("BANDULAN")) return "BANDULAN";
   if (s.includes("PUTA") && s.includes("RING")) return "RING_PUTA";
   if (s.includes("PUTA")) return "PUTA";
   if (s.includes("MEGA") || s.includes("MENDUNG")) return "MEGA_MENDUNG";
@@ -66,6 +68,14 @@ export function getKeypadButtons(targetFace: TargetFaceType = "RING_6"): KeypadB
         { label: "DEL", value: "DEL", className: "bg-slate-800 hover:bg-amber-950/60 text-amber-400 hover:text-amber-300 border border-slate-700 font-semibold text-sm py-3.5", title: "Hapus panah aktif" },
       ];
 
+    case "BANDULAN":
+      return [
+        { label: "2 (Merah)", value: "2", className: "bg-red-600 hover:bg-red-500 text-white font-black text-xl py-3.5", title: "Bandul Merah 2 Poin" },
+        { label: "1 (Putih)", value: "1", className: "bg-slate-100 hover:bg-white text-slate-900 font-black text-xl py-3.5", title: "Bandul Putih 1 Poin" },
+        { label: "M (Miss)", value: "M", className: "bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-300 font-bold text-base py-3.5", title: "Meleset (0 Poin)" },
+        { label: "DEL", value: "DEL", className: "bg-slate-800 hover:bg-amber-950/60 text-amber-400 hover:text-amber-300 border border-slate-700 font-semibold text-sm py-3.5", title: "Hapus panah aktif" },
+      ];
+
     case "PUTA":
       return [
         { label: "1 (Kena)", value: "1", className: "bg-emerald-600 hover:bg-emerald-500 text-white font-black text-2xl py-4", title: "Kena Sasaran (1 Poin)" },
@@ -99,6 +109,7 @@ export function isKeyAllowed(key: string, targetFace: TargetFaceType = "RING_6")
     case "MEGA_MENDUNG":
       return ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "m", "0"].includes(k);
     case "RING_PUTA":
+    case "BANDULAN":
       return ["1", "2", "m", "0"].includes(k);
     case "PUTA":
       return ["1", "m", "0"].includes(k);
@@ -129,6 +140,12 @@ export function getTieBreakerColumns(targetFace: TargetFaceType = "RING_6"): Tie
         { key: "total", label: "Total", colorClass: "text-white" },
         { key: "jml2", label: "Jml (2)", colorClass: "text-emerald-400" },
         { key: "jml1", label: "Jml (1)", colorClass: "text-blue-400" },
+      ];
+    case "BANDULAN":
+      return [
+        { key: "total", label: "Total", colorClass: "text-white" },
+        { key: "jml2", label: "Merah (2)", colorClass: "text-red-400" },
+        { key: "jml1", label: "Putih (1)", colorClass: "text-slate-200" },
       ];
     case "PUTA":
       return [
@@ -214,6 +231,7 @@ export function getShootoffOptions(targetFace: TargetFaceType = "RING_6"): strin
     case "MEGA_MENDUNG":
       return ["0 (M)", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
     case "RING_PUTA":
+    case "BANDULAN":
       return ["0 (M)", "1", "2"];
     case "PUTA":
       return ["0 (M)", "1"];
