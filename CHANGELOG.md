@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.56.16] - 2026-11-06
+### Changed
+- fix(og): use last logo from viewerHeader.logos for event specific branding
+
 ## [2.56.15] - 2026-11-06
 ### Changed
 - feat(og): dynamic open graph driven by DB config.og with intelligent fallbacks
