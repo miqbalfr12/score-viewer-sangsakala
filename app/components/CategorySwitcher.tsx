@@ -38,6 +38,15 @@ function getCategoryOrderRank(val: string): number {
   if (s.includes("jemparing") && isPutra) return 11;
   // 12. Dewasa Jemparing Putri
   if (s.includes("jemparing") && isPutri) return 12;
+  // 13. Jemparingan Umum
+  if (s.includes("jemparing")) return 13;
+
+  // 14. Zhamby Pelajar (Eksebisi)
+  if (s.includes("zhamby") && s.includes("pelajar")) return 20;
+  // 15. Zhamby Dewasa (Eksebisi)
+  if (s.includes("zhamby") && s.includes("dewasa")) return 21;
+  // 16. Zhamby Lainnya
+  if (s.includes("zhamby") || s.includes("zambi")) return 22;
 
   return 50;
 }
@@ -119,6 +128,7 @@ export default function CategorySwitcher({
       <div className="flex flex-wrap gap-2 justify-center">
         {activeList.map((info) => {
           const isActive = activeKategori === info.key;
+          const isEksebisi = info.nama.toLowerCase().includes("eksebisi") || info.key.includes("eksebisi");
           return (
             <button
               key={info.key}
@@ -126,14 +136,21 @@ export default function CategorySwitcher({
               className={`group relative px-3.5 py-2 font-mono text-xs uppercase tracking-wider clip-chamfer-btn transition-all cursor-pointer flex items-center gap-2 ${
                 isActive
                   ? "bg-[#FF4655] text-white font-bold shadow-md shadow-red-950/60"
+                  : isEksebisi
+                  ? "bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30"
                   : "bg-slate-200/60 hover:bg-slate-200 text-slate-700 hover:text-slate-900 dark:bg-white/5 dark:hover:bg-white/10 dark:text-white/80 dark:hover:text-white"
               }`}
             >
               <TacticalOutline
                 variant="btn"
-                className={isActive ? "text-white/40" : "text-slate-400 dark:text-white/15 group-hover:text-[#FF4655]/60"}
+                className={isActive ? "text-white/40" : isEksebisi ? "text-amber-500/40" : "text-slate-400 dark:text-white/15 group-hover:text-[#FF4655]/60"}
               />
               <span className="relative z-10">{info.nama}</span>
+              {isEksebisi && !isActive && (
+                <span className="relative z-10 text-[9px] px-1 py-0.2 rounded font-mono font-bold bg-amber-500/20 text-amber-500 border border-amber-500/30">
+                  EKSEBISI
+                </span>
+              )}
               {typeof info.participantCount === "number" && (
                 <span
                   className={`relative z-10 text-[10px] px-1.5 py-0.5 rounded font-mono font-bold transition-colors ${

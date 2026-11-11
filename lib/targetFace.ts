@@ -4,7 +4,8 @@ export type TargetFaceType =
   | "MEGA_MENDUNG"
   | "RING_PUTA"
   | "PUTA"
-  | "BANDULAN";
+  | "BANDULAN"
+  | "ZHAMBY";
 
 export interface KeypadButton {
   label: string;
@@ -22,6 +23,7 @@ export interface TieBreakerColumn {
 export function normalizeTargetFace(raw?: string | null): TargetFaceType {
   if (!raw) return "RING_6";
   const s = raw.toUpperCase().trim();
+  if (s.includes("ZHAMBY") || s.includes("ZAMBI")) return "ZHAMBY";
   if (s.includes("BANDUL") || s.includes("BANDULAN")) return "BANDULAN";
   if (s.includes("PUTA") && s.includes("RING")) return "RING_PUTA";
   if (s.includes("PUTA")) return "PUTA";
@@ -77,6 +79,7 @@ export function getKeypadButtons(targetFace: TargetFaceType = "RING_6"): KeypadB
       ];
 
     case "PUTA":
+    case "ZHAMBY":
       return [
         { label: "1 (Kena)", value: "1", className: "bg-emerald-600 hover:bg-emerald-500 text-white font-black text-2xl py-4", title: "Kena Sasaran (1 Poin)" },
         { label: "M (Miss)", value: "M", className: "bg-slate-900 border border-slate-700 hover:bg-slate-800 text-slate-300 font-bold text-lg py-4", title: "Miss (0 Poin)" },
@@ -112,6 +115,7 @@ export function isKeyAllowed(key: string, targetFace: TargetFaceType = "RING_6")
     case "BANDULAN":
       return ["1", "2", "m", "0"].includes(k);
     case "PUTA":
+    case "ZHAMBY":
       return ["1", "m", "0"].includes(k);
     case "RING_6":
     default:
@@ -148,6 +152,7 @@ export function getTieBreakerColumns(targetFace: TargetFaceType = "RING_6"): Tie
         { key: "jml1", label: "Putih (1)", colorClass: "text-slate-200" },
       ];
     case "PUTA":
+    case "ZHAMBY":
       return [
         { key: "total", label: "Total", colorClass: "text-white" },
         { key: "jml1", label: "Kena (1)", colorClass: "text-emerald-400" },
@@ -234,6 +239,7 @@ export function getShootoffOptions(targetFace: TargetFaceType = "RING_6"): strin
     case "BANDULAN":
       return ["0 (M)", "1", "2"];
     case "PUTA":
+    case "ZHAMBY":
       return ["0 (M)", "1"];
     case "RING_6":
     default:
